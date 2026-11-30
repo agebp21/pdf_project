@@ -27,6 +27,10 @@
   main{max-width:1200px;margin:0 auto;padding:24px 16px 60px}
   h2{margin:0 0 14px;font-size:20px}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:22px}
+  #sample-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+  #sample-list .panel{min-width:0!important}
+  #sample-list label{display:grid;gap:4px;margin:10px 0 0}
+  #sample-list input[type=text]{box-sizing:border-box;width:100%;min-width:0}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
   .card .n{font-size:26px;font-weight:700;color:var(--pine)}
   .card .l{color:var(--muted);font-size:12.5px}
@@ -583,7 +587,7 @@ async function loadHomeSamples() {
   });
   $('#sample-list').innerHTML = data.items.map(row => {
     const sample = row.sample;
-    return `<div class="panel" style="min-width:180px"><b>${esc(row.title)}</b><label>Nama Indonesia<input data-sample-name-id maxlength="80" value="${esc(row.title)}"></label><label>English name<input data-sample-name-en maxlength="80" value="${esc(row.titleEn || row.title)}"></label><button class="ghost" type="button" data-rename-sample="${esc(row.slot)}">Simpan nama</button><p class="muted">${sample ? num(sample.pages) + ' halaman' : 'Contoh bawaan'}</p>${sample ? `<button class="ghost" type="button" data-edit-sample="${esc(row.slot)}">Ganti PDF</button> <button class="ghost" type="button" data-remove-sample="${esc(row.slot)}">${row.defaultTitle ? 'Kembalikan bawaan' : 'Hapus contoh'}</button>` : ''}</div>`;
+    return `<div class="panel"><b>${esc(row.title)}</b><label>Nama Indonesia<input type="text" data-sample-name-id maxlength="80" value="${esc(row.title)}"></label><label>English name<input type="text" data-sample-name-en maxlength="80" value="${esc(row.titleEn || row.title)}"></label><button class="ghost" type="button" data-rename-sample="${esc(row.slot)}">Simpan nama</button><p class="muted">${sample ? num(sample.pages) + ' halaman' : 'Contoh bawaan'}</p><button class="ghost" type="button" data-edit-sample="${esc(row.slot)}">Ganti PDF</button>${sample ? ` <button class="ghost" type="button" data-remove-sample="${esc(row.slot)}">${row.defaultTitle ? 'Kembalikan bawaan' : 'Hapus contoh'}</button>` : ''}</div>`;
   }).join('');
 }
 $('#sample-form').onsubmit = async event => {
@@ -613,7 +617,7 @@ $('#sample-list').onclick = async event => {
     return;
   }
   const edit = event.target.closest('[data-edit-sample]');
-  if (edit) { $('#sample-slot').value = edit.dataset.editSample; $('#sample-title').value = edit.closest('.panel').querySelector('[data-sample-name-id]').value; $('#sample-title-en').value = edit.closest('.panel').querySelector('[data-sample-name-en]').value; $('#sample-file').focus(); return; }
+  if (edit) { $('#sample-slot').value = edit.dataset.editSample; $('#sample-title').value = edit.closest('.panel').querySelector('[data-sample-name-id]').value; $('#sample-title-en').value = edit.closest('.panel').querySelector('[data-sample-name-en]').value; $('#sample-form').scrollIntoView({behavior:'smooth',block:'start'}); $('#sample-file').focus({preventScroll:true}); return; }
   const button = event.target.closest('[data-remove-sample]'); if (!button) return;
   const slot = button.dataset.removeSample;
   if (!confirm('Hapus PDF sampel ini dari beranda?')) return;
