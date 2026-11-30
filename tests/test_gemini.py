@@ -145,6 +145,17 @@ class Busy(unittest.TestCase):
         path = Path(self.tmp.name) / 'ai-limits.jsonl'
         return [json.loads(line) for line in path.read_text(encoding='utf-8').splitlines()] if path.exists() else []
 
+    def test_web_research_uses_fallback_after_paid_limit(self):
+        grounded = {'candidates': [{'groundingMetadata': {'groundingChunks': [
+            {'web': {'uri': 'https://example.org/article', 'title': 'Artikel contoh'}}]}}]}
+        with mock.patch.dict(os.environ, self.env), mock.patch('builtins.print'), \
+             mock.patch('urllib.request.urlopen', side_effect=[self.busy(), reply(grounded)]) as call, mock.patch('time.sleep') as sleep:
+            results = server.research('sejarah Majapahit')
+        self.assertEqual(results[0]['url'], 'https://example.org/article')
+        self.assertIn('/gemini-3.1-flash-lite:', call.call_args_list[1].args[0].full_url)
+        self.assertEqual(self.events()[0]['quota'], ['GenerateContentInputTokensPerModelPerMinute-PaidTier'])
+        sleep.assert_not_called()
+
     def test_limit_goes_to_the_other_model(self):
         with mock.patch.dict(os.environ, self.env), mock.patch('builtins.print'), \
              mock.patch('urllib.request.urlopen', side_effect=[self.busy(), reply(GEMINI_OK)]) as call, mock.patch('time.sleep') as sleep:

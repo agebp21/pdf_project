@@ -1453,13 +1453,38 @@ def research(query, lang='id-ID'):
                        'contents': [{'role': 'user', 'parts': [{'text': query}]}],
                        'tools': [{'google_search': {}}],
                        'generationConfig': {'temperature': 0.2, 'maxOutputTokens': 2000}}).encode('utf-8')
-    request = urllib.request.Request(f'{base}/models/{quote(model, safe="-._")}:generateContent', data=body, method='POST',
-                                     headers={'x-goog-api-key': key, 'Content-Type': 'application/json'})
+    fallback = os.environ.get('GEMINI_FALLBACK_MODEL', '').strip()
+    models = [model] + ([fallback] if fallback and fallback != model and fallback.startswith('gemini-') else [])
+    deadline = time.monotonic() + gemini_retry_seconds()
+    data = None
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
-            data = json.loads(response.read().decode('utf-8'))
-    except urllib.error.HTTPError as cause:
-        raise ai_refused('gemini', cause.code, cause.read().decode('utf-8', 'replace')) from cause
+        if not AI_SLOTS.acquire(timeout=AI_SLOT_WAIT):
+            raise RuntimeError(AI_QUOTA)
+        try:
+            attempts = 0
+            while data is None:
+                for selected in models:
+                    request = urllib.request.Request(f'{base}/models/{quote(selected, safe="-._")}:generateContent', data=body, method='POST',
+                                                     headers={'x-goog-api-key': key, 'Content-Type': 'application/json'})
+                    try:
+                        with urllib.request.urlopen(request, timeout=60) as response:
+                            data = json.loads(response.read().decode('utf-8'))
+                        break
+                    except urllib.error.HTTPError as cause:
+                        detail = cause.read().decode('utf-8', 'replace')
+                        if cause.code not in (429, 503):
+                            raise ai_refused('gemini', cause.code, detail) from cause
+                        attempts += 1
+                        note_ai_limit(cause.code, selected, detail)
+                        refused = (cause.code, detail)
+                if data is None:
+                    wait = max(1.0, retry_delay(refused[1]) or 2.0 * attempts)
+                    if time.monotonic() + wait > deadline:
+                        note_ai_limit(refused[0], models[-1], refused[1], failed=True)
+                        raise ai_refused('gemini', *refused)
+                    time.sleep(wait)
+        finally:
+            AI_SLOTS.release()
     except (urllib.error.URLError, TimeoutError, OSError) as cause:
         raise RuntimeError('Layanan AI tidak bisa dihubungi. Cek koneksi internet server.') from cause
     candidates = data.get('candidates') or []
