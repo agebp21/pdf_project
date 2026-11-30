@@ -2,6 +2,8 @@
 
 ## Pekerjaan terbaru — 30 November 2026
 
+- LOGIN-GOOGLE-BLACK-LIVE (Claude, PC owner): `64d04e1` live. Tombol Google hitam (`filled_black`) selebar form, tanpa panel; email + password 34 px saat Google ada. QA live desktop/HP lulus; backup di DEPLOY.md.
+
 - LOGIN-ONE-PAGE-LIVE (Claude, PC owner): `780aa3e` live. Atas koreksi owner, langkah email terpisah dihapus: Google di atas, email + password bersama di bawah dengan ukuran ringkas. QA live desktop/HP lulus; backup di DEPLOY.md.
 
 - LOGIN-GOOGLE-FIRST-LIVE (Claude, PC owner): `87c6dc6` live. Saat tombol Google ada, email + Lanjut di langkah 1 jadi pilihan kedua (lebih kecil, tombol garis). QA live desktop/HP lulus; backup di DEPLOY.md.
