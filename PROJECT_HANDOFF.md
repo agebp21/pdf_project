@@ -1,5 +1,7 @@
 # Handoff — PDF Project & Flipbook
 
+Update 2026-11-30 (login bertahap): `login.html` memakai alur Google → email → password. Langkah kedua menampilkan email terkunci dengan Ganti, Masuk, dan tautan daftar dengan email yang sama (`?mode=register` langsung ke form daftar setelah email). Halaman tanpa header situs; panel kanan dekoratif hanya di layar ≥960 px. Server tetap memakai `/api/auth/login` dan `/api/auth/register` terpisah; sengaja tidak ada pengecekan apakah email terdaftar.
+
 Koreksi 2026-11-30: sidebar card global pada delapan halaman alat dibatalkan atas permintaan owner. Menu kembali seperti sebelum `8bd59b9` dengan header utama dan panel bawaan tiap alat. Kode tool dikembalikan dari `6b92866`; catatan pemasangan sidebar di bawah ini historis, bukan status aktif.
 
 Update 2026-11-30 (UI alat dengan sidebar): delapan halaman alat (`flipbook`, `converter`, `editor`, `animation`, `notebook`, `journals`, `library`, `workflow`) memakai menu alat berbentuk card pada sidebar kiri melalui `assets/site-header.js` + `assets/tool-shell.css`. Menu utama situs tetap di header atas. Pada HP, tombol sidebar berada di header dan panel menutup area kerja saat dibuka. AI Ringkasan menempatkan Sumber dan Terjemahan di kolom kiri, area percakapan mengisi tinggi layar, composer tepat di bawah viewport pada desktop dan tetap terlihat di bawah pada HP. Tidak ada perubahan data/fitur alat.
