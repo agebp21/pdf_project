@@ -52,11 +52,16 @@
   .btn:focus-visible,.lang:focus-visible,.back:focus-visible,.link:focus-visible,.choice:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 
   /* With Google on the email step, email is the second choice: smaller field, outline button (owner, 30 Nov). */
-  #form.compact .field{margin-bottom:10px}
-  #form.compact label{font-size:12px;font-weight:600;color:var(--muted)}
-  #form.compact .input{height:40px;font-size:14px;border-radius:10px;padding:0 12px}
-  #form.compact .btn-primary{min-height:40px;font-size:14px;border-radius:10px;background:var(--paper);color:var(--ink);border-color:var(--line)}
+  #form.compact .field{margin-bottom:8px}
+  #form.compact label{font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:4px}
+  #form.compact .input{height:34px;font-size:13px;border-radius:8px;padding:0 10px}
+  #form.compact .pw .input{padding-right:38px}
+  #form.compact .eye{width:28px;height:28px;right:3px}
+  #form.compact .forgot-row{margin:-2px 0 10px}
+  #form.compact .forgot-row .link{font-size:12.5px}
+  #form.compact .btn-primary{min-height:34px;font-size:13px;border-radius:8px;background:var(--paper);color:var(--ink);border-color:var(--line)}
   #form.compact .btn-primary:hover{background:var(--mist)}
+  /* Google is the main way in (owner, 30 Nov): filled black button, full form width, no panel around it. */
   .google{display:flex;justify-content:center;min-height:44px;max-width:100%;overflow:hidden}
   .or{display:flex;align-items:center;gap:12px;margin:20px 0;font-size:13px;color:var(--muted)}
   .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
@@ -295,7 +300,7 @@
       }});
       // measure the form, not the (still hidden) Google box: a fixed 380 px overflowed 390 px phones
       const room=Math.floor($('form').getBoundingClientRect().width)||300;
-      window.google.accounts.id.renderButton($('google'),{theme:'outline',size:'large',shape:'rectangular',text:'continue_with',width:Math.max(200,Math.min(380,room)),
+      window.google.accounts.id.renderButton($('google'),{theme:'filled_black',size:'large',shape:'rectangular',text:'continue_with',width:Math.max(200,Math.min(380,room)),
         locale:window.I18N?I18N.get():(document.documentElement.lang||'en').slice(0,2)});
       googleReady=true;render();
     };
