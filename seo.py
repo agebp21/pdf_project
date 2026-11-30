@@ -390,12 +390,12 @@ STYLE = '''
 :root{--ink:#1C1917;--muted:#6B635B;--pine:#1A3C34;--tang:#FF5C28;--hair:#E8E2D4;--paper:#fff;--bg:#FBFAF7}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 'Plus Jakarta Sans',system-ui,sans-serif}
 a{color:var(--pine)}.wrap{max-width:980px;margin:0 auto;padding:0 18px}
-.hero{padding:42px 0 26px}.hero h1{font:700 clamp(30px,5vw,48px)/1.12 'Fraunces',Georgia,serif;margin:0 0 14px;letter-spacing:-.5px}
+.hero{padding:42px 0 26px}.hero h1{font:800 clamp(30px,5vw,48px)/1.12 'Plus Jakarta Sans',system-ui,sans-serif;margin:0 0 14px;letter-spacing:-.5px}
 .hero p{font-size:18px;color:var(--muted);max-width:720px;margin:0 0 22px}
 .cta{display:inline-block;background:linear-gradient(180deg,#FF7A45,#FF5C28);color:#fff;text-decoration:none;font-weight:700;
   padding:14px 24px;border-radius:14px;border:1px solid #E04E1F;box-shadow:0 10px 22px rgba(255,92,40,.3)}
 .cta:hover{transform:translateY(-2px)}.note{font-size:14px;color:var(--muted);margin-top:10px}
-section{padding:22px 0}h2{font:700 26px/1.25 'Fraunces',Georgia,serif;margin:0 0 14px}
+section{padding:22px 0}h2{font:800 26px/1.25 'Plus Jakarta Sans',system-ui,sans-serif;margin:0 0 14px}
 .card{background:var(--paper);border:1px solid var(--hair);border-radius:18px;padding:20px 22px;box-shadow:0 10px 26px rgba(28,25,23,.06)}
 ol.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:12px}
 ol.steps li{counter-increment:s;position:relative;padding-left:46px}
@@ -407,7 +407,7 @@ summary{font-weight:700;cursor:pointer}details p{margin:8px 0 0;color:var(--mute
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .list{display:grid;gap:12px}.list a{display:block;background:var(--paper);border:1px solid var(--hair);border-radius:16px;
   padding:16px 18px;text-decoration:none;color:var(--ink)}.list a:hover{border-color:var(--pine)}
-.list b{display:block;font:700 18px/1.35 'Fraunces',Georgia,serif;margin-bottom:4px}.list span{color:var(--muted);font-size:14.5px}
+.list b{display:block;font:800 18px/1.35 'Plus Jakarta Sans',system-ui,sans-serif;margin-bottom:4px}.list span{color:var(--muted);font-size:14.5px}
 article p,article li{font-size:17px}article h2{margin-top:30px}article ol,article ul{padding-left:22px;display:grid;gap:6px}
 .crumb{font-size:13.5px;color:var(--muted);margin-top:24px}.crumb a{color:var(--muted)}.date{color:var(--muted);font-size:14px;margin:0 0 18px}
 .tip{background:#F1F6EA;border:1px solid #D8E6C6;border-radius:14px;padding:14px 16px;margin:18px 0}
@@ -447,7 +447,7 @@ def head(title, description, path, extra=''):
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=pro">
 {PWA_HEAD}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>{STYLE}</style>
 <script>try{{if(!localStorage.getItem('pdf-tools-lang'))localStorage.setItem('pdf-tools-lang','id')}}catch(e){{}}</script>
 <script src="/assets/i18n.js"></script>
@@ -476,7 +476,7 @@ WIDGET_CSS = '''
 .hero .qc .qc-file{font-weight:600;color:var(--ink);margin:14px 0 0;overflow-wrap:anywhere}.qc-file:empty{display:none}
 .qc-bar{height:8px;border-radius:999px;background:#E7E0D2;overflow:hidden;margin-top:12px}.qc-bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#FF7A45,#FF5C28);transition:width .2s}
 .hero .qc .qc-status{margin:10px 0 0}.qc-status:empty{display:none}.hero .qc .qc-status.qc-error{color:#9A5B00}
-.qc-result{margin-top:12px}.hero .qc .qc-sizes{font:700 20px/1.3 'Fraunces',Georgia,serif;color:var(--ink);margin:0 0 12px}
+.qc-result{margin-top:12px}.hero .qc .qc-sizes{font:800 20px/1.3 'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);margin:0 0 12px}
 .qc-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .qc-again{border:1.5px solid var(--hair);background:#fff;border-radius:14px;padding:13px 18px;font:700 14px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}
 .alt{display:inline-block;margin-top:6px;font-size:14px;font-weight:600}
@@ -957,7 +957,7 @@ PICK_SCRIPT = ('<script>(function(){function pick(g,c){g.querySelectorAll(".plan
 # The design's values (Paket & Harga-html/Main.dc.html).
 PRICE_STYLE = """.prices{display:flex;flex-direction:column;gap:28px;color:#1C1A17;font-family:'Plus Jakarta Sans',sans-serif}
 .prices .ptop{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
-.prices .ptitle{margin:0;font-family:'Fraunces',serif;font-weight:800;font-size:40px;letter-spacing:-.5px;line-height:1.1}
+.prices .ptitle{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-weight:800;font-size:40px;letter-spacing:-.5px;line-height:1.1}
 .prices .psub{margin:8px 0 0;font-size:15px;color:#5F5A52}
 .prices .switches{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .cyc{position:absolute;opacity:0;pointer-events:none}

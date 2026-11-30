@@ -20,7 +20,7 @@
     '.mfd-icon{width:52px;height:52px;margin:0 auto 12px;border-radius:16px;display:flex;align-items:center;justify-content:center;' +
     'font-size:26px;background:#EFF6EC;box-shadow:inset 0 -3px 0 rgba(26,60,52,.08)}' +
     '.mfd-card.danger .mfd-icon{background:#FEF2F2}' +
-    '.mfd-title{margin:0 0 6px;font:800 19px/1.3 "Fraunces",Georgia,serif;overflow-wrap:anywhere}' +
+    '.mfd-title{margin:0 0 6px;font:800 19px/1.3 "Plus Jakarta Sans",system-ui,sans-serif;overflow-wrap:anywhere}' +
     '.mfd-msg{margin:0;font-size:13.5px;line-height:1.6;color:#57534E;overflow-wrap:anywhere;white-space:pre-line}' +
     '.mfd-actions{display:flex;gap:10px;justify-content:center;margin-top:20px}' +
     '.mfd-btn{flex:1;max-width:170px;border:0;border-radius:999px;padding:11px 18px;font:800 13px "Plus Jakarta Sans",system-ui,sans-serif;' +
