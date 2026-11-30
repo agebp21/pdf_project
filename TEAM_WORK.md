@@ -2,6 +2,8 @@
 
 ## Pekerjaan terbaru — 30 November 2026
 
+- FONT-JAKARTA-LIVE (Claude, PC owner): `273983b` live. Fraunces dihapus dari seluruh situs; judul memakai Plus Jakarta Sans tebal (keputusan owner). Pengecualian sengaja: email (Arial), ekspor offline (system-ui), editor teks PDF, slide video, editor animasi. Jangan pasang kembali font serif untuk UI tanpa arahan owner.
+
 - HOME-UTILITIES-LOGIN-LIVE (Claude, PC owner): `85b7b56` live. Semua kartu alat beranda kini lewat login untuk tamu, termasuk Utilities (kembali ke beranda dengan daftar terbuka setelah Coba gratis). Kartu Coming soon tetap tidak bisa diklik. QA live desktop/HP lulus; backup di DEPLOY.md.
 
 - LOGIN-GOOGLE-BLACK-LIVE (Claude, PC owner): `64d04e1` live. Tombol Google hitam (`filled_black`) selebar form, tanpa panel; email + password 34 px saat Google ada. QA live desktop/HP lulus; backup di DEPLOY.md.
