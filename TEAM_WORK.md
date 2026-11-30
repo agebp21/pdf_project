@@ -2,6 +2,8 @@
 
 ## Pekerjaan terbaru — 30 November 2026
 
+- LOGIN-GOOGLE-FIRST-LIVE (Claude, PC owner): `87c6dc6` live. Saat tombol Google ada, email + Lanjut di langkah 1 jadi pilihan kedua (lebih kecil, tombol garis). QA live desktop/HP lulus; backup di DEPLOY.md.
+
 - LOGIN-STEPS-LIVE (Claude, PC owner): `f0d421f` live (login bertahap + tombol Google selebar form di HP, sebelumnya 22 px overflow pada 390 px). Web/admin aktif, endpoint utama HTTPS 200, browser live desktop/HP lulus. Login akun sungguhan belum diuji. Backup/checksum di DEPLOY.md.
 
 - LOGIN-STEPS (Claude, PC owner): `login.html` dirombak menjadi login bertahap ala edukazo atas permintaan owner: Google di atas, langkah 1 hanya email + Lanjut, langkah 2 email terkunci dengan tombol Ganti lalu password + Masuk, dan tautan "Daftar dengan email ini" membuka Nama + password baru tanpa mengetik ulang email. Tanpa header situs (hanya ← Beranda + ID/EN); layar lebar memakai panel kanan hijau dengan katalog contoh yang membalik satu halaman (berhenti bila reduced motion, tidak dimuat di HP). Pilihan Coba gratis/Pilih paket setelah `choose=1`, lupa/reset password, verifikasi email, dan kirim ulang tetap. Backend tidak diubah (tidak ada endpoint cek email, sengaja agar email terdaftar tidak bisa ditebak). File: `login.html`, `assets/i18n.js` (9 kunci baru ID/EN). QA lokal Playwright/Edge 1440 dan 390 px, ID/EN, 8 keadaan: tanpa error JS dan tanpa overflow mendatar. Tes auth-nudge, guest-gates, legal, pwa, seo, verify lulus; `test_accounts` 8 gagal sama persis sebelum perubahan (paywall AI). Login sungguhan dan tombol Google belum diuji (respon login ditiru; server lokal tanpa client id). Belum dideploy.
