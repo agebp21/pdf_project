@@ -324,7 +324,7 @@
     if(t.utilities){
       const inside = tools.filter(isUtility);
       const tiles = inside.slice(0, 12).map(u => `<span title="${T(u)}" class="inline-grid place-items-center rounded-lg text-[10px] font-extrabold" style="width:26px;height:26px;background:${u.bg};color:${u.color}">${u.icon}</span>`).join('');
-      return `<a href="#tools" onclick="setFilter('Utilities');return false" class="card sm:col-span-2 lg:col-span-2 p-5 flex flex-col min-h-[170px] group">
+      return `<a href="index.html?tools=utilities" onclick="openUtilities(event)" class="card sm:col-span-2 lg:col-span-2 p-5 flex flex-col min-h-[170px] group">
       <span class="sticker" style="background:#0E7490;color:#fff">${inside.length} ${window.I18N && I18N.get()==='id' ? 'alat' : 'tools'}</span>
       <div class="flex items-center gap-3">
         <div class="icon-box" style="background:${t.bg};color:${t.color}"><span class="text-[16px] leading-none">${t.icon}</span></div>
@@ -376,9 +376,23 @@
 
   document.getElementById('search')?.addEventListener('input', (e)=>{ query=e.target.value; renderGrid(); });
 
+  // Utilities card (owner, 30 Nov): guests log in first, like every other tool card; "Try for free"
+  // then brings them back here with ?tools=utilities, which opens the list of utilities.
+  window.openUtilities = async (event)=>{
+    event.preventDefault();
+    let user = null;
+    try { user = window.MFAuth ? (await MFAuth.me()).user : null; } catch (_) {}
+    if (window.MFAuth && !user) { location.assign('/login.html?next=' + encodeURIComponent('index.html?tools=utilities') + '&choose=1'); return; }
+    setFilter('Utilities');
+  };
+
   renderFilters();
   renderHorde();
   renderGrid();
+  if (new URLSearchParams(location.search).get('tools') === 'utilities') {
+    history.replaceState(null, '', location.pathname + '#tools');
+    setFilter('Utilities');
+  }
   document.addEventListener('langchange', () => { renderFilters(); renderGrid(); renderHorde(); });
 </script>
 </body>
