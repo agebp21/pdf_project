@@ -2,6 +2,8 @@
 
 ## 📌 Status terkini
 
+- AI-BOOK-OPTIONS (30 Nov, Codex, siap di `v2`, belum live): menu Buat buku kini memiliki panjang Pendek (±200–300 kata/bab), Sedang (±400–600), Panjang (±800–1000) dan gaya Populer, Akademik, Naratif, Edukatif, Formal. Pilihan dikirim saat membuat kerangka dan menulis tiap bab, baik dengan maupun tanpa sumber; tersimpan per draf dan pulih setelah reload. Artikel/Jurnal tetap memakai alur lama. QA Playwright desktop 1440 px dan HP 390 px dengan respons AI tiruan: pilihan muncul, instruksi AI memuat panjang/gaya, isi bab muncul, pilihan pulih setelah reload. Gemini sungguhan belum diuji lokal karena key tidak tersedia. File: `notebook.html`. PC owner yang men-deploy.
+
 - AI-CREATE-MENU (30 Nov, Codex, siap di `v2`, belum live): tombol Buat buku/Artikel/Jurnal dipindah ke satu menu pilihan `Buat karya`; tampilan Intisari dan alur AI Ringkasan lama tidak diubah. Menu menutup setelah memilih atau klik luar. QA Playwright desktop 1440 px dan HP 390 px: menu tertutup saat awal, pilihan buku membuka editor, menu menutup lagi. File: `notebook.html`. PC owner yang men-deploy.
 
 - AI-BOOK-STANDARD-FONT (30 Nov, Codex, siap di `v2`, belum live): pratinjau dan ekspor PDF/Flipbook dokumen buatan AI kini memakai Arial/Helvetica standar, termasuk jalur PDF cadangan di browser. Demo buku Majapahit dibuat ulang: 5 bab, 3 halaman, font PDF terverifikasi ArialMT/Arial-BoldMT, halaman pertama diperiksa visual. Alur AI diuji dengan respons tiruan; Gemini sungguhan belum diuji karena key lokal tidak tersedia. File: `notebook.html`. PC owner yang men-deploy.
