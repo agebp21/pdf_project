@@ -56,11 +56,6 @@
     if (!document.getElementById('sh-style')) document.head.append(Object.assign(document.createElement('style'), { id: 'sh-style', textContent: CSS }));
     const extras = [...slot.childNodes];
     const home = location.pathname === '/' || /\/index\.html$/.test(location.pathname);
-    const toolPage = new Set(['/flipbook.html', '/converter.html', '/editor.html', '/animation.html', '/notebook.html', '/journals.html', '/library.html', '/workflow.html']).has(location.pathname);
-    if (toolPage) {
-      document.body.classList.add('sh-app');
-      if (!document.getElementById('sh-app-style')) document.head.append(Object.assign(document.createElement('link'), { id: 'sh-app-style', rel: 'stylesheet', href: '/assets/tool-shell.css?v=2' }));
-    }
     const link = (href, key, text) => `<a href="${href}" data-i18n="${key}">${text}</a>`;
     slot.className = 'sh-wrap' + (slot.hasAttribute('data-static') ? '' : ' sh-sticky');
     slot.innerHTML = `<nav class="sh-nav" aria-label="Menu utama">
@@ -87,53 +82,12 @@
     drop.className = 'sh-drop'; drop.id = 'sh-drop'; drop.hidden = true;
     slot.querySelectorAll('.sh-links a').forEach(a => drop.append(a.cloneNode(true)));
     slot.append(drop);
-    if (toolPage) {
-      const aside = document.createElement('aside'); aside.id = 'sh-tool-sidebar';
-      aside.setAttribute('aria-label', 'Menu alat');
-      const items = [
-        ['/flipbook.html', 'Flipbook', 'Flipbook'],
-        ['/converter.html?tool=merge-pdf', 'Gabung PDF', 'Merge PDF'],
-        ['/converter.html?tool=split-pdf', 'Pisah PDF', 'Split PDF'],
-        ['/editor.html', 'Edit PDF', 'Edit PDF'],
-        ['/converter.html?tool=compress-pdf', 'Kompres PDF', 'Compress PDF'],
-        ['/animation.html', 'Animasi Flipbook', 'Flipbook animation'],
-        ['/notebook.html', 'AI Ringkasan', 'AI Summarizer'],
-        ['/journals.html', 'Cari Jurnal & Buku Digital', 'Find journals & ebooks'],
-        ['/library.html', 'Perpustakaan Saya', 'My Library']
-      ];
-      for (const [href, id, en] of items) {
-        const a = document.createElement('a'); a.href = href; a.textContent = id; a.dataset.en = en;
-        const url = new URL(href, location.href);
-        if (url.pathname === location.pathname && (url.pathname !== '/converter.html' || url.searchParams.get('tool') === new URLSearchParams(location.search).get('tool'))) { a.className = 'sh-tool-current'; a.setAttribute('aria-current', 'page'); }
-        aside.append(a);
-      }
-      document.body.append(aside);
-      const toggle = document.createElement('button');
-      toggle.type = 'button'; toggle.id = 'sh-app-toggle'; toggle.textContent = '☰';
-      toggle.setAttribute('aria-label', 'Buka menu alat'); toggle.setAttribute('aria-expanded', 'false');
-      const backdrop = document.createElement('button');
-      backdrop.type = 'button'; backdrop.id = 'sh-app-backdrop'; backdrop.hidden = true;
-      backdrop.setAttribute('aria-label', 'Tutup menu alat');
-      document.body.append(backdrop);
-      slot.querySelector('.sh-nav').prepend(toggle);
-      const setOpen = on => { document.body.classList.toggle('sh-app-open', on); backdrop.hidden = !on; toggle.setAttribute('aria-expanded', String(on)); toggle.textContent = on ? '×' : '☰'; };
-      toggle.addEventListener('click', () => setOpen(!document.body.classList.contains('sh-app-open')));
-      backdrop.addEventListener('click', () => setOpen(false));
-      document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
-    }
     const show = on => { drop.hidden = !on; burger.setAttribute('aria-expanded', String(on)); };
     burger.onclick = () => show(drop.hidden);
     document.addEventListener('pointerdown', e => { if (!drop.hidden && !drop.contains(e.target) && e.target !== burger) show(false); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') show(false); });
     // The header sits at the top of the page, whatever wraps the placeholder.
     if (slot.parentElement !== document.body) document.body.prepend(slot);
-    if (toolPage) {
-      const updateToolTop = () => document.documentElement.style.setProperty('--sh-tool-top', Math.ceil(slot.getBoundingClientRect().bottom) + 'px');
-      requestAnimationFrame(updateToolTop);
-      document.getElementById('sh-app-style').addEventListener('load', updateToolTop);
-      addEventListener('resize', updateToolTop);
-      if (window.ResizeObserver) new ResizeObserver(updateToolTop).observe(slot);
-    }
     if (window.I18N && document.readyState !== 'loading') window.I18N.apply();
     // "My Library" only makes sense once signed in (it's the member's own saved books) — the
     // link and its clone in the ☰ menu both carry this class, so one fetch shows both.

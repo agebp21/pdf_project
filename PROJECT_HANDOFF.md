@@ -1,5 +1,7 @@
 # Handoff — PDF Project & Flipbook
 
+Koreksi 2026-11-30: sidebar card global pada delapan halaman alat dibatalkan atas permintaan owner. Menu kembali seperti sebelum `8bd59b9` dengan header utama dan panel bawaan tiap alat. Kode tool dikembalikan dari `6b92866`; catatan pemasangan sidebar di bawah ini historis, bukan status aktif.
+
 Update 2026-11-30 (UI alat dengan sidebar): delapan halaman alat (`flipbook`, `converter`, `editor`, `animation`, `notebook`, `journals`, `library`, `workflow`) memakai menu alat berbentuk card pada sidebar kiri melalui `assets/site-header.js` + `assets/tool-shell.css`. Menu utama situs tetap di header atas. Pada HP, tombol sidebar berada di header dan panel menutup area kerja saat dibuka. AI Ringkasan menempatkan Sumber dan Terjemahan di kolom kiri, area percakapan mengisi tinggi layar, composer tepat di bawah viewport pada desktop dan tetap terlihat di bawah pada HP. Tidak ada perubahan data/fitur alat.
 
 Update 2026-11-30 (pilihan setelah login beranda): login yang berasal dari tombol fitur/alat beranda membawa `choose=1`. Setelah autentikasi email atau Google, halaman login menampilkan Coba gratis (lanjut ke alat yang dipilih) dan Pilih paket (daftar paket akun). Untuk sesi yang sudah masuk tetapi membuka URL login tersebut, pilihan yang sama muncul. Login dari alur akun/pembayaran lain tetap langsung menuju `next`. Teks pilihan mendukung ID/EN.

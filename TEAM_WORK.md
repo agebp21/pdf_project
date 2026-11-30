@@ -2,6 +2,8 @@
 
 ## Pekerjaan terbaru — 30 November 2026
 
+- TOOL-SHELL-ROLLBACK (Codex): owner meminta sidebar card tambahan dihapus dari semua halaman alat. Delapan HTML alat dan `assets/site-header.js` dikembalikan ke tata letak sebelum `8bd59b9`; `assets/tool-shell.css` dihapus. QA browser lokal 1440/390 px pada 8 halaman: tidak ada sidebar tambahan atau JS error. AI Ringkasan visual kembali ke tiga kolom Sumber/isi/Studio. Login pilihan paket dari commit sebelumnya tetap ada.
+
 - TOOL-SHELL-LIVE (Codex): `8bd59b9` lalu `c0bcce7` dipasang live. Browser live 1440/1024/390 px pada delapan halaman alat lulus; sidebar card, header, dan menu HP terverifikasi, tab Jurnal tidak lagi overflow. Layanan web/admin aktif; endpoint utama HTTPS 200. Backup/checksum di DEPLOY.md. Uji dokumen sungguhan belum dilakukan.
 
 - TOOL-SHELL-MOBILE-FIX (Codex): setelah pemasangan `8bd59b9`, QA live 390 px menemukan tab pencarian jurnal menambah scroll mendatar 4 px. `journals.html` kini membungkus tab pada HP; QA lokal 390 px menunjukkan overflow 0. Kode shell lain tidak berubah.
