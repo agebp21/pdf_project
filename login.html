@@ -51,6 +51,12 @@
   .btn-ghost:hover{background:var(--mist)}
   .btn:focus-visible,.lang:focus-visible,.back:focus-visible,.link:focus-visible,.choice:focus-visible,.who button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 
+  /* With Google on the email step, email is the second choice: smaller field, outline button (owner, 30 Nov). */
+  #form.compact .field{margin-bottom:10px}
+  #form.compact label{font-size:12px;font-weight:600;color:var(--muted)}
+  #form.compact .input{height:40px;font-size:14px;border-radius:10px;padding:0 12px}
+  #form.compact .btn-primary{min-height:40px;font-size:14px;border-radius:10px;background:var(--paper);color:var(--ink);border-color:var(--line)}
+  #form.compact .btn-primary:hover{background:var(--mist)}
   .google{display:flex;justify-content:center;min-height:44px;max-width:100%;overflow:hidden}
   .or{display:flex;align-items:center;gap:12px;margin:20px 0;font-size:13px;color:var(--muted)}
   .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
@@ -259,6 +265,7 @@
     $('pwStep').hidden=onEmail;
     $('altRow').hidden=onEmail;
     $('googleBox').hidden=!(onEmail&&googleReady);
+    $('form').classList.toggle('compact',onEmail&&googleReady);
     $('nameRow').hidden=!register;$('pwHint').hidden=!register;$('forgotRow').hidden=register;
     $('password').autocomplete=register?'new-password':'current-password';
     $('submit').setAttribute('data-i18n',onEmail?'auth.continue':register?'auth.doRegister':'auth.login');
