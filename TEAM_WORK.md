@@ -2,6 +2,8 @@
 
 ## 📌 Status terkini
 
+- AI-RESEARCH-429-LIVE (30 Nov, Codex): commit `1c96856` dipasang live; backup dan SHA-256 di DEPLOY.md. Web/admin aktif, Notebook/API/admin HTTPS 200, checksum server cocok. Pencarian referensi sekarang punya fallback dan retry seperti Chat. Belum ada uji permintaan Gemini nyata setelah deploy; billing/key tidak diubah.
+
 - AI-RESEARCH-429 (30 Nov, Codex): setelah koreksi owner bahwa API Gemini berbayar sudah berfungsi, log 429 terbaru ditelusuri ke jalur `research()` (pencarian referensi web), bukan bukti status billing proyek. Jalur ini semula langsung gagal tanpa model cadangan/retry dan tidak mencatat jenis kuotanya. Kini 429/503 dicatat, model cadangan dicoba, lalu retry terbatas mengikuti `retryDelay`; error lain tetap langsung dilaporkan. Tes Gemini 13/13 lulus termasuk fallback pencarian web dengan quota PaidTier yang disimulasikan. File: `server.py`, `tests/test_gemini.py`; catatan FreeTier yang terlalu pasti di handoff/deploy dikoreksi. Tidak ada perubahan key/billing.
 
 - ADMIN-HOME-SAMPLE-REPLACE-LIVE (30 Nov, Codex): commit `4a672e6` telah dipasang pada panel admin live. Kedua layanan aktif; `/admin/`, sesi admin, dan capabilities HTTPS 200. Kode HTML live memuat tombol Ganti PDF pada kartu bawaan. Backup dan checksum di DEPLOY.md. Uji klik/upload live dengan akun admin belum dilakukan; alur diuji di admin lokal no-login.
