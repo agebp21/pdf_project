@@ -2,6 +2,8 @@
 
 ## Pekerjaan terbaru — 30 November 2026
 
+- HOME-LOGIN-CHOICE-LIVE (Codex): kode `46a445c` dipasang live dengan backup. Web/admin aktif dan enam endpoint utama HTTPS 200. QA browser live 1440/390 px, alur dari beranda sampai pilihan sesudah login email tiruan lulus; tombol gratis menuju alat asal, tombol paket menuju daftar paket. Login nyata pengguna belum diuji. Detail arsip dan checksum di DEPLOY.md.
+
 - HOME-LOGIN-CHOICE (Codex): setelah login dari tombol fitur beranda, pengguna melihat Coba gratis/Pilih paket; tombol pertama kembali ke alat dan query yang dipilih, tombol kedua ke daftar paket. Login normal di luar alur beranda tetap langsung ke `next`. Berkas: `index.html`, `login.html`, `assets/home-login-gate.js`, `assets/i18n.js`, `PROJECT_HANDOFF.md`. QA browser lokal 1440/390 px: login email tiruan, sesi sudah aktif, tujuan alat, ID/EN lulus; gate beranda tamu/member dan jelajah publik lulus. `node --check`, auth-nudge, guest-gates, diff check lulus. Tidak ada migrasi DB/env.
 
 - HOME-TOOL-LOGIN-LIVE (Codex): kode `a470827` sudah dipasang di myflipbookpro.com setelah backup. Web/admin aktif; halaman utama, skrip gate, login, capabilities, sesi admin HTTPS 200. Browser live desktop/HP mengonfirmasi tamu klik Flipbook → login dengan `next=flipbook.html`; tanpa error JS. Backup dan checksum tercatat di DEPLOY.md.
