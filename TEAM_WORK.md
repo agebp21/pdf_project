@@ -2,6 +2,8 @@
 
 ## Pekerjaan terbaru — 30 November 2026
 
+- CHAT-LAYOUT-LIVE (Claude, PC owner): `ba29584` live (statis, tanpa restart). Flipbook bergaya chat (sidebar penuh tinggi + drawer di layar sempit, banner numa di judul dihapus), toolbar pembaca satu baris (mengecil sampai 60 %, lalu geser di HP), header situs bersih selebar layar, dan kartu file Converter satu kolom. Dikerjakan sesi lain atas permintaan owner; sesi ini hanya review, tes, commit, push, deploy. Belum ada QA browser live desktop/HP — cek dulu sebelum mengubah lagi. `assets/chat-layout.css/js` tidak dirujuk siapa pun dan sengaja tidak di-commit. Python: 13 gagal + 7 error lama karena `pymupdf` tidak terpasang di PC ini (bukan dari perubahan ini). Backup/checksum di DEPLOY.md.
+
 - FONT-JAKARTA-LIVE (Claude, PC owner): `273983b` live. Fraunces dihapus dari seluruh situs; judul memakai Plus Jakarta Sans tebal (keputusan owner). Pengecualian sengaja: email (Arial), ekspor offline (system-ui), editor teks PDF, slide video, editor animasi. Jangan pasang kembali font serif untuk UI tanpa arahan owner.
 
 - HOME-UTILITIES-LOGIN-LIVE (Claude, PC owner): `85b7b56` live. Semua kartu alat beranda kini lewat login untuk tamu, termasuk Utilities (kembali ke beranda dengan daftar terbuka setelah Coba gratis). Kartu Coming soon tetap tidak bisa diklik. QA live desktop/HP lulus; backup di DEPLOY.md.
