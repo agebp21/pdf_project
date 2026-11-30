@@ -9,6 +9,7 @@ returned unchanged, so a missing entry shows Indonesian rather than nothing.
 import re
 
 EXACT = {
+    'AI belum menghasilkan teks. Coba lagi.': 'AI did not produce text. Try again.',
     'Folder tidak dapat dipindahkan ke dalam dirinya atau subfoldernya.': 'A folder cannot be moved into itself or one of its subfolders.',
     # --- book data checks
     'Versi buku tidak valid.': 'Invalid book version.',

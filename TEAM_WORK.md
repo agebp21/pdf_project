@@ -2,6 +2,8 @@
 
 ## 📌 Status terkini
 
+- AI-BOOK-RELEASE-QA (30 Nov, Codex): sebelum rilis, 57/57 tes JS lulus. Suite Python 305 tes: 14 gagal, 13 merupakan kegagalan lama terkait ekspektasi paywall/podcast; satu gagal baru karena pesan error buku belum punya padanan EN, sudah diperbaiki di `messages_en.py`. Tes terarah `test_messages_en` 3/3 dan `test_prompt_book` 2/2 lulus sesudah perbaikan. QA browser buku + pergantian bahasa desktop/HP lulus dengan AI simulasi. Tidak ada migrasi DB; Gemini asli belum diuji lokal. File tambahan: `messages_en.py`, `PROJECT_HANDOFF.md`.
+
 - AI-BOOK-LANGUAGE-SWITCH (30 Nov, Codex, siap di `v2`, belum live): saat bahasa UI ID/EN diganti, draf buku/Artikel/Jurnal yang sudah ada kini menyelaraskan awalan Bab/Chapter dan nama bagian template, merender ulang tombol dinamis, serta membersihkan pesan status lama. Teks/judul kustom pengguna tetap utuh; draf tersimpan juga diselaraskan saat dimuat. QA Playwright desktop 1440 px dan HP 390 px: EN→ID→EN, judul kustom, isi pengguna, reload lulus tanpa error JS. File: `notebook.html`. PC owner yang men-deploy.
 
 - AI-BOOK-OPTIONS (30 Nov, Codex, siap di `v2`, belum live): menu Buat buku kini memiliki panjang Pendek (±200–300 kata/bab), Sedang (±400–600), Panjang (±800–1000) dan gaya Populer, Akademik, Naratif, Edukatif, Formal. Pilihan dikirim saat membuat kerangka dan menulis tiap bab, baik dengan maupun tanpa sumber; tersimpan per draf dan pulih setelah reload. Artikel/Jurnal tetap memakai alur lama. QA Playwright desktop 1440 px dan HP 390 px dengan respons AI tiruan: pilihan muncul, instruksi AI memuat panjang/gaya, isi bab muncul, pilihan pulih setelah reload. Gemini sungguhan belum diuji lokal karena key tidak tersedia. File: `notebook.html`. PC owner yang men-deploy.
