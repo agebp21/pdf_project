@@ -188,6 +188,8 @@
   .book-chapter input{flex:1;min-width:0}
   .book-chapter button,.book-tools button{border:1px solid #E4DED0;background:#fff;border-radius:10px;padding:8px 11px;font:700 12px 'Plus Jakarta Sans',sans-serif;color:#1A3C34;cursor:pointer}
   .book-chapter button:hover,.book-tools button:hover{border-color:#FF5C28;color:#C2410C}
+  .book-prompt{display:grid;gap:8px}
+  .book-prompt textarea{min-height:74px;resize:vertical;font:400 13px/1.5 'Plus Jakarta Sans',sans-serif}
   .book-drag{cursor:grab;touch-action:none}
   .book-chapter.dragging{opacity:.45}
   .book-chapter.drag-target{outline:2px solid #FF5C28;outline-offset:2px;border-radius:8px}
@@ -530,7 +532,7 @@
         <div class="vpanel sheet source-document" data-panel="document" hidden><div id="source-pages" class="source-pages"></div><p id="source-preview-status" class="status" role="status"></p></div>
         <div class="vpanel sheet" data-panel="draft" hidden>
           <div class="draft-controls"><select id="draft-list" class="field" aria-label="Pilih dokumen" data-en-aria="Choose document"></select><select id="draft-kind" class="field" aria-label="Jenis dokumen" data-en-aria="Document type"><option value="laporan" data-en="Report">Laporan</option><option value="proposal" data-en="Proposal">Proposal</option><option value="jurnal" data-en="Journal">Jurnal</option><option value="artikel" data-en="Article">Artikel</option><option value="buku" data-en="E-book">E-book</option></select><input id="draft-title" class="field" type="text" maxlength="150" placeholder="Judul dokumen" data-en-ph="Document title" aria-label="Judul dokumen" data-en-aria="Document title"></div>
-          <div id="book-tools" class="book-tools" hidden><div class="row"><label for="book-template" data-en="Content template">Template karya</label><select id="book-template" class="field"><option value="nonfiksi" data-en="Nonfiction book">Buku nonfiksi</option><option value="modul" data-en="Learning module">Modul pembelajaran</option><option value="panduan" data-en="Practical guide">Panduan praktis</option><option value="artikel" data-en="Informative article">Artikel informatif</option><option value="opini" data-en="Opinion article">Artikel opini</option><option value="jurnal" data-en="Research journal">Jurnal penelitian</option><option value="tinjauan" data-en="Literature review">Tinjauan pustaka</option></select><button id="book-apply" type="button" data-en="Use template">Pakai template</button></div><p class="status" data-en="Edit section titles and their order, then write each section with AI from the selected sources. Edit the result below.">Ubah judul dan urutan bagian, lalu tulis tiap bagian dengan AI dari sumber terpilih. Hasilnya bisa diedit di bawah.</p><div id="book-chapters" class="book-chapters"></div><button id="book-add-chapter" type="button" data-en="+ Add section">+ Tambah bagian</button></div>
+          <div id="book-tools" class="book-tools" hidden><div class="book-prompt"><label for="book-prompt" data-en="What would you like to create?">Ingin membuat karya tentang apa?</label><textarea id="book-prompt" class="field" maxlength="1000" placeholder="Contoh: Buatkan buku tentang sejarah Kerajaan Majapahit" data-en-ph="Example: Write a book about the history of the Majapahit Kingdom"></textarea><button id="book-outline" type="button" data-en="Create outline with AI">Buat kerangka dengan AI</button></div><div class="row"><label for="book-template" data-en="Content template">Template karya</label><select id="book-template" class="field"><option value="nonfiksi" data-en="Nonfiction book">Buku nonfiksi</option><option value="modul" data-en="Learning module">Modul pembelajaran</option><option value="panduan" data-en="Practical guide">Panduan praktis</option><option value="artikel" data-en="Informative article">Artikel informatif</option><option value="opini" data-en="Opinion article">Artikel opini</option><option value="jurnal" data-en="Research journal">Jurnal penelitian</option><option value="tinjauan" data-en="Literature review">Tinjauan pustaka</option></select><button id="book-apply" type="button" data-en="Use template">Pakai template</button></div><p class="status" data-en="Use a prompt or add sources, then write each section with AI. Check factual claims before publishing.">Tulis prompt atau tambah sumber, lalu isi tiap bagian dengan AI. Periksa fakta sebelum diterbitkan.</p><div id="book-chapters" class="book-chapters"></div><button id="book-add-chapter" type="button" data-en="+ Add section">+ Tambah bagian</button></div>
           <div class="draft-actions"><button id="draft-generate" class="primary" type="button" data-en="Create draft with AI">Buat draf dengan AI</button><button id="draft-insert" type="button" data-en="Add last chat answer">Tambah jawaban Chat</button><button id="draft-preview" type="button" data-en="Preview">Pratinjau</button><button id="draft-docx" type="button">DOCX</button><button id="draft-pdf" type="button">PDF</button><button id="draft-to-flipbook" type="button" data-ico="book" data-en="Make this document a flipbook">Jadikan Flipbook</button></div>
           <p id="draft-status" class="status" role="status"></p><div id="draft-text" class="draft-text" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Isi dokumen" data-en-aria="Document content"></div>
         </div>
@@ -834,6 +836,32 @@ window.addEventListener('DOMContentLoaded', () => {
     $('#draft-text').innerText = d.text;
     renderDrafts(); remember();
   }
+  function outlineTitles(answer) {
+    return String(answer || '').split(/\r?\n/).map(line => line.replace(/^\s*(?:[-*•]|(?:Bab|Chapter|Bagian|Section)?\s*\d+[.)：:]?)\s*/i, '').trim().slice(0, 100))
+      .filter(line => line.length >= 3).slice(0, 10);
+  }
+  $('#book-outline').addEventListener('click', async () => {
+    const d = currentDraft(), prompt = $('#book-prompt').value.trim();
+    if (!structuredDraft(d) || prompt.length < 8) { status('#draft-status', L('Describe your book, article, or journal first.', 'Tulis topik buku, artikel, atau jurnal terlebih dahulu.'), true); return; }
+    if (d.text.trim() && !await MFDialog.confirm({title:L('Replace the current outline?', 'Ganti kerangka sekarang?'), message:L('The current section text will be replaced.', 'Isi bagian sekarang akan diganti.'), ok:L('Replace', 'Ganti'), cancel:L('Cancel', 'Batal')})) return;
+    const button = $('#book-outline'), draftId = d.id;
+    button.disabled = true; status('#draft-status', L('Creating the outline…', 'Menyusun kerangka…'));
+    try {
+      const c = await caps(); if (c.paywall && !c.entitlements?.includes('ai')) { location.href = '/harga'; return; }
+      const r = await post('/api/ask', {createFromPrompt:'outline', prompt, question:`Buat kerangka ${d.kind} yang spesifik sesuai instruksi ini: ${prompt}`, title:d.title, language:d.bookLanguage});
+      if (currentDraftId !== draftId) return;
+      const titles = outlineTitles(r.answer);
+      if (titles.length < 3) throw Error(L('AI outline needs another try.', 'Kerangka AI belum lengkap. Coba lagi.'));
+      d.prompt = prompt; d.bookChapters = titles;
+      if (/^(Buku baru|E-book baru|Artikel baru|Jurnal baru|New (book|e-book|article|journal))$/i.test(d.title)) {
+        const topic = prompt.match(/\b(?:tentang|about)\s+(.+)/i)?.[1];
+        if (topic) d.title = topic.slice(0, 150).replace(/[.!?]+$/, '');
+      }
+      d.text = titles.map((_, i) => chapterHeading(d, i)).join('\n\n') + '\n\n';
+      renderDrafts(); remember(); status('#draft-status', L('Outline ready. Write each section with AI or edit it below.', 'Kerangka siap. Tulis tiap bagian dengan AI atau edit di bawah.'));
+    } catch (e) { failed('#draft-status', e); }
+    finally { button.disabled = false; }
+  });
   function moveBookChapter(d, from, to) {
     if (from === to || from < 0 || to < 0 || from >= d.bookChapters.length || to >= d.bookChapters.length) return;
     const ranges = d.bookChapters.map((_, i) => bookRange(d, i));
@@ -889,7 +917,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   async function generateBookChapter(i, button) {
     const d = currentDraft(), actives = activeSources();
-    if (!d || !actives.length) { status('#draft-status', L('Add a source first.', 'Tambahkan sumber dulu.'), true); return; }
+    if (!d || (!actives.length && !(d.prompt || '').trim())) { status('#draft-status', L('Add a source or write a prompt first.', 'Tambahkan sumber atau tulis prompt dulu.'), true); return; }
     if (actives.some(s => s.status || !allText(s).trim())) { status('#draft-status', L('Wait until the sources have been read.', 'Tunggu sampai sumber selesai dibaca.'), true); return; }
     const heading = chapterHeading(d, i), range = bookRange(d, i);
     const existing = range ? d.text.slice(range.start + heading.length, range.end).trim() : '';
@@ -897,9 +925,11 @@ window.addEventListener('DOMContentLoaded', () => {
     button.disabled = true; status('#draft-status', L(`Writing chapter ${i + 1}…`, `Menulis bab ${i + 1}…`));
     const draftId = d.id, scope = sourceKey();
     try {
-      const c = await caps(); if (!c.entitlements?.includes('ai')) { location.href = '/harga'; return; }
+      const c = await caps(); if (c.paywall && !c.entitlements?.includes('ai')) { location.href = '/harga'; return; }
       const question = `Tulis hanya isi ${heading} untuk ${d.kind === 'buku' ? 'e-book' : d.kind} berjudul "${d.title}". Template: ${d.bookTemplate}. Daftar bagian: ${d.bookChapters.join('; ')}. Bahasa keluaran: ${d.bookLanguage === 'en' ? 'English' : 'Bahasa Indonesia'}. Tulis uraian lengkap beberapa paragraf sesuai kebutuhan bagian dan panjang karya. Gunakan sumber terpilih dan catatan pembaca sebagai dasar; sertakan rujukan halaman hanya untuk fakta dari sumber. Jangan mengarang data, kutipan, metode penelitian, hasil, atau referensi. Bila sumber kurang, tulis [perlu dilengkapi] pada bagian yang belum didukung. Jangan ulangi judul bagian atau menulis bagian lain.`;
-      const r = await post('/api/ask', {title: notebookTitle || title(), sources: sourcesPayload(), question, history: [], work: window.NotebookWork ? NotebookWork.context() : ''});
+      const r = actives.length
+        ? await post('/api/ask', {title: notebookTitle || title(), sources: sourcesPayload(), question: question + (d.prompt ? ` Instruksi pengguna: ${d.prompt}` : ''), history: [], work: window.NotebookWork ? NotebookWork.context() : ''})
+        : await post('/api/ask', {createFromPrompt:'section', prompt:d.prompt, question:`Tulis isi ${heading} untuk ${d.kind} berjudul "${d.title}". Urutan bagian: ${d.bookChapters.join('; ')}. Ikuti instruksi pengguna. Jangan mengarang sitasi, nomor halaman, data penelitian, atau referensi.`, title:d.title, language:d.bookLanguage});
       if (currentDraftId !== draftId || sourceKey() !== scope) return;
       const answer = String(r.answer || '').replace(/\[(\d+)\]/g, (m, n) => { const cite = (r.citations || []).find(c => c.n === +n); return cite ? `(${cite.source}, hlm. ${cite.page})` : m; }).trim();
       if (!answer) throw Error(L('AI did not write this section.', 'AI belum menghasilkan isi bagian.'));
@@ -921,6 +951,7 @@ window.addEventListener('DOMContentLoaded', () => {
     $('#draft-title').value = d.title;
     $('#draft-kind').value = d.kind;
     $('#draft-text').innerText = d.text;
+    $('#book-prompt').value = d.prompt || '';
     $('#book-tools').hidden = !structuredDraft(d);
     $('#draft-generate').hidden = structuredDraft(d);
     if (structuredDraft(d)) renderBookChapters();
@@ -932,7 +963,7 @@ window.addEventListener('DOMContentLoaded', () => {
     $('#draft-title').focus({preventScroll: true}); $('#draft-title').select();
   });
   function newStructuredDraft(kind, key, english, indonesian) {
-    const d = {id: crypto.randomUUID(), title: L(english, indonesian), kind, text: '', bookTemplate: key, bookLanguage: window.I18N?.get() === 'en' ? 'en' : 'id', bookChapters: [], scope: sourceKey()};
+    const d = {id: crypto.randomUUID(), title: L(english, indonesian), kind, text: '', prompt: '', bookTemplate: key, bookLanguage: window.I18N?.get() === 'en' ? 'en' : 'id', bookChapters: [], scope: sourceKey()};
     drafts.push(d); currentDraftId = d.id; renderDrafts(); bookTemplate(d, key); viewer.show('draft');
     $('#draft-title').focus({preventScroll: true}); $('#draft-title').select();
   }
@@ -965,6 +996,7 @@ window.addEventListener('DOMContentLoaded', () => {
     renderDrafts(); remember();
   });
   $('#draft-text').addEventListener('input', e => { const d = currentDraft(); if (d) { d.text = e.target.innerText.slice(0, 100000); remember(); } });
+  $('#book-prompt').addEventListener('input', e => { const d = currentDraft(); if (d) { d.prompt = e.target.value.slice(0, 1000); remember(); } });
   const captureDraftSelection = () => { const sel = getSelection(); if (sel?.rangeCount && $('#draft-text').contains(sel.anchorNode) && $('#draft-text').contains(sel.focusNode)) selectedDraftText = sel.toString().trim().slice(0, 3000); };
   $('#draft-text').addEventListener('mouseup', captureDraftSelection);
   $('#draft-text').addEventListener('keyup', captureDraftSelection);
@@ -2333,7 +2365,7 @@ window.addEventListener('DOMContentLoaded', () => {
     let list = saved.sources;
     if (!list && saved.blob && saved.text) list = [{id: 1, name: saved.name, blob: saved.blob, pages: saved.pages, text: saved.text, chapters: saved.chapters || [],
       highlights: saved.highlights || [], translations: saved.translations || {}, ocrDone: saved.ocrDone, ocred: saved.ocred || 0, active: true}];
-    drafts = Array.isArray(saved.drafts) ? saved.drafts.filter(d => d && typeof d.id === 'string' && ['laporan','proposal','jurnal','artikel','buku'].includes(d.kind)).slice(0, 50).map(d => ({id:d.id, title:String(d.title || '').slice(0,150), kind:d.kind, text:String(d.text || '').slice(0,100000), scope:String(d.scope || ''), bookTemplate:BOOK_TEMPLATES[d.bookTemplate] ? d.bookTemplate : 'nonfiksi', bookLanguage:d.bookLanguage === 'en' ? 'en' : 'id', bookChapters:Array.isArray(d.bookChapters) ? d.bookChapters.filter(x => typeof x === 'string').slice(0,24).map(x => x.slice(0,100)) : []})) : [];
+    drafts = Array.isArray(saved.drafts) ? saved.drafts.filter(d => d && typeof d.id === 'string' && ['laporan','proposal','jurnal','artikel','buku'].includes(d.kind)).slice(0, 50).map(d => ({id:d.id, title:String(d.title || '').slice(0,150), kind:d.kind, text:String(d.text || '').slice(0,100000), prompt:String(d.prompt || '').slice(0,1000), scope:String(d.scope || ''), bookTemplate:BOOK_TEMPLATES[d.bookTemplate] ? d.bookTemplate : 'nonfiksi', bookLanguage:d.bookLanguage === 'en' ? 'en' : 'id', bookChapters:Array.isArray(d.bookChapters) ? d.bookChapters.filter(x => typeof x === 'string').slice(0,24).map(x => x.slice(0,100)) : []})) : [];
     currentDraftId = drafts.some(d => d.id === saved.currentDraftId) ? saved.currentDraftId : drafts[0]?.id || null;
     renderDrafts();
     if (!Array.isArray(list) || !list.length) { if (currentDraftId) viewer.show('draft'); return; }

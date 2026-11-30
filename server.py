@@ -717,6 +717,38 @@ ANSWER_DEPTH = ('Jawaban harus LENGKAP dan RINCI, bukan satu-dua kalimat: jelask
                 'jawaban singkat, ikuti; bila meminta bentuk tertentu (jurnal, tabel, daftar, bahasa lain), ikuti bentuk itu.')
 
 
+def create_from_prompt(data):
+    """Draft an outline or section from a user prompt, without pretending it has sources."""
+    if not isinstance(data, dict) or data.get('createFromPrompt') not in ('outline', 'section'):
+        raise ValueError('Permintaan tidak valid.')
+    prompt = ' '.join(str(data.get('prompt') or '').split())[:1000]
+    question = ' '.join(str(data.get('question') or '').split())[:1200]
+    if len(prompt) < 8 or len(question) < 8:
+        raise ValueError('Tulis topik atau instruksi karya terlebih dahulu.')
+    lang = 'English' if data.get('language') == 'en' else 'Bahasa Indonesia'
+    title = ' '.join(str(data.get('title') or '').split())[:150]
+    model = (os.environ.get('ASK_MODEL', '').strip() or os.environ.get('SUMMARY_MODEL', '').strip()
+             or os.environ.get('PODCAST_MODEL', 'claude-sonnet-5').strip())
+    system = ('Kamu membantu menulis e-book, artikel, atau jurnal dari instruksi pengguna. '
+              'Tidak ada dokumen sumber yang dilampirkan. Jangan mengarang sitasi, nomor halaman, '
+              'daftar pustaka, kutipan langsung, data penelitian, atau hasil riset. '
+              'Untuk klaim sejarah atau akademik yang spesifik dan belum diverifikasi, gunakan bahasa hati-hati '
+              'atau penanda [perlu verifikasi]. Untuk bagian metode/hasil jurnal tanpa penelitian asli, '
+              'berikan kerangka dan tandai [perlu dilengkapi]. '
+              f'Jawab dalam {lang}.')
+    if data['createFromPrompt'] == 'outline':
+        system += (' Hasilkan HANYA 5-10 judul bagian yang spesifik dan tidak berulang. '
+                   'Satu judul per baris, diawali angka dan titik. Tanpa pengantar atau penjelasan.')
+    else:
+        system += (' Tulis HANYA isi bagian yang diminta dalam beberapa paragraf. '
+                   'Jangan ulangi judul bagian dan jangan menulis bagian lain.')
+    answer = ai_chat(system, f'Judul karya: {title}\nInstruksi: {prompt}\nPermintaan: {question}', model,
+                     max_tokens=1800 if data['createFromPrompt'] == 'outline' else 5000, temperature=0.4)
+    if not str(answer).strip():
+        raise RuntimeError('AI belum menghasilkan teks. Coba lagi.')
+    return str(answer).strip()
+
+
 def ask_document(title, text, question, history=(), work='', include_thoughts=False, passage='', follow_ups=False):
     """An answer to a reader's question, from the document (and the reader's own notes on it,
     `work`) only, with source+page references. One or several sources: `text` carries bare
@@ -4472,6 +4504,9 @@ class Handler(SimpleHTTPRequestHandler):
             if not 0 < size <= 16 * 1024 * 1024:
                 raise ValueError('Teks dokumen kosong atau terlalu besar.')
             data = json.loads(self.rfile.read(size).decode('utf-8'))
+            if isinstance(data, dict) and data.get('createFromPrompt'):
+                self.send_json(200, {'answer': create_from_prompt(data), 'citations': [], 'thoughts': ''})
+                return
             text, index, names = self.sources_text(data)
             history = data.get('history') if isinstance(data.get('history'), list) else []
             # a question about one highlighted passage stays inside the book (no web search)
