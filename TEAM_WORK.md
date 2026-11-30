@@ -2,6 +2,8 @@
 
 ## 📌 Status terkini
 
+- AI-BOOK-CHAT-ISOLATION-LIVE (30 Nov, Codex): commit `bc7362a` telah dipasang pada myflipbookpro.com. Backup dan SHA-256 dicatat di DEPLOY.md. Notebook/API/admin HTTPS 200, layanan aktif, QA live desktop/HP menunjukkan draf buku tanpa Chat di bawahnya. Tidak ada migrasi.
+
 - AI-BOOK-CHAT-ISOLATION (30 Nov, Codex): saat tab draf buku/artikel/jurnal aktif, riwayat Chat dan composer tidak lagi muncul di bawah isi karya; tombol Tambah jawaban Chat juga disembunyikan untuk karya terstruktur. Intisari/Dokumen tetap menampilkan Chat dan riwayatnya. File: `notebook.html`, `PROJECT_HANDOFF.md`. QA browser desktop 1440 px/HP 390 px: draf terpisah, Intisari menampilkan Chat kembali, tanpa error JS. `draft.test.cjs`, `summary-make.test.cjs`, `note-chat.test.cjs`, dan `test_prompt_book.py` lulus. Tidak ada migrasi.
 
 - AI-BOOK-LIVE (30 Nov, Codex): commit `a465ad7` dipasang di VPS myflipbookpro.com setelah backup `/root/pdf_project-code-backup-20261130-a465ad7.tgz`. Kedua layanan aktif, empat URL utama/API HTTPS 200, UI menu buku live desktop/HP tanpa error JS. Tidak ada migrasi; Gemini asli belum diuji lokal. Log rinci dan checksum arsip di DEPLOY.md.
