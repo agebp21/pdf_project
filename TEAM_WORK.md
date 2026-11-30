@@ -2,6 +2,8 @@
 
 ## 📌 Status terkini
 
+- ADMIN-HOME-SAMPLE-REPLACE-LIVE (30 Nov, Codex): commit `4a672e6` telah dipasang pada panel admin live. Kedua layanan aktif; `/admin/`, sesi admin, dan capabilities HTTPS 200. Kode HTML live memuat tombol Ganti PDF pada kartu bawaan. Backup dan checksum di DEPLOY.md. Uji klik/upload live dengan akun admin belum dilakukan; alur diuji di admin lokal no-login.
+
 - ADMIN-HOME-SAMPLE-REPLACE (30 Nov, Codex): empat kartu sampel bawaan di Admin → Sampel beranda kini semua punya tombol Ganti PDF. Tombol memilih slot dan nama ID/EN di form upload, lalu mengganti berkas tanpa mengubah slot. Kolom nama tidak lagi memaksa kartu melebar/scroll horizontal. QA browser admin lokal no-login 1280/390 px: empat kartu, Ganti PDF → slot tepat → upload pengganti, tanpa overflow/error JS; nama ID/EN dapat disimpan. Python `test_home_samples` 4/4 dan JS `home-samples.test.cjs` lulus. File: `admin/index.html`, `PROJECT_HANDOFF.md`. Tidak ada migrasi DB.
 
 - AI-BOOK-SOURCE-QUOTA-LIVE (30 Nov, Codex): commit `ebe23ac` dipasang live. Backup dan SHA-256 di DEPLOY.md. Notebook/API/admin HTTPS 200, dua layanan aktif, opsi sumber buku bawaan mati pada browser desktop/HP. Kuota Google FreeTier pada key live tetap perlu diperiksa owner di AI Studio; deploy ini tidak mengubah billing/key.
