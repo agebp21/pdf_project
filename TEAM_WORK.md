@@ -2,6 +2,8 @@
 
 ## 📌 Status terkini
 
+- AI-BOOK-LIVE (30 Nov, Codex): commit `a465ad7` dipasang di VPS myflipbookpro.com setelah backup `/root/pdf_project-code-backup-20261130-a465ad7.tgz`. Kedua layanan aktif, empat URL utama/API HTTPS 200, UI menu buku live desktop/HP tanpa error JS. Tidak ada migrasi; Gemini asli belum diuji lokal. Log rinci dan checksum arsip di DEPLOY.md.
+
 - AI-BOOK-RELEASE-QA (30 Nov, Codex): sebelum rilis, 57/57 tes JS lulus. Suite Python 305 tes: 14 gagal, 13 merupakan kegagalan lama terkait ekspektasi paywall/podcast; satu gagal baru karena pesan error buku belum punya padanan EN, sudah diperbaiki di `messages_en.py`. Tes terarah `test_messages_en` 3/3 dan `test_prompt_book` 2/2 lulus sesudah perbaikan. QA browser buku + pergantian bahasa desktop/HP lulus dengan AI simulasi. Tidak ada migrasi DB; Gemini asli belum diuji lokal. File tambahan: `messages_en.py`, `PROJECT_HANDOFF.md`.
 
 - AI-BOOK-LANGUAGE-SWITCH (30 Nov, Codex, siap di `v2`, belum live): saat bahasa UI ID/EN diganti, draf buku/Artikel/Jurnal yang sudah ada kini menyelaraskan awalan Bab/Chapter dan nama bagian template, merender ulang tombol dinamis, serta membersihkan pesan status lama. Teks/judul kustom pengguna tetap utuh; draf tersimpan juga diselaraskan saat dimuat. QA Playwright desktop 1440 px dan HP 390 px: EN→ID→EN, judul kustom, isi pengguna, reload lulus tanpa error JS. File: `notebook.html`. PC owner yang men-deploy.
