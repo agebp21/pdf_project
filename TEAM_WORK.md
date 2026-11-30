@@ -2,6 +2,8 @@
 
 ## Pekerjaan terbaru — 30 November 2026
 
+- TOOL-SHELL-LIVE (Codex): `8bd59b9` lalu `c0bcce7` dipasang live. Browser live 1440/1024/390 px pada delapan halaman alat lulus; sidebar card, header, dan menu HP terverifikasi, tab Jurnal tidak lagi overflow. Layanan web/admin aktif; endpoint utama HTTPS 200. Backup/checksum di DEPLOY.md. Uji dokumen sungguhan belum dilakukan.
+
 - TOOL-SHELL-MOBILE-FIX (Codex): setelah pemasangan `8bd59b9`, QA live 390 px menemukan tab pencarian jurnal menambah scroll mendatar 4 px. `journals.html` kini membungkus tab pada HP; QA lokal 390 px menunjukkan overflow 0. Kode shell lain tidak berubah.
 
 - TOOL-SHELL (Codex): header utama tetap di atas; sidebar kiri berisi card navigasi alat pada 8 halaman kerja, responsif dengan tombol di header HP. `notebook.html` mengatur tinggi panel dan composer sesuai viewport, Sumber + Terjemahan di kiri. File: `assets/site-header.js`, `assets/tool-shell.css`, 8 HTML alat, `PROJECT_HANDOFF.md`. QA browser lokal 1440/1024/390 px: semua halaman tanpa overflow berarti/error JS, sidebar HP buka/tutup, Editor/Animasi/Flipbook visual ditinjau, klik Pisah PDF dari sidebar menuju tool tepat. Composer AI pada desktop 800/800 px dan HP fixed bottom 800/800 px. Tes guest-gates dan home-samples lulus, `node --check` dan diff check lulus. Belum diuji dengan dokumen sungguhan; ini perubahan tata letak saja.
