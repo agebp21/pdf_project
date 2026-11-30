@@ -51,7 +51,7 @@
   .btn-ghost:hover{background:var(--mist)}
   .btn:focus-visible,.lang:focus-visible,.back:focus-visible,.link:focus-visible,.choice:focus-visible,.who button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 
-  .google{display:flex;justify-content:center;min-height:44px}
+  .google{display:flex;justify-content:center;min-height:44px;max-width:100%;overflow:hidden}
   .or{display:flex;align-items:center;gap:12px;margin:20px 0;font-size:13px;color:var(--muted)}
   .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 
@@ -309,7 +309,9 @@
         try{await MFAuth.api('POST','/api/auth/google',{credential:response.credential});finishLogin();}
         catch(error){showError(error.message);}
       }});
-      window.google.accounts.id.renderButton($('google'),{theme:'outline',size:'large',shape:'rectangular',text:'continue_with',width:Math.min(380,$('google').clientWidth||380),
+      // measure the form, not the (still hidden) Google box: a fixed 380 px overflowed 390 px phones
+      const room=Math.floor($('form').getBoundingClientRect().width)||300;
+      window.google.accounts.id.renderButton($('google'),{theme:'outline',size:'large',shape:'rectangular',text:'continue_with',width:Math.max(200,Math.min(380,room)),
         locale:window.I18N?I18N.get():(document.documentElement.lang||'en').slice(0,2)});
       googleReady=true;render();
     };
