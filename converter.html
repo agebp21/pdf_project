@@ -50,6 +50,17 @@
   @media(min-width:1024px){.conv-cols{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
   .conv-cols>*{min-width:0}
   .conv-cols.single{grid-template-columns:minmax(0,1fr)}
+  /* Files chosen (owner, 30 Nov 2026): one centred column — the file card, then a thin "add / replace"
+     bar instead of the big drop card beside it. Crop and Organize keep their own layouts. */
+  .conv-cols.stacked{grid-template-columns:minmax(0,1fr)!important;max-width:760px;margin:0 auto;width:100%}
+  .conv-cols.stacked #colRight{order:2}
+  .drop .drop-small{display:none}
+  .drop.compact{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px!important;text-align:left}
+  .drop.compact .drop-big{display:none!important}
+  .drop.compact .drop-small{display:block;margin:0;font-size:13px;font-weight:700;color:#57534E}
+  .drop.compact .drop-actions{margin-top:0!important}
+  .drop.compact .drop-actions .clay-btn{padding:7px 14px;font-size:12px}
+  #fileNote{margin:10px 0 0;padding:8px 12px;border-radius:12px;background:#EFF6EC;color:#1A3C34;font-size:12px;font-weight:600}
   .conv-cols.single #colLeft{display:none}
   .conv-cols.single #colRight{max-width:640px;margin:0 auto;width:100%}
   /* Organize: the right column is empty (drop zone hidden), so the result
@@ -295,11 +306,12 @@
         <div class="flex items-center justify-between mb-3 hide-org">
           <h3 class="font-bold text-[13px] serif text-[16px]"><span data-en="Selected files">File terpilih</span> (<span id="fileCount">0</span>)</h3>
           <div class="flex items-center gap-3">
-            <button onclick="addMoreFiles()" class="text-xs font-extrabold text-[#1A3C34] hover:underline" data-en="＋ Add more">＋ Tambah</button>
+            <button id="addMoreBtn" onclick="addMoreFiles()" class="text-xs font-extrabold text-[#1A3C34] hover:underline">＋ Tambah</button>
             <button onclick="clearFiles()" class="text-xs font-extrabold text-red-600 hover:underline" data-en="Remove all">Hapus semua</button>
           </div>
         </div>
         <div id="files" class="space-y-2 hide-org"></div>
+        <p id="fileNote" class="hide-org" role="status" hidden></p>
         <button id="convertBtn" class="btn-tang mt-4 w-full py-3.5 rounded-2xl text-white font-extrabold text-sm flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
           <span id="btnText">Convert now →</span>
           <span id="btnSpinner" class="hidden w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
@@ -321,16 +333,17 @@
       <div class="space-y-4 min-w-0" id="colRight">
       <!-- drop zone (compact, right) -->
       <div id="drop" class="drop card p-4 sm:p-5 text-center cursor-pointer">
-        <div class="w-10 h-10 mx-auto rounded-xl bg-[#1A3C34] text-[#FFF7EA] grid place-items-center text-base mb-2 border border-[#E8E2D4] shadow-[0_6px_14px_rgba(26,60,52,.3)]" style="background:linear-gradient(180deg,#2A5248,#1A3C34)">⇧</div>
-        <p class="serif font-black text-[16px]" data-en="Drop files, grab a coffee ☕">Taruh file, seruput kopi dulu ☕</p>
-        <p class="font-bold text-[12px] mt-0.5" data-en="Drag &amp; drop your files here">Seret &amp; lepas file di sini</p>
-        <p id="dropHint" class="text-xs text-[#78716C] mt-1"></p>
-        <div class="flex flex-wrap justify-center gap-2 mt-2.5">
+        <div class="drop-big w-10 h-10 mx-auto rounded-xl bg-[#1A3C34] text-[#FFF7EA] grid place-items-center text-base mb-2 border border-[#E8E2D4] shadow-[0_6px_14px_rgba(26,60,52,.3)]" style="background:linear-gradient(180deg,#2A5248,#1A3C34)">⇧</div>
+        <p class="drop-big serif font-black text-[16px]" data-en="Drop files, grab a coffee ☕">Taruh file, seruput kopi dulu ☕</p>
+        <p class="drop-big font-bold text-[12px] mt-0.5" data-en="Drag &amp; drop your files here">Seret &amp; lepas file di sini</p>
+        <p id="dropHint" class="drop-big text-xs text-[#78716C] mt-1"></p>
+        <p id="dropSmall" class="drop-small"></p>
+        <div class="drop-actions flex flex-wrap justify-center gap-2 mt-2.5">
           <button id="pickBtn" class="clay-btn clay-btn-dark" data-en="Choose files">Pilih file</button>
           <a href="library.html" class="clay-btn clay-btn-ghost" onclick="event.stopPropagation()" data-en="📚 Open My Library">📚 Buka Perpustakaanku</a>
         </div>
         <input id="fileInput" type="file" class="hidden">
-        <p class="text-[11px] text-[#A8A29E] mt-2 font-semibold" data-en="♾️ No size limits — big files are processed right in your browser (depends on RAM)">♾️ Tanpa batas ukuran — file besar diproses langsung di browser (tergantung RAM)</p>
+        <p class="drop-big text-[11px] text-[#A8A29E] mt-2 font-semibold" data-en="♾️ No size limits — big files are processed right in your browser (depends on RAM)">♾️ Tanpa batas ukuran — file besar diproses langsung di browser (tergantung RAM)</p>
       </div>
 
       </div><!-- /right -->
@@ -379,6 +392,11 @@ if(!TOOLS.find(t=>t.id===active)){
   active='jpg-to-pdf';
 }
 let files = [];
+// Batch (owner, 30 Nov 2026): one-file converters also take several files; each is converted on
+// its own (same options) and the results come as one ZIP. Tools with a per-file preview or
+// per-file settings (split, rotate, crop, organize, sign, …) stay one file at a time.
+const BATCH_TOOLS = new Set(['pdf-to-ppt','pdf-to-word','pdf-to-excel','pdf-to-md','word-to-pdf','excel-to-pdf','ppt-to-pdf','compress-pdf','ocr-pdf','pdf-to-jpg']);
+TOOLS.forEach(t => { if (BATCH_TOOLS.has(t.id) && !t.multiple) { t.multiple = true; t.batch = true; } });
 let splitPageCount = 0;
 let splitSelected = new Set();
 const $ = s=>document.querySelector(s);
@@ -2303,6 +2321,17 @@ window.orgFinishDrag=()=>{ orgDragged=false; orgDragEnd=Date.now(); dragPos=null
 
 function updateFileUI({preserveError=false}={}){
   document.getElementById('convGrid')?.classList.toggle('single', files.length===0);
+  {
+    // One column once files are chosen; single-file tools say "Replace" (a new file takes the old one's place).
+    const tool=TOOLS.find(x=>x.id===active)||{};
+    const stacked=files.length>0 && active!=='crop-pdf' && active!=='organize-pdf';
+    document.getElementById('convGrid')?.classList.toggle('stacked', stacked);
+    document.getElementById('drop')?.classList.toggle('compact', stacked);
+    const many=!!tool.multiple;
+    const add=document.getElementById('addMoreBtn'); if(add) add.textContent=many?L('＋ Add more','＋ Tambah'):L('Replace file','Ganti file');
+    const small=document.getElementById('dropSmall'); if(small) small.textContent=many?L('＋ Add more files, or drop them here','＋ Tambah file lain, atau seret ke sini'):L('Replace the file, or drop another one here','Ganti file, atau seret file lain ke sini');
+    if(files.length===0) fileNote('');
+  }
   document.getElementById('convGrid')?.classList.toggle('org-full', active==='organize-pdf');
   // Organize brings its own drop surface (the workspace); the main drop card stays out of the way.
   document.getElementById('drop')?.classList.toggle('is-hidden', active==='organize-pdf');
@@ -2356,11 +2385,12 @@ function updateFileUI({preserveError=false}={}){
   else if(t.id==='compress-pdf'){ $('#btnText').textContent=L('Compress PDF →','Kompres PDF →'); }
   else if(t.id==='organize-pdf'){ buildOrganizePreview(); $('#btnText').textContent=L(`Save organized PDF (${organizeOrder.length||'?'} pages) →`,`Simpan Organize (${organizeOrder.length||'?'} hal) →`); }
   else if(window.PDFExtra&&PDFExtra.has(t.id)){ $('#btnText').textContent=PDFExtra.button(t.id); PDFExtra.onFiles(t.id, files).catch(e=>showError(e.message||String(e))); }
-  else $('#btnText').textContent = L(`Convert now →`,`Konversi sekarang →`);
+  else $('#btnText').textContent = files.length>1&&t.batch ? L(`Convert ${files.length} files →`,`Konversi ${files.length} file →`) : L(`Convert now →`,`Konversi sekarang →`);
   $('#convertBtn').disabled = files.length===0;
   if(!preserveError)$('#error').classList.add('hidden');
 }
-window.removeFile=(i)=>{files.splice(i,1); updateFileUI();}
+window.removeFile=(i)=>{files.splice(i,1); fileNote(''); updateFileUI();}
+function fileNote(text){ const n=document.getElementById('fileNote'); if(!n) return; n.textContent=text||''; n.hidden=!text; }
 window.addMoreFiles=()=>{ $('#pickBtn').click(); };
 // Empty-state shortcuts: straight to the native picker / Drive, no dialog detour.
 window.orgUploadDirect=()=>{ const inp=document.getElementById('fileInput'); if(inp) inp.click(); };
@@ -2429,7 +2459,12 @@ function handleFiles(list){
     const seen=new Set(files.map(f=>[f.name,f.size,f.lastModified].join('|')));
     const fresh=filtered.filter(f=>{ const k=[f.name,f.size,f.lastModified].join('|'); if(seen.has(k)){ log('Skip duplicate '+f.name); return false; } seen.add(k); return true; });
     files=[...files,...fresh];
-  }else files=filtered;
+    fileNote('');
+  }else{
+    const old=files[0], next=filtered[0];
+    files=filtered;
+    fileNote(old&&next&&old!==next ? L(`${old.name} was replaced by ${next.name} (this tool takes one file).`,`${old.name} diganti dengan ${next.name} (alat ini memproses satu file).`) : '');
+  }
   try{ input.value=''; }catch(e){}
   // tanpa batasan — semua ukuran diizinkan, cuma warning kalau >200MB biar user tau risiko RAM
   const huge = files.filter(f=> f.size > 200*1024*1024);
@@ -2448,28 +2483,8 @@ $('#convertBtn').addEventListener('click', async ()=>{
   log('Convert start: '+t.id+' files='+files.length);
   try{
     checkLibs();
-    if(t.id==='jpg-to-pdf') await convertJpgToPdf();
-    else if(t.id==='pdf-to-jpg') await convertPdfToJpg();
-    else if(t.id==='merge-pdf') await mergePdf();
-    else if(t.id==='split-pdf') await splitPdf();
-    else if(t.id==='compress-pdf') await compressPdf();
-    else if(t.id==='rotate-pdf') await rotatePdf();
-    else if(t.id==='organize-pdf') await organizePdf();
-    else if(t.id==='word-to-pdf') await wordToPdf();
-    else if(t.id==='pdf-to-word') await pdfToWord();
-    else if(t.id==='excel-to-pdf') await excelToPdf();
-    else if(t.id==='pdf-to-excel') await pdfToExcel();
-    else if(t.id==='html-to-pdf') await htmlToPdf();
-    else if(t.id==='ppt-to-pdf') await pptToPdf();
-    else if(t.id==='pdf-to-ppt') await pdfToPpt();
-    else if(t.id==='pdf-to-md') await pdfToMd();
-    else if(t.id==='ocr-pdf') await ocrSearchablePdf();
-    else if(['watermark','page-numbers','crop-pdf','edit-pdf'].includes(t.id)) await editPdf(t.id);
-    else if(window.PDFExtra&&PDFExtra.has(t.id)){
-      const out=await PDFExtra.run(t.id, files, m=>{ $('#progress').textContent=m; });
-      downloadBlob(out.blob, out.name);
-    }
-    else throw new Error('Tool belum diimplementasikan');
+    if(t.batch && files.length>1) await runBatch(t);
+    else await runTool(t);
     log('Convert success');
   }catch(e){
     console.error(e);
@@ -2479,6 +2494,57 @@ $('#convertBtn').addEventListener('click', async ()=>{
     $('#btnSpinner').classList.add('hidden'); $('#convertBtn').disabled=false; updateFileUI({preserveError:true});
   }
 });
+async function runTool(t){
+  if(t.id==='jpg-to-pdf') await convertJpgToPdf();
+  else if(t.id==='pdf-to-jpg') await convertPdfToJpg();
+  else if(t.id==='merge-pdf') await mergePdf();
+  else if(t.id==='split-pdf') await splitPdf();
+  else if(t.id==='compress-pdf') await compressPdf();
+  else if(t.id==='rotate-pdf') await rotatePdf();
+  else if(t.id==='organize-pdf') await organizePdf();
+  else if(t.id==='word-to-pdf') await wordToPdf();
+  else if(t.id==='pdf-to-word') await pdfToWord();
+  else if(t.id==='excel-to-pdf') await excelToPdf();
+  else if(t.id==='pdf-to-excel') await pdfToExcel();
+  else if(t.id==='html-to-pdf') await htmlToPdf();
+  else if(t.id==='ppt-to-pdf') await pptToPdf();
+  else if(t.id==='pdf-to-ppt') await pdfToPpt();
+  else if(t.id==='pdf-to-md') await pdfToMd();
+  else if(t.id==='ocr-pdf') await ocrSearchablePdf();
+  else if(['watermark','page-numbers','crop-pdf','edit-pdf'].includes(t.id)) await editPdf(t.id);
+  else if(window.PDFExtra&&PDFExtra.has(t.id)){
+    const out=await PDFExtra.run(t.id, files, m=>{ $('#progress').textContent=m; });
+    downloadBlob(out.blob, out.name);
+  }
+  else throw new Error('Tool belum diimplementasikan');
+}
+// Several files with a one-file tool: convert them one by one with the same options, then hand
+// back a single ZIP. downloadBlob is borrowed for the run so each tool keeps its own code.
+async function runBatch(t){
+  const all=files.slice(), results=[], failed=[];
+  const realDownload=downloadBlob;
+  let caught=null;
+  downloadBlob=(blob,name)=>{ caught={blob,name}; };
+  try{
+    for(let i=0;i<all.length;i++){
+      files=[all[i]]; caught=null;
+      $('#progress').textContent=L(`File ${i+1} of ${all.length}: ${all[i].name}`,`File ${i+1} dari ${all.length}: ${all[i].name}`);
+      try{ await runTool(t); if(caught) results.push(caught); else failed.push(all[i].name); }
+      catch(e){ log('Batch fail '+all[i].name+': '+(e.message||e)); failed.push(all[i].name+' ('+(e.message||e)+')'); }
+    }
+  }finally{ downloadBlob=realDownload; files=all; }
+  if(!results.length) throw new Error(L('No file could be converted. ','Tidak ada file yang berhasil dikonversi. ')+failed.join('; '));
+  const zip=new JSZip(), used=new Set();
+  for(const r of results){
+    let name=r.name, n=2;
+    while(used.has(name)){ name=r.name.replace(/(\.[^.]+)?$/, m=>'-'+(n++)+m); }
+    used.add(name); zip.file(name, r.blob);
+  }
+  $('#progress').textContent=L('Packing the ZIP…','Mengemas ZIP…');
+  const out=await zip.generateAsync({type:'blob', compression:'DEFLATE'});
+  downloadBlob(out, `${t.id}-${results.length}-file.zip`);
+  if(failed.length) showError(L(`${results.length} of ${all.length} converted. Not converted: `,`${results.length} dari ${all.length} berhasil. Tidak berhasil: `)+failed.join('; '));
+}
 async function editPdf(tool){
   const file=files[0];
   const options=await PDFEdit.readOptions(tool);

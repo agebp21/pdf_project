@@ -47,6 +47,35 @@
   .sh-extras .sh-star,.sh-extras .sh-brand span{display:none}
   .sh-extras .sh-right>.clay-btn,.sh-extras .sh-right>.back-link{padding:7px 10px!important;font-size:11px!important;letter-spacing:0!important}}
 @media (max-width:379px){.sh-brand img{height:26px}.sh-nav{padding:8px}}
+/* Clean header (owner, 30 Nov 2026): no outlines or 3D shadows; labels, emoji, tagline and badge stay. */
+.sh-nav{border:0;background:rgba(255,255,255,.92);box-shadow:0 1px 0 rgba(28,25,23,.05),0 8px 24px rgba(28,25,23,.05);padding:8px 10px 8px 14px}
+.sh-free{border:0}
+.sh-links{gap:2px}
+.sh-links a{border:0;background:transparent;box-shadow:none;padding:7px 11px}
+.sh-links a:hover{background:#F3EFE6;color:#1C1917;transform:none;box-shadow:none}
+.sh-links a.sh-on{background:#1A3C34;color:#fff;box-shadow:none}
+.sh-right{gap:4px}
+.sh-lang{border:0;box-shadow:none}
+.sh-lang:hover{transform:none}
+.sh-right>.back-link,.sh-right>.clay-btn{border:0!important;box-shadow:none!important;background:transparent!important;padding:7px 11px!important}
+.sh-right>.back-link:hover,.sh-right>.clay-btn:hover{background:#F3EFE6!important;box-shadow:none!important}
+.sh-nav .mf-auth-chip{border:0!important;box-shadow:none!important}
+.sh-burger{border:0;background:#F3EFE6}
+.sh-cta{border:0;box-shadow:none}
+.sh-cta:hover{transform:none;box-shadow:none;filter:brightness(.95)}
+.sh-drop{border:0}
+/* Full-width bar (owner, 30 Nov 2026): the white background runs edge to edge at the top of the page. */
+.sh-wrap{max-width:none;margin:0;padding:0;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 1px 0 rgba(28,25,23,.06),0 6px 20px rgba(28,25,23,.04)}
+.sh-wrap.sh-sticky{top:0}
+.sh-nav{border-radius:0;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:10px 20px}
+/* The menu starts right after the logo on every page, so it never shifts when the right side
+   holds a page button (Share) or drops the badge; the right group keeps to the right edge. */
+.sh-nav{justify-content:flex-start}
+.sh-links{margin-left:28px}
+.sh-right{margin-left:auto}
+.sh-nav .mf-name{display:inline-block;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.sh-nav.sh-fit1 .sh-free{display:none!important}                                        /* set by fit(): the row stays on one line */
+.sh-nav.sh-fit2 .sh-links{display:none!important}.sh-nav.sh-fit2 .sh-burger{display:grid!important}
 @media print{.sh-wrap{display:none}}
 @media (prefers-reduced-motion:reduce){.sh-links a:hover,.sh-star:hover,.sh-lang:hover,.sh-cta:hover{transform:none}}`;
 
@@ -86,6 +115,22 @@
     burger.onclick = () => show(drop.hidden);
     document.addEventListener('pointerdown', e => { if (!drop.hidden && !drop.contains(e.target) && e.target !== burger) show(false); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') show(false); });
+    // Keep the header on one line whatever it holds (guest or member, language, long account names,
+    // page buttons): first drop the "free tools" badge, then move the links under ☰.
+    const nav = slot.querySelector('.sh-nav');
+    const fit = () => {
+      nav.classList.remove('sh-fit1', 'sh-fit2');
+      if (innerWidth < 640) return;                                  // phones wrap on purpose
+      if (nav.scrollWidth > nav.clientWidth + 1) nav.classList.add('sh-fit1');
+      if (nav.scrollWidth > nav.clientWidth + 1) nav.classList.add('sh-fit2');
+    };
+    let fitFrame = 0;
+    const refit = () => { cancelAnimationFrame(fitFrame); fitFrame = requestAnimationFrame(fit); };
+    addEventListener('resize', refit);
+    document.addEventListener('langchange', refit);
+    new MutationObserver(refit).observe(nav, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
+    refit();
     // The header sits at the top of the page, whatever wraps the placeholder.
     if (slot.parentElement !== document.body) document.body.prepend(slot);
     if (window.I18N && document.readyState !== 'loading') window.I18N.apply();

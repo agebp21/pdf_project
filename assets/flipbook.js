@@ -1009,16 +1009,22 @@
     if (book.getState() !== 'read') return;
     book.turnToPage(0); updatePage(); animate(true);
   });
-  // Keep every reader button visible: tighten spacing, then wrap when needed.
+  // Keep every reader button on one row (owner, 30 Nov 2026): tighten spacing, then shrink the
+  // whole row; below 60 % (phones) it stays one row and scrolls sideways so buttons stay tappable.
   // Measured again on resize, full screen, and when a button appears or hides.
+  const MIN_SCALE = 0.6;
   function fitControls() {
     const bar = document.querySelector('.controls'), row = bar && bar.querySelector('.navigation');
     if (!row) return;
-    row.classList.remove('fit-tight'); bar.classList.remove('fit-scroll', 'fit-wrap'); row.style.transform = ''; row.style.marginRight = '';
+    row.classList.remove('fit-tight'); bar.classList.remove('fit-scroll', 'fit-wrap'); row.style.transform = ''; row.style.marginRight = ''; row.style.zoom = '';
     const room = () => bar.clientWidth - (parseFloat(getComputedStyle(bar).paddingLeft) || 0) - (parseFloat(getComputedStyle(bar).paddingRight) || 0);
     if (row.scrollWidth <= room()) return;
     row.classList.add('fit-tight');
-    if (row.scrollWidth > room()) bar.classList.add('fit-wrap');
+    const width = row.scrollWidth, space = room();
+    if (width <= space) return;
+    const scale = Math.floor(space / width * 1000) / 1000;
+    row.style.zoom = String(Math.max(MIN_SCALE, scale));
+    if (scale < MIN_SCALE) bar.classList.add('fit-scroll');
   }
   {
     let frame = 0;

@@ -30,7 +30,7 @@
     if (hidden) return;
     const target = document.querySelector(steps[index][0]);
     const rect = target?.getBoundingClientRect();
-    const available = rect && rect.width && rect.height && rect.bottom > 0 && rect.top < innerHeight;
+    const available = rect && rect.width && rect.height && rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth;   // not in the closed phone sidebar
     focus.hidden = !available;
     if (available) Object.assign(focus.style, {left: Math.max(0, rect.left - 3) + 'px', top: Math.max(0, rect.top - 3) + 'px', width: Math.min(rect.width + 6, innerWidth) + 'px', height: Math.min(rect.height + 6, innerHeight) + 'px'});
     const width = popup.offsetWidth, height = popup.offsetHeight;
