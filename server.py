@@ -1264,12 +1264,12 @@ def summarize_highlight(text):
 
 AI_UNAVAILABLE = 'Layanan AI sedang tidak tersedia untuk sementara. Coba lagi nanti.'
 AI_BUSY = 'Layanan AI sedang sibuk. Coba lagi beberapa saat lagi.'
-# Our provider's own limit (Gemini 429): the member hears it in MyFlipbook's words, never the
-# provider, keys or billing; the details stay in the server log for us.
-AI_QUOTA = 'AI MyFlipbook sedang banyak dipakai. Tunggu sebentar, lalu coba lagi.'
+# Our provider's own limit (Gemini 429): show an accurate quota message without exposing
+# provider, key or billing details; the specifics stay in the server log.
+AI_QUOTA = 'Kuota layanan AI tercapai. Coba lagi nanti.'
 
 
-# Gemini at once: more wait in the queue (AI_SLOT_WAIT seconds, then "banyak dipakai").
+# Gemini at once: more wait in the queue (AI_SLOT_WAIT seconds, then a quota message).
 AI_SLOTS = threading.BoundedSemaphore(max(1, int(os.environ.get('AI_CONCURRENCY', '') or 6)))
 AI_SLOT_WAIT = 120
 
@@ -1343,7 +1343,7 @@ def gemini_chat(system, user, model, max_tokens=8000, temperature=0.3, include_t
     fallback = os.environ.get('GEMINI_FALLBACK_MODEL', '').strip()
     # Busy (429 our limit per minute, 503 overloaded): the other model has its own limit, so it is
     # tried at once; both busy, we wait as Gemini asks (retryDelay) and try again, within
-    # GEMINI_RETRY_SECONDS, before the member hears "banyak dipakai".
+    # GEMINI_RETRY_SECONDS, before the member sees the quota message.
     models = [model] + ([fallback] if fallback and fallback != model and fallback.startswith('gemini-') else [])
 
     def ask(level, selected_model=model):

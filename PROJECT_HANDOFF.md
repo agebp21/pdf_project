@@ -1,5 +1,7 @@
 # Handoff — PDF Project & Flipbook
 
+Update 2026-11-30 (sumber buku dan kuota): buku yang dibuat dari prompt kini tidak otomatis mengirim sumber PDF aktif notebook. Ada pilihan eksplisit untuk memakai sumber tersebut per buku; pilihan tersimpan dalam draf. Gemini live mengembalikan 429 RESOURCE_EXHAUSTED dengan kuota FreeTier, sehingga pesan pengguna diperjelas menjadi kuota AI tercapai. Perbaikan kode mengurangi input yang tak perlu, tetapi akses AI tetap bergantung pada billing/rate limit proyek Google yang memegang API key live.
+
 Update 2026-11-30 (pisah draf dan Chat): tampilan buku/artikel/jurnal sekarang berdiri sendiri. Chat AI dan kolom pertanyaan hanya muncul pada Intisari/Dokumen; tombol Tambah jawaban Chat disembunyikan untuk draf terstruktur. Riwayat Chat tetap tersimpan dan tampil kembali saat membuka Intisari/Dokumen.
 
 Update 2026-11-30 (rilis buku AI): AI Ringkasan mempertahankan alur lama; menu Buat karya menambah buku, artikel, jurnal. Buku dapat dibuat dari prompt tanpa sumber, dengan pilihan panjang/gaya, kerangka dan isi per bab, pratinjau, PDF/Flipbook. Bahasa ID/EN menyelaraskan judul bab dan label template pada draf lama tanpa mengubah isi buatan pengguna. `server.py` menangani prompt tanpa sitasi palsu; `messages_en.py` memuat padanan error baru. Gemini asli belum diuji di lokal karena key tidak tersedia. Detail QA dan commit di TEAM_WORK.md.

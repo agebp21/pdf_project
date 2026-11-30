@@ -2,6 +2,8 @@
 
 ## 📌 Status terkini
 
+- AI-BOOK-SOURCE-QUOTA (30 Nov, Codex): log live `/api/ask` 502 menunjukkan Gemini 429 RESOURCE_EXHAUSTED; catatan kuota sebelumnya menyebut `GenerateContentInputTokensPerModelPerMinute-FreeTier`. Draf buku prompt-only kini tidak otomatis membawa PDF sumber aktif; opsi `Gunakan sumber aktif notebook untuk buku ini` harus dipilih untuk memakai sumber. Pilihan tersimpan per buku; bab dan isi lama tidak dihapus. Error 429 ditulis akurat sebagai kuota AI tercapai (ID/EN). QA browser lokal 1440/390: sumber PDF aktif tidak ikut prompt-only, setelah opt-in ikut, pilihan pulih setelah reload. JS summary/draft dan Python Gemini 12, pesan EN 3, kuota admin 4, prompt buku 2 lulus. File: `notebook.html`, `server.py`, `messages_en.py`, `tests/test_gemini.py`, `PROJECT_HANDOFF.md`. Batas Google tetap perlu dicek pada proyek API key live.
+
 - AI-BOOK-CHAT-ISOLATION-LIVE (30 Nov, Codex): commit `bc7362a` telah dipasang pada myflipbookpro.com. Backup dan SHA-256 dicatat di DEPLOY.md. Notebook/API/admin HTTPS 200, layanan aktif, QA live desktop/HP menunjukkan draf buku tanpa Chat di bawahnya. Tidak ada migrasi.
 
 - AI-BOOK-CHAT-ISOLATION (30 Nov, Codex): saat tab draf buku/artikel/jurnal aktif, riwayat Chat dan composer tidak lagi muncul di bawah isi karya; tombol Tambah jawaban Chat juga disembunyikan untuk karya terstruktur. Intisari/Dokumen tetap menampilkan Chat dan riwayatnya. File: `notebook.html`, `PROJECT_HANDOFF.md`. QA browser desktop 1440 px/HP 390 px: draf terpisah, Intisari menampilkan Chat kembali, tanpa error JS. `draft.test.cjs`, `summary-make.test.cjs`, `note-chat.test.cjs`, dan `test_prompt_book.py` lulus. Tidak ada migrasi.
