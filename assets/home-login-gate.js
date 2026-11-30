@@ -17,6 +17,6 @@
     navigating = true;
     let signedIn = false;
     try { signedIn = !!(await MFAuth.me()).user; } catch (_) {}
-    location.assign(signedIn ? url.href : '/login.html?next=' + encodeURIComponent(next));
+    location.assign(signedIn ? url.href : '/login.html?next=' + encodeURIComponent(next) + '&choose=1');
   }, true);
 })();

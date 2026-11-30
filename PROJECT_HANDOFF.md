@@ -1,5 +1,7 @@
 # Handoff — PDF Project & Flipbook
 
+Update 2026-11-30 (pilihan setelah login beranda): login yang berasal dari tombol fitur/alat beranda membawa `choose=1`. Setelah autentikasi email atau Google, halaman login menampilkan Coba gratis (lanjut ke alat yang dipilih) dan Pilih paket (daftar paket akun). Untuk sesi yang sudah masuk tetapi membuka URL login tersebut, pilihan yang sama muncul. Login dari alur akun/pembayaran lain tetap langsung menuju `next`. Teks pilihan mendukung ID/EN.
+
 Update 2026-11-30 (login dari beranda): klik tautan menuju fitur/alat di beranda memeriksa sesi; tamu diarahkan ke login dengan `next` yang mempertahankan alat dan query terpilih, lalu dapat lanjut ke tujuan tersebut. Member langsung membuka alat. Pratinjau sampel, filter dan daftar alat, artikel, serta harga tetap publik. Hanya navigasi klik beranda yang berubah; URL alat langsung tetap mengikuti aturan akses masing-masing.
 
 Update 2026-11-30 (sampel beranda admin): seluruh slot sampel bawaan kini menampilkan tombol Ganti PDF langsung di kartu, termasuk yang belum punya override. Tombol memilih slot dan nama ID/EN di form upload. Kartu admin memakai kolom nama responsif agar tidak terpotong; endpoint upload/rename yang sudah ada tetap dipakai.

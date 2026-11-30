@@ -2,6 +2,8 @@
 
 ## Pekerjaan terbaru — 30 November 2026
 
+- HOME-LOGIN-CHOICE (Codex): setelah login dari tombol fitur beranda, pengguna melihat Coba gratis/Pilih paket; tombol pertama kembali ke alat dan query yang dipilih, tombol kedua ke daftar paket. Login normal di luar alur beranda tetap langsung ke `next`. Berkas: `index.html`, `login.html`, `assets/home-login-gate.js`, `assets/i18n.js`, `PROJECT_HANDOFF.md`. QA browser lokal 1440/390 px: login email tiruan, sesi sudah aktif, tujuan alat, ID/EN lulus; gate beranda tamu/member dan jelajah publik lulus. `node --check`, auth-nudge, guest-gates, diff check lulus. Tidak ada migrasi DB/env.
+
 - HOME-TOOL-LOGIN-LIVE (Codex): kode `a470827` sudah dipasang di myflipbookpro.com setelah backup. Web/admin aktif; halaman utama, skrip gate, login, capabilities, sesi admin HTTPS 200. Browser live desktop/HP mengonfirmasi tamu klik Flipbook → login dengan `next=flipbook.html`; tanpa error JS. Backup dan checksum tercatat di DEPLOY.md.
 
 - HOME-TOOL-LOGIN (Codex): `index.html` memuat `assets/home-login-gate.js`. Klik tautan fitur/alat di beranda kini memeriksa sesi dan mengarahkan tamu ke `login.html?next=...`; query alat dipertahankan. Sampel, filter, daftar alat, artikel, dan harga tetap publik. QA browser lokal 1440/390 px untuk tamu dan member, tujuan Flipbook/Organize PDF, dan jelajah publik lulus. `node --check`, `git diff --check`, auth-nudge, guest-gates, home-samples lulus. `qa-home-hero.cjs` tidak dapat dijalankan karena paket Playwright tidak tersedia pada repo ini; QA browser dijalankan memakai Playwright yang terpasang di workspace lain. Hanya kode beranda yang berubah; PC owner yang men-deploy sesuai `release/README.md`.

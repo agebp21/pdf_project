@@ -6,7 +6,7 @@
 <link rel="icon" type="image/png" href="assets/img/favicon.png?v=pro">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=pro">
 <title>Log in — MyFlipbook</title>
-<script src="assets/i18n.js"></script>
+<script src="assets/i18n.js?v=login-choice-1"></script>
 <link rel="stylesheet" href="assets/ui-clay.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,900;1,9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -35,6 +35,8 @@
   .check{text-align:center}
   .check .big{font-size:44px;margin:4px 0 8px}
   .check p{font-size:13.5px;line-height:1.6;margin:8px 0}
+  .login-choices{display:grid;gap:10px;margin-top:20px}
+  .login-choices .clay-btn{width:100%;min-height:48px}
   .info{display:none;margin-top:14px;background:#EFF6EC;border:1px solid #BBD8B0;color:#1A3C34;border-radius:12px;padding:10px 12px;font-size:12.5px}
   .info.show{display:block}
   .link-btn{background:none;border:0;color:#1A3C34;font-weight:800;text-decoration:underline;cursor:pointer;font-size:12.5px;padding:6px}
@@ -65,6 +67,13 @@
         <a class="clay-btn clay-btn-primary" id="continueAs" href="account.html" data-i18n="auth.continue">Continue</a>
         <button type="button" class="clay-btn clay-btn-ghost" id="switchAccount" data-i18n="auth.switchAccount">Use another account</button>
       </p>
+    </div>
+    <div id="afterLoginChoice" class="check" hidden>
+      <p class="clay-muted" data-i18n="auth.chooseAfterLogin">Anda bisa mencoba alat gratis atau memilih paket.</p>
+      <div class="login-choices">
+        <a class="clay-btn clay-btn-primary" id="tryFree" href="flipbook.html" data-i18n="auth.tryFree">Coba gratis</a>
+        <a class="clay-btn clay-btn-ghost" id="choosePlan" href="account.html#plansSection" data-i18n="auth.choosePlan">Pilih paket</a>
+      </div>
     </div>
     <div id="googleBox" hidden>
       <div id="google" class="google"></div>
@@ -122,10 +131,27 @@
   const $=id=>document.getElementById(id);
   const params=new URLSearchParams(location.search);
   const next=MFAuth.safeNext(params.get('next'))||'account.html';
+  const chooseAfterLogin=params.get('choose')==='1';
+  function finishLogin(){
+    if(!chooseAfterLogin){location.href=next;return;}
+    ['form','forgotForm','resetForm','googleBox','signedIn'].forEach(id=>{$(id).hidden=true;});
+    $('switch').parentNode.hidden=true;
+    $('tryFree').href=next;
+    $('afterLoginChoice').hidden=false;
+    $('title').setAttribute('data-i18n','auth.readyTitle');
+    document.querySelector('.sub').setAttribute('data-i18n','auth.readySub');
+    if(window.I18N)I18N.apply();
+  }
   let mode=params.get('mode')==='register'?'register':'login';
   let heads=null;              // [title, subtitle] of the forgotten-password forms, while one shows
   const t=(key,fallback)=>{const v=window.I18N?I18N.t(key):key;return v===key?fallback:v;};
   function render(){
+    if(!$('afterLoginChoice').hidden){
+      $('title').setAttribute('data-i18n','auth.readyTitle');
+      document.querySelector('.sub').setAttribute('data-i18n','auth.readySub');
+      if(window.I18N)I18N.apply();
+      return;
+    }
     const register=mode==='register';
     const set=(id,key)=>{$(id).setAttribute('data-i18n',key);};
     set('title',heads?heads[0]:register?'auth.titleRegister':'auth.titleLogin');
@@ -158,7 +184,7 @@
     s.onload=()=>{
       window.google.accounts.id.initialize({client_id:clientId,callback:async response=>{
         showError('');
-        try{await MFAuth.api('POST','/api/auth/google',{credential:response.credential});location.href=next;}
+        try{await MFAuth.api('POST','/api/auth/google',{credential:response.credential});finishLogin();}
         catch(error){showError(error.message);}
       }});
       window.google.accounts.id.renderButton($('google'),{theme:'outline',size:'large',shape:'pill',text:'continue_with',width:320,
@@ -211,7 +237,7 @@
     if(a.length<8)return fail(t('auth.pwHint','At least 8 characters.'));
     if(a!==b)return fail(t('auth.mismatch','The two passwords are not the same.'));
     $('resetSubmit').disabled=true;
-    try{await MFAuth.api('POST','/api/auth/reset',{token:resetToken,password:a});location.href=next;}
+    try{await MFAuth.api('POST','/api/auth/reset',{token:resetToken,password:a});finishLogin();}
     catch(error){fail(error.message);$('resetSubmit').disabled=false;}
   });
   document.addEventListener('langchange',render);
@@ -224,7 +250,7 @@
     try{
       const data=await MFAuth.api('POST','/api/auth/'+mode,body);
       if(data&&data.verify){showCheck(data.email);return;}
-      location.href=next;
+      finishLogin();
     }catch(error){
       showError(error.status?error.message:t('auth.offline','Accounts need the MyFlipbook server (python server.py).'));
       if(error.status===403)$('resendRow').hidden=false;      // not verified yet
@@ -234,6 +260,7 @@
   // account (a silent redirect left no way to sign in with another account).
   MFAuth.me().then(data=>{
     if(resetToken)return;                       // setting a new password: nothing else shows
+    if(data.user&&chooseAfterLogin){finishLogin();return;}
     if(data.user){
       $('form').hidden=true;$('switch').parentNode.hidden=true;
       $('signedInEmail').textContent=data.user.email;$('continueAs').href=next;$('signedIn').hidden=false;
