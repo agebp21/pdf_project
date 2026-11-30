@@ -836,6 +836,17 @@ window.addEventListener('DOMContentLoaded', () => {
   const BOOK_STYLES = {popular:['populer, jelas dan mudah dipahami','accessible popular nonfiction'],academic:['akademik dan analitis; bedakan fakta dari tafsir','academic and analytical; distinguish evidence from interpretation'],narrative:['naratif dan mengalir seperti cerita nonfiksi','narrative nonfiction with a flowing story'],educational:['edukatif, bertahap, dengan penjelasan istilah','educational, step by step, explaining terms'],formal:['formal dan profesional','formal and professional']};
   const bookSettings = d => d.kind === 'buku' ? `Panjang: ${L(BOOK_LENGTHS[d.bookLength || 'medium'][1], BOOK_LENGTHS[d.bookLength || 'medium'][0])}. Gaya: ${L(BOOK_STYLES[d.bookStyle || 'popular'][1], BOOK_STYLES[d.bookStyle || 'popular'][0])}.` : '';
   const chapterHeading = (d, i) => `${d.kind === 'buku' ? (d.bookLanguage === 'en' ? 'Chapter' : 'Bab') : (d.bookLanguage === 'en' ? 'Section' : 'Bagian')} ${i + 1}: ${d.bookChapters[i]}`;
+  function syncDraftLanguage(d, language) {
+    if (!structuredDraft(d) || d.bookLanguage === language) return;
+    const oldHeadings = d.bookChapters.map((_, i) => chapterHeading(d, i));
+    const templateNames = Object.values(BOOK_TEMPLATES).flat();
+    d.bookChapters = d.bookChapters.map(name => {
+      const pair = templateNames.find(([id, en]) => name === (d.bookLanguage === 'en' ? en : id));
+      return pair ? pair[language === 'en' ? 1 : 0] : name;
+    });
+    d.bookLanguage = language;
+    oldHeadings.forEach((heading, i) => { d.text = d.text.replace(heading, chapterHeading(d, i)); });
+  }
   function bookRange(d, i) {
     const start = d.text.indexOf(chapterHeading(d, i));
     if (start < 0) return null;
@@ -988,6 +999,13 @@ window.addEventListener('DOMContentLoaded', () => {
   $('#book-new').addEventListener('click', () => newStructuredDraft('buku', 'nonfiksi', 'New e-book', 'E-book baru'));
   $('#article-new').addEventListener('click', () => newStructuredDraft('artikel', 'artikel', 'New article', 'Artikel baru'));
   $('#journal-new').addEventListener('click', () => newStructuredDraft('jurnal', 'jurnal', 'New journal', 'Jurnal baru'));
+  document.addEventListener('langchange', () => {
+    const language = I18N.get();
+    drafts.forEach(d => syncDraftLanguage(d, language));
+    if (currentDraft()) renderDrafts();
+    status('#draft-status', '');
+    remember();
+  });
   $('#book-length').addEventListener('change', e => { const d = currentDraft(); if (d?.kind === 'buku' && BOOK_LENGTHS[e.target.value]) { d.bookLength = e.target.value; remember(); } });
   $('#book-style').addEventListener('change', e => { const d = currentDraft(); if (d?.kind === 'buku' && BOOK_STYLES[e.target.value]) { d.bookStyle = e.target.value; remember(); } });
   document.addEventListener('click', e => { if (!$('#create-menu').contains(e.target)) $('#create-menu').open = false; });
@@ -2387,6 +2405,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!list && saved.blob && saved.text) list = [{id: 1, name: saved.name, blob: saved.blob, pages: saved.pages, text: saved.text, chapters: saved.chapters || [],
       highlights: saved.highlights || [], translations: saved.translations || {}, ocrDone: saved.ocrDone, ocred: saved.ocred || 0, active: true}];
     drafts = Array.isArray(saved.drafts) ? saved.drafts.filter(d => d && typeof d.id === 'string' && ['laporan','proposal','jurnal','artikel','buku'].includes(d.kind)).slice(0, 50).map(d => ({id:d.id, title:String(d.title || '').slice(0,150), kind:d.kind, text:String(d.text || '').slice(0,100000), prompt:String(d.prompt || '').slice(0,1000), scope:String(d.scope || ''), bookTemplate:BOOK_TEMPLATES[d.bookTemplate] ? d.bookTemplate : 'nonfiksi', bookLength:BOOK_LENGTHS[d.bookLength] ? d.bookLength : 'medium', bookStyle:BOOK_STYLES[d.bookStyle] ? d.bookStyle : 'popular', bookLanguage:d.bookLanguage === 'en' ? 'en' : 'id', bookChapters:Array.isArray(d.bookChapters) ? d.bookChapters.filter(x => typeof x === 'string').slice(0,24).map(x => x.slice(0,100)) : []})) : [];
+    drafts.forEach(d => syncDraftLanguage(d, window.I18N?.get() === 'en' ? 'en' : 'id'));
     currentDraftId = drafts.some(d => d.id === saved.currentDraftId) ? saved.currentDraftId : drafts[0]?.id || null;
     renderDrafts();
     if (!Array.isArray(list) || !list.length) { if (currentDraftId) viewer.show('draft'); return; }

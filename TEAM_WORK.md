@@ -2,6 +2,8 @@
 
 ## 📌 Status terkini
 
+- AI-BOOK-LANGUAGE-SWITCH (30 Nov, Codex, siap di `v2`, belum live): saat bahasa UI ID/EN diganti, draf buku/Artikel/Jurnal yang sudah ada kini menyelaraskan awalan Bab/Chapter dan nama bagian template, merender ulang tombol dinamis, serta membersihkan pesan status lama. Teks/judul kustom pengguna tetap utuh; draf tersimpan juga diselaraskan saat dimuat. QA Playwright desktop 1440 px dan HP 390 px: EN→ID→EN, judul kustom, isi pengguna, reload lulus tanpa error JS. File: `notebook.html`. PC owner yang men-deploy.
+
 - AI-BOOK-OPTIONS (30 Nov, Codex, siap di `v2`, belum live): menu Buat buku kini memiliki panjang Pendek (±200–300 kata/bab), Sedang (±400–600), Panjang (±800–1000) dan gaya Populer, Akademik, Naratif, Edukatif, Formal. Pilihan dikirim saat membuat kerangka dan menulis tiap bab, baik dengan maupun tanpa sumber; tersimpan per draf dan pulih setelah reload. Artikel/Jurnal tetap memakai alur lama. QA Playwright desktop 1440 px dan HP 390 px dengan respons AI tiruan: pilihan muncul, instruksi AI memuat panjang/gaya, isi bab muncul, pilihan pulih setelah reload. Gemini sungguhan belum diuji lokal karena key tidak tersedia. File: `notebook.html`. PC owner yang men-deploy.
 
 - AI-CREATE-MENU (30 Nov, Codex, siap di `v2`, belum live): tombol Buat buku/Artikel/Jurnal dipindah ke satu menu pilihan `Buat karya`; tampilan Intisari dan alur AI Ringkasan lama tidak diubah. Menu menutup setelah memilih atau klik luar. QA Playwright desktop 1440 px dan HP 390 px: menu tertutup saat awal, pilihan buku membuka editor, menu menutup lagi. File: `notebook.html`. PC owner yang men-deploy.
