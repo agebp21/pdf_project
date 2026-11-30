@@ -2,6 +2,8 @@
 
 ## Pekerjaan terbaru — 30 November 2026
 
+- TOOL-SHELL (Codex): header utama tetap di atas; sidebar kiri berisi card navigasi alat pada 8 halaman kerja, responsif dengan tombol di header HP. `notebook.html` mengatur tinggi panel dan composer sesuai viewport, Sumber + Terjemahan di kiri. File: `assets/site-header.js`, `assets/tool-shell.css`, 8 HTML alat, `PROJECT_HANDOFF.md`. QA browser lokal 1440/1024/390 px: semua halaman tanpa overflow berarti/error JS, sidebar HP buka/tutup, Editor/Animasi/Flipbook visual ditinjau, klik Pisah PDF dari sidebar menuju tool tepat. Composer AI pada desktop 800/800 px dan HP fixed bottom 800/800 px. Tes guest-gates dan home-samples lulus, `node --check` dan diff check lulus. Belum diuji dengan dokumen sungguhan; ini perubahan tata letak saja.
+
 - HOME-LOGIN-CHOICE-LIVE (Codex): kode `46a445c` dipasang live dengan backup. Web/admin aktif dan enam endpoint utama HTTPS 200. QA browser live 1440/390 px, alur dari beranda sampai pilihan sesudah login email tiruan lulus; tombol gratis menuju alat asal, tombol paket menuju daftar paket. Login nyata pengguna belum diuji. Detail arsip dan checksum di DEPLOY.md.
 
 - HOME-LOGIN-CHOICE (Codex): setelah login dari tombol fitur beranda, pengguna melihat Coba gratis/Pilih paket; tombol pertama kembali ke alat dan query yang dipilih, tombol kedua ke daftar paket. Login normal di luar alur beranda tetap langsung ke `next`. Berkas: `index.html`, `login.html`, `assets/home-login-gate.js`, `assets/i18n.js`, `PROJECT_HANDOFF.md`. QA browser lokal 1440/390 px: login email tiruan, sesi sudah aktif, tujuan alat, ID/EN lulus; gate beranda tamu/member dan jelajah publik lulus. `node --check`, auth-nudge, guest-gates, diff check lulus. Tidak ada migrasi DB/env.

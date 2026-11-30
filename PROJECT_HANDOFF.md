@@ -1,5 +1,7 @@
 # Handoff — PDF Project & Flipbook
 
+Update 2026-11-30 (UI alat dengan sidebar): delapan halaman alat (`flipbook`, `converter`, `editor`, `animation`, `notebook`, `journals`, `library`, `workflow`) memakai menu alat berbentuk card pada sidebar kiri melalui `assets/site-header.js` + `assets/tool-shell.css`. Menu utama situs tetap di header atas. Pada HP, tombol sidebar berada di header dan panel menutup area kerja saat dibuka. AI Ringkasan menempatkan Sumber dan Terjemahan di kolom kiri, area percakapan mengisi tinggi layar, composer tepat di bawah viewport pada desktop dan tetap terlihat di bawah pada HP. Tidak ada perubahan data/fitur alat.
+
 Update 2026-11-30 (pilihan setelah login beranda): login yang berasal dari tombol fitur/alat beranda membawa `choose=1`. Setelah autentikasi email atau Google, halaman login menampilkan Coba gratis (lanjut ke alat yang dipilih) dan Pilih paket (daftar paket akun). Untuk sesi yang sudah masuk tetapi membuka URL login tersebut, pilihan yang sama muncul. Login dari alur akun/pembayaran lain tetap langsung menuju `next`. Teks pilihan mendukung ID/EN.
 
 Update 2026-11-30 (login dari beranda): klik tautan menuju fitur/alat di beranda memeriksa sesi; tamu diarahkan ke login dengan `next` yang mempertahankan alat dan query terpilih, lalu dapat lanjut ke tujuan tersebut. Member langsung membuka alat. Pratinjau sampel, filter dan daftar alat, artikel, serta harga tetap publik. Hanya navigasi klik beranda yang berubah; URL alat langsung tetap mengikuti aturan akses masing-masing.
