@@ -1,5 +1,7 @@
 # Handoff — PDF Project & Flipbook
 
+Update 2026-11-30 (login dari beranda): klik tautan menuju fitur/alat di beranda memeriksa sesi; tamu diarahkan ke login dengan `next` yang mempertahankan alat dan query terpilih, lalu dapat lanjut ke tujuan tersebut. Member langsung membuka alat. Pratinjau sampel, filter dan daftar alat, artikel, serta harga tetap publik. Hanya navigasi klik beranda yang berubah; URL alat langsung tetap mengikuti aturan akses masing-masing.
+
 Update 2026-11-30 (sampel beranda admin): seluruh slot sampel bawaan kini menampilkan tombol Ganti PDF langsung di kartu, termasuk yang belum punya override. Tombol memilih slot dan nama ID/EN di form upload. Kartu admin memakai kolom nama responsif agar tidak terpotong; endpoint upload/rename yang sudah ada tetap dipakai.
 
 Update 2026-11-30 (sumber buku dan kuota): buku yang dibuat dari prompt kini tidak otomatis mengirim sumber PDF aktif notebook. Ada pilihan eksplisit untuk memakai sumber tersebut per buku; pilihan tersimpan dalam draf. Log terbaru menunjukkan 429 RESOURCE_EXHAUSTED pada pencarian referensi web; detail tier pada log terbaru tidak tersedia. Owner menegaskan proyek API berbayar sudah pernah berfungsi. Catatan FreeTier yang lebih lama tidak cukup untuk menyimpulkan status billing key live. Jalur pencarian web perlu fallback/retry dan pencatatan kuota seperti Chat biasa.

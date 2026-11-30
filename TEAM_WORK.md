@@ -1,5 +1,9 @@
 # Koordinasi tim AI
 
+## Pekerjaan terbaru — 30 November 2026
+
+- HOME-TOOL-LOGIN (Codex): `index.html` memuat `assets/home-login-gate.js`. Klik tautan fitur/alat di beranda kini memeriksa sesi dan mengarahkan tamu ke `login.html?next=...`; query alat dipertahankan. Sampel, filter, daftar alat, artikel, dan harga tetap publik. QA browser lokal 1440/390 px untuk tamu dan member, tujuan Flipbook/Organize PDF, dan jelajah publik lulus. `node --check`, `git diff --check`, auth-nudge, guest-gates, home-samples lulus. `qa-home-hero.cjs` tidak dapat dijalankan karena paket Playwright tidak tersedia pada repo ini; QA browser dijalankan memakai Playwright yang terpasang di workspace lain. Hanya kode beranda yang berubah; PC owner yang men-deploy sesuai `release/README.md`.
+
 ## 📌 Status terkini
 
 - AI-RESEARCH-429-LIVE (30 Nov, Codex): commit `1c96856` dipasang live; backup dan SHA-256 di DEPLOY.md. Web/admin aktif, Notebook/API/admin HTTPS 200, checksum server cocok. Pencarian referensi sekarang punya fallback dan retry seperti Chat. Belum ada uji permintaan Gemini nyata setelah deploy; billing/key tidak diubah.
