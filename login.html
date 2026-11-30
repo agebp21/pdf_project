@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  /* Login in steps (owner, 30 Nov 2026, like edukazo's): Google, then email, then password.
+  /* Login (owner, 30 Nov 2026, like edukazo's): Google first, then a smaller email + password form.
      Split screen on wide screens; the right panel is decoration only. */
   :root{
     --paper:#FFFFFF; --mist:#EEF1EC; --pine:#1A3C34; --pine-deep:#10261F;
@@ -49,7 +49,7 @@
   .btn-primary:disabled{opacity:.6;cursor:progress}
   .btn-ghost{background:var(--paper);color:var(--ink);border-color:var(--line)}
   .btn-ghost:hover{background:var(--mist)}
-  .btn:focus-visible,.lang:focus-visible,.back:focus-visible,.link:focus-visible,.choice:focus-visible,.who button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+  .btn:focus-visible,.lang:focus-visible,.back:focus-visible,.link:focus-visible,.choice:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 
   /* With Google on the email step, email is the second choice: smaller field, outline button (owner, 30 Nov). */
   #form.compact .field{margin-bottom:10px}
@@ -61,12 +61,7 @@
   .or{display:flex;align-items:center;gap:12px;margin:20px 0;font-size:13px;color:var(--muted)}
   .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 
-  /* step 2: the email typed in step 1, with a way back */
-  .who{display:flex;align-items:center;gap:8px;margin-bottom:20px;padding:6px 6px 6px 14px;border:1px solid var(--line);border-radius:12px;background:var(--mist)}
-  .who .input{height:36px;border:0;padding:0;background:transparent;font-weight:600;font-size:14px;box-shadow:none;min-width:0}
-  .who button{flex-shrink:0;border:0;background:var(--paper);color:var(--pine);font-weight:700;font-size:13px;border-radius:8px;padding:8px 12px;cursor:pointer}
 
-  .sr-label{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
   .pw{position:relative}
   .pw .input{padding-right:48px}
   .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:var(--muted);cursor:pointer}
@@ -165,15 +160,11 @@
       </div>
 
       <form id="form" novalidate>
-        <!-- One email field for both steps: editable in step 1, read-only with "Change" in step 2 (password managers still see it). -->
-        <div id="emailRow" class="field">
-          <label for="email" id="emailLabel" data-i18n="auth.email">Email</label>
-          <div id="emailWrap">
-            <input class="input" id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="nama@email.com" data-en-ph="name@email.com" required>
-            <button type="button" id="changeEmail" hidden data-i18n="auth.change">Change</button>
-          </div>
+        <div class="field">
+          <label for="email" data-i18n="auth.email">Email</label>
+          <input class="input" id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="nama@email.com" data-en-ph="name@email.com" required>
         </div>
-        <div id="pwStep" hidden>
+        <div>
           <div id="nameRow" class="field" hidden>
             <label for="name" data-i18n="auth.name">Name (optional)</label>
             <input class="input" id="name" name="name" autocomplete="name" maxlength="80">
@@ -186,7 +177,7 @@
           <p class="forgot-row" id="forgotRow"><button type="button" class="link" id="forgotBtn" data-i18n="auth.forgot">Forgot password?</button></p>
         </div>
         <button class="btn btn-primary" id="submit" type="submit" data-i18n="auth.continue">Continue</button>
-        <p class="alt" id="altRow" hidden><button type="button" class="link" id="switch" data-i18n="auth.registerThis">No account yet? Sign up with this email</button></p>
+        <p class="alt"><button type="button" class="link" id="switch" data-i18n="auth.registerThis">No account yet? Sign up with this email</button></p>
         <p class="error" id="error" role="alert"></p>
         <p class="info" id="formInfo" role="status"></p>
         <p class="alt" hidden id="resendRow"><button type="button" class="link" id="resendLogin" data-i18n="auth.resend">Send the email again</button></p>
@@ -241,9 +232,8 @@
   const t=(key,fallback)=>{const v=window.I18N?I18N.t(key):key;return v===key?fallback:v;};
   const apply=()=>{if(window.I18N)I18N.apply();};
 
-  // step: 'email' → ('login' | 'register'). mode=register in the URL only picks the step after the email.
-  let step='email';
-  let wantRegister=params.get('mode')==='register';
+  // One page: Google on top, then email + password (owner, 30 Nov: a lone email box looked like a second Google button).
+  let step=params.get('mode')==='register'?'register':'login';
   let heads=null;              // [title, subtitle] of the forgotten-password forms, while one shows
   let googleReady=false;
 
@@ -252,35 +242,22 @@
   function render(){
     if(!$('afterLoginChoice').hidden){setHead('auth.readyTitle','auth.readySub');apply();return;}
     if(heads){setHead(heads[0],heads[1]);apply();return;}
-    const onEmail=step==='email',register=step==='register';
-    setHead(onEmail?'auth.titleStart':register?'auth.titleRegister':'auth.titleLogin','auth.sub');
-    // email: editable in step 1; in step 2 a read-only line with "Change"
-    const email=$('email');
-    email.readOnly=!onEmail;
-    $('emailRow').classList.toggle('who',!onEmail);
-    $('emailRow').classList.toggle('field',onEmail);
-    $('emailLabel').classList.toggle('sr-label',!onEmail);
-    $('emailWrap').style.display=onEmail?'':'contents';
-    $('changeEmail').hidden=onEmail;
-    $('pwStep').hidden=onEmail;
-    $('altRow').hidden=onEmail;
-    $('googleBox').hidden=!(onEmail&&googleReady);
-    $('form').classList.toggle('compact',onEmail&&googleReady);
+    const register=step==='register';
+    setHead(register?'auth.titleRegister':'auth.titleStart','auth.sub');
+    $('googleBox').hidden=!googleReady;
+    $('form').classList.toggle('compact',googleReady);
     $('nameRow').hidden=!register;$('pwHint').hidden=!register;$('forgotRow').hidden=register;
     $('password').autocomplete=register?'new-password':'current-password';
-    $('submit').setAttribute('data-i18n',onEmail?'auth.continue':register?'auth.doRegister':'auth.login');
-    $('switch').setAttribute('data-i18n',register?'auth.toLogin':'auth.registerThis');
+    $('submit').setAttribute('data-i18n',register?'auth.doRegister':'auth.login');
+    $('switch').setAttribute('data-i18n',register?'auth.toLogin':'auth.toRegister');
     document.title=(register?t('auth.register','Create account'):t('auth.login','Log in'))+' — MyFlipbook';
     apply();
   }
-  function goStep(s){
-    step=s;showError('');showInfo('formInfo','');$('resendRow').hidden=true;render();
-    if(s==='email'){$('email').focus();}
-    else if(s==='register'){$('name').focus();}
-    else{$('password').focus();}
-  }
-  $('changeEmail').addEventListener('click',()=>{$('password').value='';goStep('email');});
-  $('switch').addEventListener('click',()=>{wantRegister=step!=='register';goStep(wantRegister?'register':'login');});
+  $('switch').addEventListener('click',()=>{
+    step=step==='register'?'login':'register';
+    showError('');showInfo('formInfo','');$('resendRow').hidden=true;render();
+    (step==='register'?$('name'):$('email')).focus();
+  });
 
   function showError(message){$('error').textContent=message;$('error').classList.toggle('show',!!message);}
   function showInfo(id,message){$(id).textContent=message;$(id).classList.toggle('show',!!message);}
@@ -377,14 +354,7 @@
   $('form').addEventListener('submit',async event=>{
     event.preventDefault();showError('');
     const email=$('email').value.trim();
-    // Step 1: only the email. The server has no "does this email exist" check (on purpose),
-    // so the next step is log in, with a link to sign up instead.
-    if(step==='email'){
-      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){showError(t('auth.badEmail','Check the email address: it needs an @ and a domain, like name@example.com.'));$('email').focus();return;}
-      $('email').value=email;
-      goStep(wantRegister?'register':'login');
-      return;
-    }
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){showError(t('auth.badEmail','Check the email address: it needs an @ and a domain, like name@example.com.'));$('email').focus();return;}
     const mode=step==='register'?'register':'login';
     const body={email,password:$('password').value};
     if(mode==='register')body.name=$('name').value.trim();
