@@ -2,6 +2,8 @@
 
 ## 📌 Status terkini
 
+- AI-BOOK-SOURCE-QUOTA-LIVE (30 Nov, Codex): commit `ebe23ac` dipasang live. Backup dan SHA-256 di DEPLOY.md. Notebook/API/admin HTTPS 200, dua layanan aktif, opsi sumber buku bawaan mati pada browser desktop/HP. Kuota Google FreeTier pada key live tetap perlu diperiksa owner di AI Studio; deploy ini tidak mengubah billing/key.
+
 - AI-BOOK-SOURCE-QUOTA (30 Nov, Codex): log live `/api/ask` 502 menunjukkan Gemini 429 RESOURCE_EXHAUSTED; catatan kuota sebelumnya menyebut `GenerateContentInputTokensPerModelPerMinute-FreeTier`. Draf buku prompt-only kini tidak otomatis membawa PDF sumber aktif; opsi `Gunakan sumber aktif notebook untuk buku ini` harus dipilih untuk memakai sumber. Pilihan tersimpan per buku; bab dan isi lama tidak dihapus. Error 429 ditulis akurat sebagai kuota AI tercapai (ID/EN). QA browser lokal 1440/390: sumber PDF aktif tidak ikut prompt-only, setelah opt-in ikut, pilihan pulih setelah reload. JS summary/draft dan Python Gemini 12, pesan EN 3, kuota admin 4, prompt buku 2 lulus. File: `notebook.html`, `server.py`, `messages_en.py`, `tests/test_gemini.py`, `PROJECT_HANDOFF.md`. Batas Google tetap perlu dicek pada proyek API key live.
 
 - AI-BOOK-CHAT-ISOLATION-LIVE (30 Nov, Codex): commit `bc7362a` telah dipasang pada myflipbookpro.com. Backup dan SHA-256 dicatat di DEPLOY.md. Notebook/API/admin HTTPS 200, layanan aktif, QA live desktop/HP menunjukkan draf buku tanpa Chat di bawahnya. Tidak ada migrasi.
