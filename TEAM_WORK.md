@@ -2,6 +2,8 @@
 
 ## Pekerjaan terbaru — 30 November 2026
 
+- LOGIN-ONE-PAGE-LIVE (Claude, PC owner): `780aa3e` live. Atas koreksi owner, langkah email terpisah dihapus: Google di atas, email + password bersama di bawah dengan ukuran ringkas. QA live desktop/HP lulus; backup di DEPLOY.md.
+
 - LOGIN-GOOGLE-FIRST-LIVE (Claude, PC owner): `87c6dc6` live. Saat tombol Google ada, email + Lanjut di langkah 1 jadi pilihan kedua (lebih kecil, tombol garis). QA live desktop/HP lulus; backup di DEPLOY.md.
 
 - LOGIN-STEPS-LIVE (Claude, PC owner): `f0d421f` live (login bertahap + tombol Google selebar form di HP, sebelumnya 22 px overflow pada 390 px). Web/admin aktif, endpoint utama HTTPS 200, browser live desktop/HP lulus. Login akun sungguhan belum diuji. Backup/checksum di DEPLOY.md.

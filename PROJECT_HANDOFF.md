@@ -1,5 +1,7 @@
 # Handoff — PDF Project & Flipbook
 
+Koreksi 2026-11-30 (login satu halaman, `780aa3e`): alur email → password bertahap di bawah dibatalkan owner. `login.html` kini satu halaman: Google di atas, lalu email + password (ringkas bila Google tersedia), tautan Daftar membuka Nama + password baru.
+
 Update 2026-11-30 (login bertahap): `login.html` memakai alur Google → email → password. Langkah kedua menampilkan email terkunci dengan Ganti, Masuk, dan tautan daftar dengan email yang sama (`?mode=register` langsung ke form daftar setelah email). Halaman tanpa header situs; panel kanan dekoratif hanya di layar ≥960 px. Server tetap memakai `/api/auth/login` dan `/api/auth/register` terpisah; sengaja tidak ada pengecekan apakah email terdaftar.
 
 Koreksi 2026-11-30: sidebar card global pada delapan halaman alat dibatalkan atas permintaan owner. Menu kembali seperti sebelum `8bd59b9` dengan header utama dan panel bawaan tiap alat. Kode tool dikembalikan dari `6b92866`; catatan pemasangan sidebar di bawah ini historis, bukan status aktif.
