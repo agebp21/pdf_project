@@ -719,10 +719,10 @@ window.addEventListener('DOMContentLoaded', () => {
     if (view && !availableViews.has(view)) return;
     current = view;
     tabs.forEach(t => { t.setAttribute('aria-selected', String(t.dataset.view === view)); });
-    panels.forEach(p => { p.hidden = working || (p.dataset.panel !== view && !(p.dataset.panel === 'ask' && (view === 'document' || view === 'overview' || view === 'draft'))); });
-    chatFlow.hidden = working || !['document','overview','draft'].includes(view);
+    panels.forEach(p => { p.hidden = working || (p.dataset.panel !== view && !(p.dataset.panel === 'ask' && (view === 'document' || view === 'overview'))); });
+    chatFlow.hidden = working || !['document','overview'].includes(view);
     document.querySelector('#viewer-empty').hidden = working || !!view;
-    document.querySelector('.viewer').classList.toggle('document-chat', (view === 'document' || view === 'overview' || view === 'draft') && !working);
+    document.querySelector('.viewer').classList.toggle('document-chat', (view === 'document' || view === 'overview') && !working);
   };
   const body = document.querySelector('.viewer-body');
   // On a phone the viewer sits below the steps: bring it up when a result arrives.
@@ -982,6 +982,7 @@ window.addEventListener('DOMContentLoaded', () => {
     $('#book-style').value = BOOK_STYLES[d.bookStyle] ? d.bookStyle : 'popular';
     $('#book-tools').hidden = !structuredDraft(d);
     $('#draft-generate').hidden = structuredDraft(d);
+    $('#draft-insert').hidden = structuredDraft(d);
     if (structuredDraft(d)) renderBookChapters();
     $('#draft-tab').textContent = d.title || L('New document', 'Dokumen baru');
   }
