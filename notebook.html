@@ -122,6 +122,12 @@
   .vtabs button[aria-selected=true]{background:#1C1917;border-color:#1C1917;color:#fff}
   .vtabs button[data-view=summary],.vtabs button[data-view=translate],.vtabs button[data-view=ask]{font-weight:800}
   .vtabs button[data-view=ask][aria-selected=true]{background:#FF5C28;border-color:#FF5C28}
+  .create-menu{position:relative;align-self:center}
+  .create-menu summary{list-style:none;border:1px solid #E8E2D6;border-radius:999px;background:#fff;color:#44403C;padding:6px 14px;font:700 12px 'Plus Jakarta Sans',sans-serif;cursor:pointer;letter-spacing:0}
+  .create-menu summary::-webkit-details-marker{display:none}
+  .create-menu summary:hover,.create-menu summary:focus-visible{border-color:#FF5C28;color:#C2410C}
+  .create-menu-items{position:absolute;z-index:20;top:calc(100% + 7px);left:0;min-width:150px;display:grid;gap:3px;padding:6px;border:1px solid #E8E2D6;border-radius:13px;background:#fff;box-shadow:0 12px 28px rgba(28,25,23,.13)}
+  .create-menu-items button{width:100%;text-align:left;border:0;border-radius:8px;white-space:nowrap}
   .viewer-body{flex:1;padding:18px 6px;overflow:auto;max-height:78vh;background:transparent;display:flex;flex-direction:column;align-items:center}
   .sheet{width:100%;max-width:760px;min-height:min(60vh,calc(100vh - 220px));box-sizing:border-box;background:transparent;padding:14px 8px 40px;flex:none}
   .sheet.overview{max-width:none}
@@ -502,9 +508,11 @@
           <button type="button" role="tab" data-view="document" hidden data-ico="doc" data-en="Document">Dokumen</button>
           <button id="draft-tab" type="button" role="tab" data-view="draft" hidden data-ico="doc" data-en="New document">Dokumen baru</button>
           <button id="draft-plus" class="draft-plus" type="button" hidden aria-label="Dokumen baru" title="Dokumen baru" data-en-aria="New document" data-en-title="New document">+</button>
-          <button id="book-new" class="draft-plus" type="button" data-ico="book" data-en="Make a book">Buat buku</button>
-          <button id="article-new" class="draft-plus" type="button" data-en="Make an article">Buat artikel</button>
-          <button id="journal-new" class="draft-plus" type="button" data-en="Make a journal">Buat jurnal</button>
+          <details id="create-menu" class="create-menu"><summary data-en="Create ▾">Buat karya ▾</summary><div class="create-menu-items">
+            <button id="book-new" type="button" data-ico="book" data-en="Make a book">Buat buku</button>
+            <button id="article-new" type="button" data-en="Make an article">Buat artikel</button>
+            <button id="journal-new" type="button" data-en="Make a journal">Buat jurnal</button>
+          </div></details>
           <button type="button" role="tab" data-view="translate" hidden data-ico="translate" data-en="Translation">Terjemahan</button>
           <button type="button" role="tab" data-view="notes" hidden data-ico="note" data-en="Notes">Catatan</button>
           <button type="button" role="tab" data-view="journal" hidden data-ico="journal" data-en="Journal">Jurnal</button>
@@ -963,6 +971,7 @@ window.addEventListener('DOMContentLoaded', () => {
     $('#draft-title').focus({preventScroll: true}); $('#draft-title').select();
   });
   function newStructuredDraft(kind, key, english, indonesian) {
+    $('#create-menu').open = false;
     const d = {id: crypto.randomUUID(), title: L(english, indonesian), kind, text: '', prompt: '', bookTemplate: key, bookLanguage: window.I18N?.get() === 'en' ? 'en' : 'id', bookChapters: [], scope: sourceKey()};
     drafts.push(d); currentDraftId = d.id; renderDrafts(); bookTemplate(d, key); viewer.show('draft');
     $('#draft-title').focus({preventScroll: true}); $('#draft-title').select();
@@ -970,6 +979,7 @@ window.addEventListener('DOMContentLoaded', () => {
   $('#book-new').addEventListener('click', () => newStructuredDraft('buku', 'nonfiksi', 'New e-book', 'E-book baru'));
   $('#article-new').addEventListener('click', () => newStructuredDraft('artikel', 'artikel', 'New article', 'Artikel baru'));
   $('#journal-new').addEventListener('click', () => newStructuredDraft('jurnal', 'jurnal', 'New journal', 'Jurnal baru'));
+  document.addEventListener('click', e => { if (!$('#create-menu').contains(e.target)) $('#create-menu').open = false; });
   $('#book-apply').addEventListener('click', async () => {
     const d = currentDraft(); if (!d) return;
     if (d.text.trim() && !await MFDialog.confirm({title:L('Replace the outline?', 'Ganti kerangka karya?'), message:L('The current text will be replaced.', 'Isi karya sekarang akan diganti.'), ok:L('Replace', 'Ganti'), cancel:L('Cancel', 'Batal')})) return;

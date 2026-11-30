@@ -2,6 +2,8 @@
 
 ## 📌 Status terkini
 
+- AI-CREATE-MENU (30 Nov, Codex, siap di `v2`, belum live): tombol Buat buku/Artikel/Jurnal dipindah ke satu menu pilihan `Buat karya`; tampilan Intisari dan alur AI Ringkasan lama tidak diubah. Menu menutup setelah memilih atau klik luar. QA Playwright desktop 1440 px dan HP 390 px: menu tertutup saat awal, pilihan buku membuka editor, menu menutup lagi. File: `notebook.html`. PC owner yang men-deploy.
+
 - AI-BOOK-STANDARD-FONT (30 Nov, Codex, siap di `v2`, belum live): pratinjau dan ekspor PDF/Flipbook dokumen buatan AI kini memakai Arial/Helvetica standar, termasuk jalur PDF cadangan di browser. Demo buku Majapahit dibuat ulang: 5 bab, 3 halaman, font PDF terverifikasi ArialMT/Arial-BoldMT, halaman pertama diperiksa visual. Alur AI diuji dengan respons tiruan; Gemini sungguhan belum diuji karena key lokal tidak tersedia. File: `notebook.html`. PC owner yang men-deploy.
 
 - AI-PROMPT-BOOK (30 Nov, Codex, siap di `v2`, belum live): E-book/Artikel/Jurnal menerima prompt bebas, misalnya “Buatkan buku tentang sejarah Kerajaan Majapahit”. Tombol AI menyusun kerangka bagian spesifik dan menulis bagian satu per satu tanpa unggah sumber; sumber PDF tetap dapat dipakai jika ada. Jalur `/api/ask` khusus prompt tidak membuat sitasi/nomor halaman palsu dan meminta penanda verifikasi untuk fakta yang belum didukung. Prompt dan draf tersimpan per notebook akun. QA browser desktop/HP dengan respons AI tiruan: kerangka, isi, judul, restore lulus; 2 tes Python prompt, 27 tes notebook work, JS summary-make, template/preview, dan tombol urut lulus. Gemini sungguhan belum diuji di lokal karena API key lokal tidak tersedia. PC owner yang men-deploy.
