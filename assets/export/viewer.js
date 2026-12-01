@@ -100,9 +100,8 @@
     const highlights = FlipbookHighlights.bind({key: FlipbookHighlights.key(data.title, data.pageCount, data.ratio),
       pages: elements, words: data.words || {}, text: data.text || {}, button: $('#highlight'),
       edition: () => { const shown = editions && editions.current(); return shown && shown !== data.lang && data.versionWords && data.versionWords[shown] ? {lang: shown, words: data.versionWords[shown]} : null; },
-      // Highlighted text becomes a note on the page edge (and goes when erased).
-      onQuote: (index, said, color) => notes.quote(index, said, color), onUnquote: (index, said) => notes.unquote(index, said),
-      onRecolor: (index, said, color) => notes.tint(index, said, color)});
+      // A highlight only colours the text, no quote note on the page edge (owner, 1 Dec 2026).
+    });
     // Read aloud: speaks the pages on screen, then turns to the next ones.
     const speech = FlipbookSpeech.bind({text: data.text || {}, words: data.words || {}, pages: elements, visible, button: $('#speak'),
       busy: () => highlights.active(), onStart: () => podcast.stop(),

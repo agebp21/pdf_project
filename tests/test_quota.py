@@ -61,16 +61,15 @@ class Quota(unittest.TestCase):
         self.assertNotEqual(convert()[0], 429); self.assertNotEqual(convert()[0], 429)
         status, body = convert()
         self.assertEqual(status, 429); self.assertRegex(body['error'], r'Jatah konversi habis .* terisi lagi pukul \d\d:\d\d')
-        # Book translation counts characters: 30 fit in 50, the next 30 do not.
+        # Book translation is Premium (owner, 1 Dec 2026): Basic is turned away before any counting.
         text = {'pages': {'0': 'x' * 30}, 'target': 'id-ID'}
         h = {'X-Build-Token': token}
-        self.assertEqual(self.call('POST', '/api/translate-free', text, h)[0], 503, 'counted, then the PC is offline')
         status, body = self.call('POST', '/api/translate-free', text, h)
-        self.assertEqual(status, 429); self.assertIn('terjemahan buku', body['error'])
+        self.assertEqual(status, 402); self.assertIn('Medium atau Pro', body['error'])
         usage = self.call('GET', '/api/auth/usage')[1]
         self.assertTrue(usage['limited']); self.assertEqual(usage['windowHours'], 5)
         self.assertEqual((usage['quotas']['office']['used'], usage['quotas']['office']['limit']), (2, 2))
-        self.assertEqual(usage['quotas']['translate']['used'], 30)
+        self.assertEqual(usage['quotas']['translate']['used'], 0)
         self.assertAlmostEqual(usage['quotas']['office']['resetAt'], time.time() + 5 * 3600, delta=60)
         # Medium: no office limit.
         with server.get_accounts().connect() as db:

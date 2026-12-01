@@ -53,10 +53,10 @@ assert.equal(turns(), before + 1, 'a released swipe and the turn it starts are o
 Date.now = realNow; clock += 1000;
 const button = { textContent: '', title: '', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(n, fn) { this.click = fn; } };
 sound.bindButton(button);
-assert.match(button.textContent, /Sound/);
+assert.equal(button.textContent, '🔊');
 button.click();
 assert.equal(store['mf-flip-sound'], 'off', 'mute is remembered');
-assert.match(button.textContent, /Muted/);
+assert.equal(button.textContent, '🔇');
 assert.equal(button.attrs['aria-pressed'], 'false');
 state('flipping');
 assert.equal(turns(), 3, 'muted flips are silent');

@@ -433,9 +433,12 @@
     return true;
   }
   function render(button) {
-    button.textContent = enabled ? '🔊 Sound' : '🔇 Muted';
+    // Icon only (owner, 1 Dec 2026); the name stays for screen readers and the tooltip.
+    const root = typeof document !== 'undefined' && document.documentElement, id = !/^en/i.test((root && root.lang) || '');
+    button.textContent = enabled ? '🔊' : '🔇';
     button.setAttribute('aria-pressed', String(enabled));
-    button.title = enabled ? 'Turn page sound off' : 'Turn page sound on';
+    button.title = enabled ? (id ? 'Matikan suara halaman' : 'Turn page sound off') : (id ? 'Nyalakan suara halaman' : 'Turn page sound on');
+    button.setAttribute('aria-label', id ? 'Suara halaman' : 'Page sound');
   }
   function setEnabled(value) {
     enabled = !!value;
@@ -695,12 +698,18 @@
     try { const list = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(list) ? list.filter(Number.isInteger) : []; } catch (e) { return []; }
   },
   save(key, list) { try { localStorage.setItem(key, JSON.stringify(list)); } catch (e) {} },
-  /* options: {key, pages (elements), visible(): indexes on screen, goPage(i), toggle (button), open (button)} */
+  /* options: {key, pages (elements), visible(): indexes on screen, goPage(i), toggle (button), open (button)}
+     One button (owner, 1 Dec 2026: "Mark disederhanakan"): 🔖 opens one panel that marks the page(s)
+     on screen and lists every bookmark. A separate `open` button, if the page still has one, is hidden. */
   bind(options) {
     const self = this, pages = options.pages;
     let marks = self.load(options.key).filter(i => i >= 0 && i < pages.length).sort((a, b) => a - b);
-    let panel = null, mode = '';
-    const label = i => (i === 0 ? 'Cover' : 'Page ' + (i + 1));
+    let panel = null;
+    const button = options.toggle || options.open;
+    if (options.toggle && options.open && options.open !== options.toggle) { options.open.hidden = true; options.open.onclick = null; }
+    const id = () => !/^en/i.test(document.documentElement.lang || '');
+    const t = (en, idText) => (id() ? idText : en);
+    const label = i => (i === 0 ? t('Cover', 'Sampul') : t('Page ', 'Halaman ') + (i + 1));
     function ribbons() {
       pages.forEach((page, index) => {
         const existing = page.querySelector('.book-ribbon');
@@ -713,15 +722,18 @@
     }
     function refresh() {
       const on = options.visible().some(i => marks.indexOf(i) >= 0);
-      if (options.toggle) {
-        options.toggle.textContent = on ? '🔖 Marked' : '🔖 Mark';
-        options.toggle.setAttribute('aria-pressed', String(on));
-        options.toggle.title = options.visible().length > 1 ? 'Bookmark the left or right page' : (on ? 'Remove the bookmark on this page' : 'Bookmark this page');
-      }
-      if (options.open) {
-        options.open.textContent = '☰ ' + marks.length;
-        options.open.title = 'Bookmarks (' + marks.length + ')';
-        options.open.setAttribute('aria-label', 'Bookmarks, ' + marks.length);
+      if (button) {
+        while (button.firstChild) button.removeChild(button.firstChild);
+        button.appendChild(document.createTextNode('🔖 ' + t('Bookmarks', 'Penanda')));
+        if (marks.length) {
+          const count = document.createElement('b'); count.className = 'book-mark-count'; count.textContent = String(marks.length);
+          button.appendChild(document.createTextNode(' ')); button.appendChild(count);
+        }
+        button.classList.toggle('is-marked', on);
+        button.setAttribute('aria-pressed', String(on));
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.title = on ? t('This page is bookmarked', 'Halaman ini sudah ditandai') : t('Bookmark a page or open your bookmarks', 'Tandai halaman atau buka daftar penanda');
+        button.setAttribute('aria-label', t('Bookmarks', 'Penanda') + ', ' + marks.length);
       }
       ribbons();
       if (panel) render();
@@ -731,88 +743,69 @@
       marks = marks.indexOf(index) >= 0 ? marks.filter(i => i !== index) : marks.concat([index]);
       persist();
     }
-    // One page on screen: mark it. A two-page spread: pick left and/or right.
-    function toggle() {
-      const visible = options.visible();
-      if (visible.length === 1) flip(visible[0]);
-      else if (visible.length > 1) show('pick');
-    }
     function close() {
       if (!panel) return;
-      panel.remove(); panel = null; mode = '';
+      panel.remove(); panel = null;
       document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', escape);
-      if (options.open) options.open.setAttribute('aria-expanded', 'false');
-      if (options.toggle) options.toggle.setAttribute('aria-expanded', 'false');
+      if (button) button.setAttribute('aria-expanded', 'false');
     }
     function outside(event) {
-      if (panel && !panel.contains(event.target) && event.target !== options.open && event.target !== options.toggle) close();
+      if (panel && !panel.contains(event.target) && !(button && button.contains(event.target))) close();
     }
     function escape(event) { if (event.key === 'Escape') close(); }
-    function thumb(button, index) {
-      const image = pages[index].querySelector('img');
-      if (image && image.src) { const img = document.createElement('img'); img.src = image.src; img.alt = ''; button.appendChild(img); }
-    }
-    function renderPick() {
-      const visible = options.visible();
-      if (visible.length < 2) { close(); return; }
-      const title = document.createElement('p'); title.className = 'book-marks-title'; title.textContent = 'Bookmark a page';
-      panel.appendChild(title);
-      visible.forEach((index, n) => {
-        const on = marks.indexOf(index) >= 0;
-        const row = document.createElement('div'); row.className = 'book-mark';
-        const pick = document.createElement('button'); pick.type = 'button';
-        pick.className = on ? 'book-mark-go book-mark-pick is-marked' : 'book-mark-go book-mark-pick';
-        pick.setAttribute('aria-pressed', String(on));
-        thumb(pick, index);
-        const text = document.createElement('span');
-        text.textContent = (n === 0 ? 'Left · ' : 'Right · ') + label(index);
-        pick.appendChild(text);
-        const state = document.createElement('b'); state.className = 'book-mark-state';
-        state.textContent = on ? '🔖 Marked' : '＋ Mark';
-        pick.appendChild(state);
-        pick.addEventListener('click', () => flip(index));
-        row.appendChild(pick); panel.appendChild(row);
-      });
-    }
     function render() {
       while (panel.firstChild) panel.removeChild(panel.firstChild);
-      if (mode === 'pick') { renderPick(); return; }
-      const title = document.createElement('p'); title.className = 'book-marks-title'; title.textContent = 'Bookmarks';
-      panel.appendChild(title);
+      // Simple panel (owner, 1 Dec 2026): one tap marks the page on screen (left/right on a spread),
+      // then a plain list to jump back. No headings, no thumbnails.
+      const visible = options.visible();
+      if (visible.length) {
+        const picks = document.createElement('div'); picks.className = 'bm-picks';
+        visible.forEach((index, n) => {
+          const on = marks.indexOf(index) >= 0;
+          const pick = document.createElement('button'); pick.type = 'button';
+          pick.className = on ? 'book-mark-pick bm-pick is-marked' : 'book-mark-pick bm-pick';
+          pick.setAttribute('aria-pressed', String(on));
+          const text = document.createElement('span');
+          text.textContent = visible.length > 1 ? (index === 0 ? label(index) : t('p. ', 'Hal. ') + (index + 1))
+            : (on ? label(index) + t(' bookmarked', ' ditandai') : t('Bookmark ', 'Tandai ') + label(index).toLowerCase());
+          const state = document.createElement('b'); state.className = 'book-mark-state'; state.textContent = on ? '🔖' : '＋';
+          pick.appendChild(state); pick.appendChild(text);
+          pick.title = (visible.length > 1 ? (n === 0 ? t('Left page: ', 'Halaman kiri: ') : t('Right page: ', 'Halaman kanan: ')) : '') + (on ? t('remove bookmark', 'hapus penanda') : t('bookmark', 'tandai'));
+          pick.addEventListener('click', () => flip(index));
+          picks.appendChild(pick);
+        });
+        panel.appendChild(picks);
+      }
       if (!marks.length) {
         const empty = document.createElement('p'); empty.className = 'book-marks-empty';
-        empty.textContent = 'No bookmarks yet. Press 🔖 Mark to keep your place.';
+        empty.textContent = t('No bookmarks yet.', 'Belum ada penanda.');
         panel.appendChild(empty); return;
       }
+      const list = document.createElement('div'); list.className = 'bm-list';
       marks.forEach(index => {
         const row = document.createElement('div'); row.className = 'book-mark';
         const go = document.createElement('button'); go.type = 'button'; go.className = 'book-mark-go';
-        thumb(go, index);
-        const text = document.createElement('span'); text.textContent = label(index); go.appendChild(text);
+        go.textContent = label(index);
         go.addEventListener('click', () => { close(); options.goPage(index); });
         const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'book-mark-remove';
-        remove.textContent = '×'; remove.title = 'Remove bookmark'; remove.setAttribute('aria-label', 'Remove bookmark on ' + label(index));
+        remove.textContent = '×'; remove.title = t('Remove bookmark', 'Hapus penanda');
+        remove.setAttribute('aria-label', t('Remove bookmark on ', 'Hapus penanda ') + label(index));
         remove.addEventListener('click', () => { marks = marks.filter(i => i !== index); persist(); });
-        row.appendChild(go); row.appendChild(remove); panel.appendChild(row);
+        row.appendChild(go); row.appendChild(remove); list.appendChild(row);
       });
+      panel.appendChild(list);
     }
-    function show(kind) {
-      const same = panel && mode === kind;
-      close();
-      if (same) return;
-      mode = kind;
-      panel = document.createElement('div'); panel.className = 'book-marks'; panel.setAttribute('role', 'dialog');
-      panel.setAttribute('aria-label', kind === 'pick' ? 'Bookmark a page' : 'Bookmarks');
+    function open() {
+      if (panel) { close(); return; }
+      panel = document.createElement('div'); panel.className = 'book-marks bm-simple'; panel.setAttribute('role', 'dialog');
+      panel.setAttribute('aria-label', t('Bookmarks', 'Penanda'));
       render(); document.body.appendChild(panel);
-      const button = kind === 'pick' ? options.toggle : options.open;
       if (button) button.setAttribute('aria-expanded', 'true');
       document.addEventListener('pointerdown', outside, true); document.addEventListener('keydown', escape);
     }
-    function open() { show('list'); }
     // onclick (not addEventListener): the preview rebinds these buttons for
     // every PDF it opens, and handlers must not pile up.
-    if (options.toggle) options.toggle.onclick = toggle;
-    if (options.open) options.open.onclick = open;
+    if (button) button.onclick = open;
     refresh();
     // Mark/unmark one page from elsewhere (a note does this). Returns true
     // when it changed anything.

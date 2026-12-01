@@ -18,62 +18,70 @@ assert.notEqual(key, B.key('Laporan 2', 6, 0.707), 'different book, different ke
 const bind = () => B.bind({ key, pages, visible: () => visible, goPage: i => { jumped = i; }, toggle: w.document.getElementById('mark'), open: w.document.getElementById('list') });
 let marks = bind();
 const mark = w.document.getElementById('mark'), list = w.document.getElementById('list');
-assert.equal(mark.textContent, '🔖 Mark'); assert.equal(list.textContent, '☰ 0');
+const panelOf = () => w.document.querySelector('.book-marks');
+const picks = () => [...w.document.querySelectorAll('.book-mark-pick')];
+const jumps = () => [...w.document.querySelectorAll('.book-mark-go:not(.book-mark-pick)')];
+w.document.documentElement.lang = 'en'; marks.refresh();
+// One button: the separate list button is hidden; the count shows only when there are bookmarks.
+assert.equal(list.hidden, true, 'separate list button hidden');
+assert.equal(mark.textContent, '🔖 Bookmarks'); assert.equal(mark.querySelector('.book-mark-count'), null);
 
+// One page on screen: the panel marks it, then lists it.
 visible = [0]; mark.click();
-assert.deepEqual(marks.marks(), [0], 'a single page is marked directly');
-mark.click(); assert.deepEqual(marks.marks(), [], 'and unmarked again');
-assert.equal(w.document.querySelector('.book-marks'), null, 'no picker for one page');
+assert.ok(panelOf(), 'button opens the panel'); assert.equal(mark.getAttribute('aria-expanded'), 'true');
+assert.deepEqual(picks().map(p => p.querySelector('span').textContent), ['Bookmark cover']);
+assert.equal(panelOf().querySelector('.book-marks-title'), null, 'no headings');
+assert.equal(panelOf().querySelector('.book-marks-empty').textContent, 'No bookmarks yet.');
+picks()[0].click();
+assert.deepEqual(marks.marks(), [0], 'a single page is marked from the panel');
+assert.equal(picks()[0].getAttribute('aria-pressed'), 'true', 'panel stays open and shows the state');
+assert.deepEqual(jumps().map(r => r.textContent), ['Cover'], 'and lists it');
+assert.equal(mark.querySelector('.book-mark-count').textContent, '1');
+assert.equal(mark.getAttribute('aria-pressed'), 'true');
+picks()[0].click(); assert.deepEqual(marks.marks(), [], 'and unmarked again');
+mark.click(); assert.equal(panelOf(), null, 'button again closes the panel');
 
-// A spread: Mark opens a left/right picker; either or both pages can be marked.
+// A spread: left and/or right can be marked.
 visible = [3, 4]; marks.refresh(); mark.click();
-let picks = [...w.document.querySelectorAll('.book-mark-pick')];
-assert.deepEqual(picks.map(p => p.querySelector('span').textContent), ['Left · Page 4', 'Right · Page 5']);
-assert.equal(mark.getAttribute('aria-expanded'), 'true');
-picks[1].click();
-assert.deepEqual(marks.marks(), [4], 'right page of a spread can be marked');
-picks = [...w.document.querySelectorAll('.book-mark-pick')];
-assert.equal(picks[1].getAttribute('aria-pressed'), 'true', 'picker stays open and shows the state');
-picks[0].click();
-assert.deepEqual(marks.marks(), [3, 4], 'both pages of a spread');
-w.document.querySelectorAll('.book-mark-pick')[1].click();
-assert.deepEqual(marks.marks(), [3], 'unmark one side only');
+assert.deepEqual(picks().map(p => p.querySelector('span').textContent), ['p. 4', 'p. 5']);
+assert.equal(panelOf().querySelector('img'), null, 'no thumbnails');
+picks()[1].click(); assert.deepEqual(marks.marks(), [4], 'right page of a spread can be marked');
+picks()[0].click(); assert.deepEqual(marks.marks(), [3, 4], 'both pages of a spread');
+picks()[1].click(); assert.deepEqual(marks.marks(), [3], 'unmark one side only');
 assert.ok(pages[3].querySelector('.book-ribbon'), 'ribbon on the marked page');
 assert.equal(pages[4].querySelector('.book-ribbon'), null);
-assert.equal(mark.textContent, '🔖 Marked'); assert.equal(mark.getAttribute('aria-pressed'), 'true');
-mark.click(); assert.equal(w.document.querySelector('.book-marks'), null, 'Mark again closes the picker');
-visible = [1, 2]; marks.refresh(); mark.click(); w.document.querySelector('.book-mark-pick').click();
-visible = [5]; marks.refresh();
-assert.equal(w.document.querySelector('.book-marks'), null, 'picker closes when the spread becomes one page');
-visible = [1, 2];
-assert.deepEqual(marks.marks(), [1, 3]); assert.equal(list.textContent, '☰ 2');
+visible = [1, 2]; marks.refresh(); picks()[0].click();
+assert.deepEqual(marks.marks(), [1, 3]); assert.equal(mark.querySelector('.book-mark-count').textContent, '2');
 assert.deepEqual(JSON.parse(localStorage.getItem(key)), [1, 3], 'saved on this device');
 
-list.click();
-const panel = w.document.querySelector('.book-marks');
-assert.ok(panel, 'list opens'); assert.equal(list.getAttribute('aria-expanded'), 'true');
-const rows = [...panel.querySelectorAll('.book-mark-go')];
+const rows = jumps();
 assert.deepEqual(rows.map(r => r.textContent), ['Page 2', 'Page 4']);
-assert.equal(rows[0].querySelector('img').src, 'blob:page-1', 'thumbnail of the page');
 rows[1].click();
-assert.equal(jumped, 3, 'jumps to the bookmarked page'); assert.equal(w.document.querySelector('.book-marks'), null, 'list closes');
+assert.equal(jumped, 3, 'jumps to the bookmarked page'); assert.equal(panelOf(), null, 'panel closes');
 
-list.click(); w.document.querySelector('.book-mark-remove').click();
+mark.click(); w.document.querySelector('.book-mark-remove').click();
 assert.deepEqual(marks.marks(), [3], 'removed from the list');
 assert.equal(pages[1].querySelector('.book-ribbon'), null, 'ribbon removed');
 w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape' }));
-assert.equal(w.document.querySelector('.book-marks'), null, 'Escape closes');
+assert.equal(panelOf(), null, 'Escape closes');
 
-visible = [3, 4]; marks.refresh(); mark.click(); w.document.querySelector('.book-mark-pick').click();
-assert.deepEqual(marks.marks(), [], 'pressing again on a marked page removes it');
-w.document.querySelector('.book-mark-pick').click(); mark.click();
+// Nothing on screen (mid-turn): no empty section.
+visible = []; marks.refresh(); mark.click();
+assert.equal(w.document.querySelector('.bm-picks'), null); mark.click();
+// Indonesian page: Indonesian labels.
+w.document.documentElement.lang = 'id'; visible = [3]; marks.refresh(); mark.click();
+assert.ok(mark.textContent.startsWith('🔖 Penanda'));
+assert.equal(picks()[0].querySelector('span').textContent, 'Halaman 4 ditandai');
+assert.deepEqual(jumps().map(r => r.textContent), ['Halaman 4']);
+mark.click(); w.document.documentElement.lang = 'en';
+
 // Opening the same book again (preview rebinds buttons per PDF): no duplicate handlers.
 marks = bind();
 assert.deepEqual(marks.marks(), [3], 'bookmarks survive reopening the book');
-visible = [5]; marks.refresh(); mark.click();
+visible = [5]; marks.refresh(); mark.click(); picks()[0].click();
 assert.deepEqual(marks.marks(), [3, 5], 'one click adds exactly one bookmark after rebinding');
-list.click();
 assert.equal(w.document.querySelectorAll('.book-marks').length, 1);
+mark.click();
 localStorage.setItem(key, 'not json');
 assert.deepEqual(B.load(key), [], 'corrupt storage is ignored');
 // Every book reaches a lone back cover: odd page counts need one blank,

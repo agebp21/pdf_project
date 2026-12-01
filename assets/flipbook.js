@@ -303,7 +303,7 @@
       notes?.close();
       notes = FlipbookNotes.bind({key: keyFor(FlipbookNotes.key(name, newElements.length, ratio)), title: name.replace(/\.pdf$/i, ''),
         pages: newElements, goPage, open: $('#notes'), blank: false, bookmark: (index, on) => marks.set(index, on),
-        onRemove: (index, said) => highlights?.forget(index, said), onAsk: askPassage, allowance: aiAllowance,
+        onRemove: (index, said) => highlights?.forget(index, said), onAsk: null, allowance: aiAllowance,   // no AI chat on a highlight's note (owner, 1 Dec 2026)
         askLabels: {intro: L('Ask anything, or develop this passage into new writing. The AI may draw on knowledge beyond the book.', 'Tanya apa saja, atau kembangkan bagian ini jadi tulisan baru. AI boleh memakai pengetahuan di luar buku.'),
           placeholder: L('Ask about this passage…', 'Tanya tentang bagian ini…'), send: L('Send', 'Kirim'),
           thinking: L('✨ Thinking…', '✨ Sedang menjawab…'), add: L('＋ Add to note', '＋ Tambahkan ke catatan'),
@@ -314,14 +314,14 @@
         pages: newElements, words: bookWords, text: bookText, button: $('#highlight'),
         // On a translated edition the highlighter takes the translated words.
         edition: () => { const shown = editions?.current(), lang = shown && shown !== bookLang ? shown : liveLang; return lang && bookVersionWords[lang] ? {lang, words: bookVersionWords[lang]} : null; },
-        onQuote: (index, said, color) => notes.quote(index, said, color), onUnquote: (index, said) => notes.unquote(index, said),
-        onRecolor: (index, said, color) => notes.tint(index, said, color),
-        // ✨ Summarize: the server's AI turns a highlight into a short note.
-        summarize: true, onSummary: (index, said, color) => notes.summary(index, said, color, highlightSummary),
+        // A highlight only colours the text; it no longer adds a quote note on the page edge (owner, 1 Dec 2026).
+        // AI summary / translation of a highlight: off (owner, 1 Dec 2026). The AI now lives in
+        // ✨ Ringkas buku and 🌐 Translate on the toolbar, both Premium (Medium/Pro).
+        summarize: false, onSummary: (index, said, color) => notes.summary(index, said, color, highlightSummary),
         aiLocked: () => !!lockedFor('ai', buildConfig),
         onLocked: toPrices,                     // a crowned AI tool: straight to the price list
         // 🌐 Translate (AI): only the highlighted text, into a note.
-        translate: true, onTranslate: (index, said, color) => notes.translation(index, said, color, highlightTranslate)});
+        translate: false, onTranslate: (index, said, color) => notes.translation(index, said, color, highlightTranslate)});
       podcastView?.close();
       // Podcast / summary are made in AI Summarizer (notebook.html); a project that already
       // carries them still plays them in the preview.
@@ -343,12 +343,13 @@
           if (lang !== bookLang) fillVersionText(lang);
         },
         cancel: () => { stopTranslating = true; },
-        confirm: lang => (bookChecked[lang] && bookChecked[lang].size) ? MFDialog.confirm({
+        // Translating the book is Premium (owner, 1 Dec 2026): a locked plan goes to the price list.
+        confirm: lang => lockedFor('ai', buildConfig) ? (toPrices(), false) : (bookChecked[lang] && bookChecked[lang].size) ? MFDialog.confirm({
           title: L(`Carry on translating into ${FlipbookEditions.NAMES[lang]}?`, `Lanjutkan terjemahan?`),
           message: L(`${bookChecked[lang].size} of ${pageElements.length} pages are done; the rest follows.`, `${bookChecked[lang].size} dari ${pageElements.length} halaman sudah selesai; sisanya dilanjutkan.`),
           ok: L('Carry on', 'Lanjutkan'), cancel: L('Cancel', 'Batal'), icon: '🌐'}) : MFDialog.confirm({title: L(`Translate the whole book into ${FlipbookEditions.NAMES[lang]}?`, `Terjemahkan seluruh buku ke ${FlipbookEditions.NAMES[lang] === 'English' ? 'bahasa Inggris' : FlipbookEditions.NAMES[lang] === 'Malay' ? 'bahasa Melayu' : 'bahasa Indonesia'}?`),
-          message: L(`Every page keeps its look; only the text changes. ${pageElements.length} pages · a minute or a few · free machine translation (no AI credit). The translation is saved with the project and goes into exports.`,
-            `Tampilan tiap halaman tetap; hanya teksnya yang berganti. ${pageElements.length} halaman · satu sampai beberapa menit · mesin penerjemah gratis (tanpa kredit AI). Terjemahan disimpan bersama proyek dan ikut diekspor.`),
+          message: L(`Every page keeps its look; only the text changes. ${pageElements.length} pages · a minute or a few · machine translation (no AI credit). The translation is saved with the project and goes into exports.`,
+            `Tampilan tiap halaman tetap; hanya teksnya yang berganti. ${pageElements.length} halaman · satu sampai beberapa menit · mesin penerjemah (tanpa kredit AI). Terjemahan disimpan bersama proyek dan ikut diekspor.`),
           ok: L('Translate', 'Terjemahkan'), cancel: L('Cancel', 'Batal'), icon: '🌐'}) ,
         make: translateBook,
         onError: message => error(message)});
@@ -1097,6 +1098,15 @@
       const pill = plan ? Object.assign(document.createElement('span'), {className: 'plan-crown', innerHTML: CROWN, title: L(plan + ' feature', 'Fitur ' + plan)}) : null;
       if (pill) pill.setAttribute('aria-label', pill.title);
       button.replaceChildren(button.dataset.label, ...(pill ? [pill] : []));
+    }
+    // Ringkas buku and Translate are Premium (Medium/Pro): a crown while the plan lacks them.
+    // (Their text is repainted by the reader, so the crown is the .plan-lock::after.)
+    const ai = lockedFor('ai', buildConfig);
+    for (const id of ['#summary', '#edition']) {
+      const button = $(id);
+      if (!button) continue;
+      button.classList.toggle('plan-lock', !!ai);
+      if (ai) button.dataset.plan = ai; else delete button.dataset.plan;
     }
   }
   // Progress bar for every export: fraction 0..1, or null to hide.

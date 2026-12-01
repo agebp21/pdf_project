@@ -71,8 +71,8 @@
   }
   function engine() {
     if (!loading) {
-      var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'assets/export/book-effects.css'; document.head.appendChild(css);
-      loading = load('assets/vendor/page-flip.browser.js?v=plain3').then(function () { return load('assets/export/layout.js?v=cover-close2'); }).then(function () { return load('assets/home-hero-tools.js?v=cover-close1'); });
+      var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'assets/export/book-effects.css?v=sound-icon1'; document.head.appendChild(css);
+      loading = load('assets/vendor/page-flip.browser.js?v=plain3').then(function () { return load('assets/export/layout.js?v=sound-icon1'); }).then(function () { return load('assets/home-hero-tools.js?v=hl-plain1'); });
     }
     return loading;
   }

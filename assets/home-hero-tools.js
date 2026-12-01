@@ -19,7 +19,7 @@
     function go(index) { zoom.snap(); if (['read', 'fold_corner'].indexOf(flip.getState()) !== -1) flip.turnToPage(Math.max(0, Math.min(flip.getPageCount() - 1, index))); }
     var marks = FlipbookBookmarks.bind({ key: 'mf-home-demo-marks-v1', pages: pages, visible: visible, goPage: go, toggle: $('hh-tool-mark'), open: $('hh-tool-marks') });
     var notes = FlipbookNotes.bind({ key: 'mf-home-demo-notes-v1', title: 'MyFlipbook Pro — Demo', pages: pages, goPage: go, open: $('hh-tool-notes'), bookmark: function (i, on) { return marks.set(i, on); } });
-    var highlights = FlipbookHighlights.bind({ key: 'mf-home-demo-highlights-v1', pages: pages, words: words, text: text, button: $('hh-tool-pen'), onQuote: function (i, quote, color) { notes.quote(i, quote, color); }, onUnquote: function (i, quote) { notes.unquote(i, quote); } });
+    var highlights = FlipbookHighlights.bind({ key: 'mf-home-demo-highlights-v1', pages: pages, words: words, text: text, button: $('hh-tool-pen') });
     function readText() {
       pages.forEach(function (page, i) {
         var walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT), list = [], node;

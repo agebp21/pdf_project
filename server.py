@@ -4988,10 +4988,11 @@ class Handler(SimpleHTTPRequestHandler):
         if not (hosted() if feature == 'office' else CONFIG['paywall']):
             return None
         user = self.current_user()
-        if feature == 'translate':                       # members only; no plan, no trial needed
-            return None if user else (401, 'Silakan masuk dulu untuk memakai fitur ini.')
         if not user:
             return 401, 'Silakan masuk dulu untuk memakai fitur ini.'
+        # Translating a whole book is Premium (owner, 1 Dec 2026; was every member since 2026-10-19).
+        if feature == 'translate':
+            return None if user['plan'] in accounts.PAID else (402, 'Terjemahan buku hanya tersedia untuk paket Medium atau Pro.')
         # Ringkasan AI hanya untuk paket berbayar, termasuk saat Basic masih trial.
         if self.path in SUMMARY_ROUTES and user['plan'] not in accounts.PAID:
             return 402, 'Ringkasan AI hanya tersedia untuk paket Medium atau Pro.'
@@ -5418,7 +5419,7 @@ class Handler(SimpleHTTPRequestHandler):
                 self.send_json(cause.status, {'error': str(cause)})
             return
         match = re.fullmatch(r'/api/build/(apk|exe)', self.path)
-        # The whole-book translator is offline (no AI): every signed-in member, Free too (owner, 2026-10-19).
+        # The whole-book translator is offline (no AI) but Premium: Medium and Pro (owner, 1 Dec 2026).
         feature = ('office' if self.path in OFFICE_ROUTES or self.path == '/api/fetch-source' else 'translate' if self.path == '/api/translate-free'
                    else 'podcast' if self.path in ('/api/podcast/script', '/api/podcast/audio', '/api/video-overview')
                    else 'ai' if self.path in ('/api/translate', '/api/summary', '/api/highlight-summary', '/api/ask', '/api/write', '/api/research')
