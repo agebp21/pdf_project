@@ -71,7 +71,7 @@
   }
   function engine() {
     if (!loading) {
-      var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'assets/export/book-effects.css?v=sum-cost1'; document.head.appendChild(css);
+      var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'assets/export/book-effects.css?v=sum-glass2'; document.head.appendChild(css);
       loading = load('assets/vendor/page-flip.browser.js?v=plain3').then(function () { return load('assets/export/layout.js?v=sum-cost1'); }).then(function () { return load('assets/home-hero-tools.js?v=hl-plain1'); });
     }
     return loading;
