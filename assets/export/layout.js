@@ -3054,6 +3054,10 @@
     const get = () => (typeof options.summary === 'function' ? options.summary() : options.summary) || null;
     let panel = null, body = null, making = false, picker = null;
     const button = options.button;
+    // 🔊 Listen: the summary read aloud, paragraph by paragraph, in the audio book's voice (owner, 1 Dec 2026)
+    const scope = typeof window !== 'undefined' ? window : global;
+    let voice, listening = false, listenRun = 0, listenButton = null;
+    const engine = () => { if (voice === undefined) voice = options.voice || (scope.FlipbookSpeech && scope.FlipbookSpeech.engine()) || null; return voice; };
     const idLang = () => { const root = typeof document !== 'undefined' && document.documentElement; return !/^en/i.test((root && root.lang) || ''); };
     const t = (en, id) => (idLang() ? id : en);
     const labels = Object.assign({view: '📋 Summary', make: '✨ Summarize book', making: '⏳ Summarizing…'}, options.labels);
@@ -3063,7 +3067,8 @@
       ['santai', 'Casual', 'Santai', 'Easy to follow, like explaining to a friend', 'Mudah dipahami, seperti menjelaskan ke teman'],
       ['pelajar', 'Student', 'Pelajar', 'Simple words, hard terms explained', 'Bahasa sederhana, istilah sulit dijelaskan'],
       ['eksekutif', 'Executive', 'Eksekutif', 'Straight to conclusions and actions', 'Langsung ke kesimpulan dan tindakan']];
-    let choice = {length: 'sedang', style: 'formal'};
+    const SCOPES = [['all', 'Whole book', 'Semua halaman'], ['here', 'This page', 'Halaman ini'], ['range', 'Choose pages', 'Pilih halaman']];
+    let choice = {length: 'sedang', style: 'formal', scope: 'all'};
     try { const saved = JSON.parse(localStorage.getItem('mf-summary-choice') || 'null'); if (saved) choice = Object.assign(choice, saved); } catch (e) {}
     const log = [];                         // the chat under the summary (this session)
     function paint() {
@@ -3076,6 +3081,131 @@
       button.setAttribute('aria-expanded', String(!!panel || !!picker));
     }
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    // mode: null, 'read' (🔊 one voice, paragraph by paragraph) or 'duo' (🎙 two hosts talk it through)
+    let mode = null, duoButton = null, caption = null;
+    function paintListen() {
+      if (listenButton) {
+        const on = mode === 'read';
+        listenButton.textContent = on ? t('⏹ Stop', '⏹ Berhenti') : t('🔊 Listen', '🔊 Dengarkan');
+        listenButton.title = on ? t('Stop reading', 'Berhenti membaca') : t('Listen to the summary', 'Dengarkan ringkasan');
+        listenButton.setAttribute('aria-pressed', String(on));
+      }
+      if (duoButton) {
+        const on = mode === 'duo';
+        duoButton.textContent = on ? t('⏹ Stop', '⏹ Berhenti') : t('🎙 Duo', '🎙 Duo');
+        duoButton.title = on ? t('Stop the talk', 'Hentikan obrolan') : t('Two hosts talk the summary through, like a podcast', 'Dua pembawa acara membahas ringkasan, seperti podcast');
+        duoButton.setAttribute('aria-pressed', String(on));
+      }
+      if (caption && mode !== 'duo') { caption.hidden = true; caption.textContent = ''; }
+    }
+    let player = null;                       // the AI voice (options.audio), one piece at a time
+    const clips = {};                        // key -> Promise<url>: hearing it again asks nothing
+    const talks = {};                        // summary text -> Promise<lines> (🎙 Duo)
+    function stopListen() {
+      if (!mode) return;
+      mode = null; listening = false; listenRun++;
+      if (player) { player.pause(); player = null; }
+      const v = engine(); if (v) v.stop();
+      if (body) [].forEach.call(body.children, c => c.classList.remove('is-reading'));
+      paintListen();
+    }
+    function clip(key, text, lang, lines) {
+      if (!clips[key]) clips[key] = Promise.resolve().then(() => options.audio(text, lang, lines)).catch(cause => { delete clips[key]; throw cause; });
+      return clips[key];
+    }
+    const clean = text => text.replace(/\s*\((?:hlm|p)\.\s*[0-9][0-9–\-, ]*\)/gi, '').replace(/\s*\[[0-9, ]+\]/g, '').trim();
+    // Plays pieces in turn: AI audio when it comes, else this device's voice (show(n) before each piece).
+    function play(pieces, lang, show, run) {
+      const v = engine();
+      let ai = !!options.audio, i = 0;
+      const next = () => {
+        if (run !== listenRun) return;
+        show(i);
+        if (i >= pieces.length) { mode = null; listening = false; paintListen(); return; }
+        const x = pieces[i++];
+        if (!ai) {
+          let k = 0;
+          const say = () => {                    // a piece may be several lines (the duo): one by one
+            if (run !== listenRun) return;
+            if (k >= x.say.length) { next(); return; }
+            const line = x.say[k++];
+            v.speak(line.text, lang, ok => { if (run !== listenRun) return; if (ok) say(); else stopListen(); }, line.gender);
+          };
+          say(); return;
+        }
+        const now = clip(x.key, x.text, lang, x.lines);
+        if (pieces[i]) clip(pieces[i].key, pieces[i].text, lang, pieces[i].lines).catch(() => {});   // the next one meanwhile
+        now.then(url => {
+          if (run !== listenRun) return;
+          player = new Audio(url);
+          player.onended = () => { player = null; next(); };
+          player.onerror = () => { player = null; fallback(); };
+          const played = player.play();
+          if (played && played.catch) played.catch(() => { if (run === listenRun) stopListen(); });
+        }, fallback);
+        function fallback(cause) {
+          if (run !== listenRun) return;
+          if (!v) { stopListen(); if (options.onError) options.onError((cause && cause.message) || t('The voice could not be made.', 'Suara gagal dibuat.')); return; }
+          ai = false; i--; next();
+        }
+      };
+      next();
+    }
+    function listen() {
+      const s = get();
+      if ((!engine() && !options.audio) || !s || !body) return;
+      stopListen();
+      if (options.onListen) options.onListen();          // the audio book / podcast stop first
+      // a heading is read with the paragraph after it
+      const units = [];
+      let held = [];
+      [].forEach.call(body.children, c => {
+        const text = clean(c.textContent);
+        if (!text) return;
+        held.push({el: c, text});
+        if (!c.classList.contains('book-summary-head')) { units.push(held); held = []; }
+      });
+      if (held.length) units.push(held);
+      const pieces = units.map(u => { const text = u.map(x => x.text).join('. '); return {els: u.map(x => x.el), key: 'r:' + text, text, say: [{text}]}; });
+      const run = ++listenRun, lang = s.lang || (idLang() ? 'id-ID' : 'en-US');
+      mode = 'read'; listening = true; paintListen();
+      play(pieces, lang, n => {
+        [].forEach.call(body.children, c => c.classList.toggle('is-reading', n < pieces.length && pieces[n].els.indexOf(c) >= 0));
+        if (pieces[n] && pieces[n].els[0].scrollIntoView) pieces[n].els[0].scrollIntoView({block: 'nearest', behavior: 'smooth'});
+      }, run);
+    }
+    function duo() {
+      const s = get();
+      if (!options.duo || !s || !s.text) return;
+      stopListen();
+      if (options.onListen) options.onListen();
+      const run = ++listenRun, lang = s.lang || (idLang() ? 'id-ID' : 'en-US'), text = s.text;
+      mode = 'duo'; listening = true; paintListen();
+      if (caption) { caption.hidden = false; caption.textContent = t('🎙 Rina and Bima are getting ready…', '🎙 Rina dan Bima sedang bersiap…'); }
+      if (!talks[text]) talks[text] = Promise.resolve().then(() => options.duo(text, lang)).catch(cause => { delete talks[text]; throw cause; });
+      talks[text].then(lines => {
+        if (run !== listenRun) return;
+        lines = (lines || []).filter(l => l && l.t);
+        const pieces = [];
+        let cur = [];
+        lines.forEach(l => {                     // a few turns per voice request
+          if (cur.length >= 4 || (cur.length && cur.reduce((n, x) => n + x.t.length, 0) + l.t.length > 1200)) { pieces.push(cur); cur = []; }
+          cur.push({s: l.s === 'B' ? 'B' : 'A', t: String(l.t)});
+        });
+        if (cur.length) pieces.push(cur);
+        const name = x => (x.s === 'B' ? 'Bima' : 'Rina');
+        play(pieces.map(p => ({lines: p, text: '', key: 'd:' + JSON.stringify(p),
+          say: p.map(x => ({text: x.t, gender: x.s === 'B' ? 'male' : 'female'}))})), lang, n => {
+          if (!caption) return;
+          if (n >= pieces.length) { caption.hidden = true; return; }
+          caption.textContent = pieces[n].map(x => name(x) + ': ' + x.t).join('\n');
+        }, run);
+      }, cause => {
+        if (run !== listenRun) return;
+        stopListen();
+        if (options.onError) options.onError((cause && cause.message) || t('The talk could not be made.', 'Obrolan gagal dibuat.'));
+      });
+    }
     function fill() {
       const s = get();
       if (!body) return;
@@ -3106,12 +3236,44 @@
       });
       return row;
     }
+    const clamp = (n, total) => Math.max(1, Math.min(total, Math.round(n) || 1));
+    const span = (a, b) => a === b ? t('Page ', 'Halaman ') + a : t('Pages ', 'Halaman ') + a + '–' + b;
+    // the pages to summarize as [first, last] (from 1), null for the whole book, false when none is on screen
+    function pagesFor(book) {
+      if (!book || book.total <= 1 || choice.scope === 'all' || !choice.scope) return null;
+      if (choice.scope === 'here') {
+        const seen = (book.visible || []).filter(n => n >= 1 && n <= book.total);
+        return seen.length ? [seen[0], seen[seen.length - 1]] : false;
+      }
+      const a = clamp(choice.from, book.total), b = clamp(choice.to, book.total);
+      return a === 1 && b === book.total ? null : [Math.min(a, b), Math.max(a, b)];
+    }
     function openPicker() {
       if (picker) picker.remove();
       picker = el('div', 'book-sum-picker'); picker.setAttribute('role', 'dialog'); picker.setAttribute('aria-label', t('Summarize book', 'Ringkas buku'));
       picker.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target === picker) closePicker(); });
       const card = el('div', 'book-sum-card');
       card.appendChild(el('p', 'book-sum-title', t('✨ Summarize book', '✨ Ringkas buku')));
+      // which pages: the whole book, the pages on screen, or a range (owner, 1 Dec 2026)
+      const book = options.pages && options.pages();
+      if (book && book.total > 1) {
+        if (!SCOPES.some(x => x[0] === choice.scope)) choice.scope = 'all';
+        card.appendChild(el('p', 'book-sum-label', t('Pages', 'Halaman')));
+        card.appendChild(chips(SCOPES, 'scope'));
+        const seen = (book.visible || []).filter(n => n >= 1 && n <= book.total);
+        if (choice.scope === 'here') {
+          card.appendChild(el('p', 'book-sum-hint', seen.length ? span(seen[0], seen[seen.length - 1]) : t('No page on screen.', 'Tidak ada halaman yang terbuka.')));
+        } else if (choice.scope === 'range') {
+          const row = el('div', 'book-sum-range');
+          const num = (value, label) => { const i = el('input'); i.type = 'number'; i.min = '1'; i.max = String(book.total); i.value = String(value); i.setAttribute('aria-label', label); return i; };
+          const from = num(choice.from || seen[0] || 1, t('From page', 'Dari halaman')), to = num(choice.to || seen[seen.length - 1] || book.total, t('To page', 'Sampai halaman'));
+          const keep = () => { choice.from = clamp(+from.value, book.total); choice.to = clamp(+to.value, book.total); };
+          from.oninput = keep; to.oninput = keep; keep();
+          row.appendChild(el('span', '', t('Page', 'Halaman'))); row.appendChild(from); row.appendChild(el('span', '', t('to', 'sampai'))); row.appendChild(to);
+          row.appendChild(el('span', 'book-sum-of', t('of ', 'dari ') + book.total));
+          card.appendChild(row);
+        }
+      }
       card.appendChild(el('p', 'book-sum-label', t('Length', 'Panjang ringkasan')));
       card.appendChild(chips(LENGTHS, 'length'));
       card.appendChild(el('p', 'book-sum-label', t('Writing style', 'Gaya bahasa')));
@@ -3121,7 +3283,12 @@
       const foot = el('div', 'book-sum-foot');
       if (has()) { const last = el('button', 'book-sum-last', t('See last summary', 'Lihat ringkasan terakhir')); last.type = 'button'; last.onclick = () => { closePicker(); open(); }; foot.appendChild(last); }
       const go = el('button', 'book-sum-go', t('✨ Summarize', '✨ Ringkas')); go.type = 'button';
-      go.onclick = () => { try { localStorage.setItem('mf-summary-choice', JSON.stringify(choice)); } catch (e) {} closePicker(); make(); };
+      go.onclick = () => {
+        const range = pagesFor(options.pages && options.pages());
+        if (range === false) return;
+        try { localStorage.setItem('mf-summary-choice', JSON.stringify({length: choice.length, style: choice.style, scope: choice.scope})); } catch (e) {}
+        closePicker(); make(range);
+      };
       foot.appendChild(go); card.appendChild(foot);
       picker.appendChild(card);
       document.body.appendChild(picker);
@@ -3130,7 +3297,7 @@
       const on = card.querySelector('.book-sum-chip.is-on') || go; on.focus();
     }
     // ── the summary card, with a chat like a highlight's note ──
-    function close() { if (panel) { panel.remove(); panel = body = null; document.removeEventListener('keydown', cardKey); } paint(); }
+    function close() { stopListen(); if (panel) { panel.remove(); panel = body = null; document.removeEventListener('keydown', cardKey); } paint(); }
     function cardKey(e) { if (e.key === 'Escape') close(); }
     function open() {
       close();
@@ -3138,12 +3305,31 @@
       ['pointerdown', 'mousedown', 'touchstart', 'wheel'].forEach(name => panel.addEventListener(name, event => event.stopPropagation()));
       const s = get() || {};
       const L = LENGTHS.find(x => x[0] === s.length), S = STYLES.find(x => x[0] === s.style);
-      panel.appendChild(el('p', 'book-note-card-title', t('Book summary', 'Ringkasan buku') + (L ? ' · ' + t(L[1], L[2]) : '') + (S ? ' · ' + t(S[1], S[2]) : '')));
+      const P = Array.isArray(s.pages) && s.pages.length === 2 ? span(s.pages[0], s.pages[1]) : '';
+      panel.appendChild(el('p', 'book-note-card-title', (P ? t('Summary', 'Ringkasan') + ' · ' + P : t('Book summary', 'Ringkasan buku')) + (L ? ' · ' + t(L[1], L[2]) : '') + (S ? ' · ' + t(S[1], S[2]) : '')));
       body = el('div', 'book-note-card-text book-summary-text');
       fill();
       if (options.onAsk) panel.appendChild(chat()); else { panel.classList.remove('is-chat'); body.style.maxHeight = 'none'; panel.appendChild(body); }
       const shut = el('button', 'book-note-card-close', '✕'); shut.type = 'button'; shut.title = t('Close', 'Tutup'); shut.setAttribute('aria-label', shut.title); shut.onclick = close;
       panel.appendChild(shut);
+      listenButton = duoButton = caption = null;
+      if (engine() || options.audio || options.duo) {
+        const actions = el('div', 'book-sum-actions');
+        if (engine() || options.audio) {
+          listenButton = el('button', 'book-sum-listen'); listenButton.type = 'button';
+          listenButton.onclick = () => { if (mode === 'read') stopListen(); else listen(); };
+          actions.appendChild(listenButton);
+        }
+        if (options.duo) {
+          duoButton = el('button', 'book-sum-listen book-sum-duo'); duoButton.type = 'button';
+          duoButton.onclick = () => { if (mode === 'duo') stopListen(); else duo(); };
+          actions.appendChild(duoButton);
+        }
+        caption = el('p', 'book-sum-caption'); caption.hidden = true; caption.setAttribute('aria-live', 'polite');
+        panel.insertBefore(actions, panel.children[1] || null);
+        panel.insertBefore(caption, actions.nextSibling);
+        paintListen();
+      }
       document.body.appendChild(panel);
       // over the book (as wide as the pages on screen), else centred
       const r = options.area && options.area();
@@ -3204,10 +3390,11 @@
       paintLog();
       return wrap;
     }
-    async function make() {
+    async function make(pages) {
+      stopListen();
       making = true; paint();
       let ok = false;
-      try { await options.make(Object.assign({}, choice)); ok = true; } catch (cause) { if (options.onError) options.onError((cause && cause.message) || 'The summary could not be made.'); }
+      try { await options.make({length: choice.length, style: choice.style, pages: pages || null}); ok = true; } catch (cause) { if (options.onError) options.onError((cause && cause.message) || 'The summary could not be made.'); }
       making = false; paint();
       if (ok && has()) { log.length = 0; open(); }
     }
@@ -3219,6 +3406,6 @@
       if (options.make) openPicker(); else if (has()) open();
     };
     paint();
-    return {open, close, active: () => !!panel, refresh() { if (panel) fill(); paint(); }};
+    return {open, close, stopListen, active: () => !!panel, refresh() { if (panel) { stopListen(); fill(); } paint(); }};
   },
 };

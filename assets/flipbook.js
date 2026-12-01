@@ -357,6 +357,27 @@
       // ✨ Ringkas buku (Premium): a menu (length + style), then the summary in a chat card (owner, 1 Dec 2026).
       summaryView = FlipbookSummary.bind({summary: () => bookSummary, button: $('#summary'), make: bookSummaryAI, onError: error,
         guard: () => { if (!lockedFor('ai', buildConfig)) return true; toPrices(); return false; },
+        pages: () => ({total: pageElements.length, visible: visiblePages().map(i => i + 1)}),
+        onListen: () => { speech?.stop(); podcastView?.stop(); },
+        // the summary read by Gemini's voice (server: /api/summary/speak); fails over to the device's voice
+        audio: async (text, lang, lines) => {
+          const caps = await serverCaps();
+          const response = await fetch('/api/summary/speak', {method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-Build-Token': caps.token || ''}, body: JSON.stringify(lines ? {lines, lang} : {text, lang})});
+          if (!response.ok) { let data = {}; try { data = await response.json(); } catch (e) {} throw Error(data.error || L('The voice could not be made.', 'Suara gagal dibuat.')); }
+          return URL.createObjectURL(await response.blob());
+        },
+        // 🎙 Duo: the summary as a two-host talk (server: /api/summary/duo), then read in two voices
+        duo: async (text, lang) => {
+          const caps = await serverCaps();
+          const response = await fetch('/api/summary/duo', {method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-Build-Token': caps.token || ''}, body: JSON.stringify({text, lang})});
+          let data = {};
+          try { data = await response.json(); } catch (e) {}
+          loginNeeded(response);
+          if (!response.ok || !Array.isArray(data.lines)) throw Error(data.error || L('The talk could not be made.', 'Obrolan gagal dibuat.'));
+          return data.lines;
+        },
         onAsk: askBook, area: () => {
           let r = null;
           pageElements.forEach(page => { const b = page.getBoundingClientRect(); if (b.width < 2 || b.right <= 0 || b.left >= innerWidth) return;
@@ -800,10 +821,16 @@
     aiAllowed();
     const caps = await serverCaps();
     const lang = ['id-ID', 'en-US', 'ms-MY'].includes(bookLang) ? bookLang : L('en-US', 'id-ID');
+    // only the chosen pages ([first, last], from 1), their numbers kept so the summary cites them right
+    const pages = Array.isArray(choice.pages) ? choice.pages : null;
+    const text = pages ? Object.fromEntries(Object.entries(bookText).filter(([k]) => +k >= pages[0] - 1 && +k <= pages[1] - 1)) : bookText;
+    if (pages && !Object.values(text).some(lines => Array.isArray(lines) && lines.join('').trim()))
+      throw Error(L('These pages have no text to summarize.', 'Halaman ini tidak punya teks untuk diringkas.'));
+    const name = $('#export-title').value.trim() || L('Book', 'Buku');
     const response = await fetch('/api/summary', {method: 'POST',
       headers: {'Content-Type': 'application/json', 'X-Build-Token': caps.token || ''},
-      body: JSON.stringify({title: $('#export-title').value.trim() || L('Book', 'Buku'), text: bookText, lang,
-        length: choice.length || 'sedang', style: choice.style || ''})});
+      body: JSON.stringify({title: pages ? name + L(` (pages ${pages[0]}–${pages[1]})`, ` (halaman ${pages[0]}–${pages[1]})`) : name, text, lang,
+        length: choice.length || 'sedang', style: choice.style || '', form: 'prose'})});
     let data = {};
     try { data = await response.json(); } catch (e) {}
     loginNeeded(response);
@@ -812,7 +839,7 @@
         ok: L('Upgrade to Pro', 'Upgrade ke Pro'), cancel: L('Later', 'Nanti'), icon: '👑'}).then(go => { if (go) location.href = data.upgrade; });
     }
     if (!response.ok || !data.text) throw Error(data.error || L('The summary could not be made.', 'Ringkasan gagal dibuat.'));
-    bookSummary = {lang: data.lang || lang, text: data.text, length: choice.length || 'sedang', style: choice.style || ''};
+    bookSummary = {lang: data.lang || lang, text: data.text, length: choice.length || 'sedang', style: choice.style || '', pages};
     if (libraryId) archiveBook();                              // keep My Library up to date
   }
   // What is left of the member's AI allowance (per QUOTA_WINDOW_HOURS), for the note chat;

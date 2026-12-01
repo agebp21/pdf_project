@@ -632,12 +632,14 @@ SUMMARY_STYLES = {
     'santai': 'Gaya bahasa santai dan mudah dipahami, kalimat pendek seperti menjelaskan ke teman, tetap sopan.',
     'pelajar': 'Untuk pelajar: bahasa sederhana, kalimat pendek, dan istilah sulit dijelaskan singkat.',
     'eksekutif': 'Gaya eksekutif: lugas dan padat, utamakan kesimpulan, angka penting, dan apa yang perlu dilakukan.'}
+SUMMARY_PARAGRAPHS = {'singkat': '1', 'sedang': '2-3', 'detail': '4-6'}   # prose summaries (Flipbook reader)
 PAGE_WORD = {'en-US': 'p.'}   # page reference in the summary's language ("hlm." otherwise)
 
 
-def summarize_book(title, text, lang='id-ID', length='sedang', focus='', chapters=None, style=''):
+def summarize_book(title, text, lang='id-ID', length='sedang', focus='', chapters=None, style='', prose=False):
     """A faithful summary: an overview paragraph and key points (how many: `length`),
-    each point with its source page; `focus` puts one topic first. Long books are read in
+    each point with its source page (`prose`: flowing paragraphs only, no headings or points,
+    so the Flipbook reader's chat can carry on from it — owner, 1 Dec 2026); `focus` puts one topic first. Long books are read in
     parts (their own chapters when `chapters` is given), combined into the overview, and
     each part's summary follows it ("Ringkasan per bab")."""
     model = os.environ.get('SUMMARY_MODEL', '').strip() or os.environ.get('PODCAST_MODEL', 'claude-sonnet-5').strip()
@@ -652,13 +654,22 @@ def summarize_book(title, text, lang='id-ID', length='sedang', focus='', chapter
         source, parts = book_notes(title, text, language, model, length, chapters, page)
     else:
         source = text
-    system = (f'Kamu editor buku. Tulis ringkasan buku dalam {language}, setia pada isi (jangan menambah fakta, angka, atau pendapat). Format persis:\n'
-              f'Baris pertama: judul bagian "{heads[0]}", lalu {sentences} kalimat inti buku.\n'
-              f'Lalu baris "{heads[1]}" diikuti {points} butir, tiap butir satu baris diawali "- ".\n'
-              + (f'Lalu baris "{heads[2]}" diikuti 3-8 butir "- istilah: arti singkat" dari teks.\n' if length == 'detail' else '')
-              + ('Jika teks memuat penanda [Halaman N] atau (hlm. N), akhiri tiap butir dengan halaman sumbernya dalam kurung, '
-                 f'mis. ({page} 12) atau ({page} 12-14); jangan menebak halaman.\n' if 'Halaman ' in source or re.search(r'\(hlm\. \d', source) else '')
-              + (f'Utamakan hal yang berkaitan dengan: {focus}. Jika teks tidak membahasnya, katakan singkat di intisari.\n' if focus else '')
+    cited = 'Halaman ' in source or re.search(r'\(hlm\. \d', source)
+    if prose:
+        form = (f'Kamu editor buku. Tulis ringkasan buku dalam {language}, setia pada isi (jangan menambah fakta, angka, atau pendapat). '
+                f'Tulis {SUMMARY_PARAGRAPHS.get(length, "2-3")} paragraf yang runtut dan mengalir, dipisah satu baris kosong: '
+                'paragraf pertama inti buku, berikutnya hal-hal penting sesuai urutan isi. '
+                'Tanpa judul bagian, tanpa butir atau daftar.\n'
+                + (f'Sebut halaman sumber dalam kurung di akhir kalimat penting, mis. ({page} 12); jangan menebak halaman.\n' if cited else ''))
+    else:
+        form = (f'Kamu editor buku. Tulis ringkasan buku dalam {language}, setia pada isi (jangan menambah fakta, angka, atau pendapat). Format persis:\n'
+                f'Baris pertama: judul bagian "{heads[0]}", lalu {sentences} kalimat inti buku.\n'
+                f'Lalu baris "{heads[1]}" diikuti {points} butir, tiap butir satu baris diawali "- ".\n'
+                + (f'Lalu baris "{heads[2]}" diikuti 3-8 butir "- istilah: arti singkat" dari teks.\n' if length == 'detail' else '')
+                + ('Jika teks memuat penanda [Halaman N] atau (hlm. N), akhiri tiap butir dengan halaman sumbernya dalam kurung, '
+                   f'mis. ({page} 12) atau ({page} 12-14); jangan menebak halaman.\n' if cited else ''))
+    system = (form
+              + (f'Utamakan hal yang berkaitan dengan: {focus}. Jika teks tidak membahasnya, katakan singkat di awal ringkasan.\n' if focus else '')
               + (SUMMARY_STYLES[style] + '\n' if style in SUMMARY_STYLES else '')
               + 'Tanpa markdown lain (tanpa #, **, atau tabel).')
     for _ in range(2):
@@ -677,6 +688,104 @@ def summarize_book(title, text, lang='id-ID', length='sedang', focus='', chapter
                 reply += '\n\n' + '\n\n'.join(lines)
             return dict(lang=lang, text=reply[:SUMMARY_MAX_CHARS], model=model, parts=len(parts))
     raise RuntimeError('AI tidak menghasilkan ringkasan. Coba lagi.')
+
+
+SPEAK_MAX_CHARS = 2500          # one paragraph (or a few) of a summary per request
+SPEAK_PER_HOUR = 150            # per member; the reader asks paragraph by paragraph
+SPEAK_HITS = {}                 # user id -> recent request times
+SPEAK_VOICE = {'en-US': 'Kore'}
+DUO_HOSTS = ('Rina', 'Bima')    # 🎙 Duo: the same two hosts as the podcast
+
+
+def summary_duo(summary, lang='id-ID'):
+    """The summary as a short two-host talk (🎙 Duo in the Flipbook): [{s: 'A'|'B', t}]."""
+    model = os.environ.get('SUMMARY_MODEL', '').strip() or os.environ.get('PODCAST_MODEL', 'claude-sonnet-5').strip()
+    language = TRANSLATE_LANGUAGES.get(lang, TRANSLATE_LANGUAGES['id-ID'])
+    a, b = DUO_HOSTS
+    # in the manner of an "audio overview" (owner: like NotebookLM): two curious hosts dig into it together
+    system = (f'Ubah ringkasan buku ini menjadi obrolan podcast "bedah buku" dalam {language} antara {a} dan {b}, dua host yang antusias. '
+              f'{a} memandu dan menjelaskan, {b} penasaran: bertanya "kenapa?" atau "maksudnya gimana?", menyimpulkan ulang dengan kata-katanya, '
+              'dan bereaksi wajar ("wah", "oh gitu", "nah, ini menarik"). Jelaskan dengan contoh sehari-hari atau perumpamaan sederhana, '
+              'tetapi setia pada isi ringkasan: jangan menambah fakta, angka, nama, atau pendapat baru. Bahasa lisan yang akrab dan alami, kalimat pendek, '
+              'tanpa menyebut nomor halaman. 12-20 giliran: buka dengan sapaan dan alasan buku ini menarik, bahas poin-poinnya berurutan, '
+              'tutup dengan inti yang bisa dibawa pulang pendengar. '
+              f'Format persis, satu giliran per baris: "{a}: ..." atau "{b}: ...". Tanpa markdown dan tanpa keterangan lain.')
+    clean = re.sub(r'\s*\((?:hlm|p)\.\s*[0-9][0-9\u2013\-, ]*\)', '', str(summary or ''))[:SUMMARY_MAX_CHARS]
+    for _ in range(2):
+        content = ai_chat(system, 'Ringkasan:\n\n' + clean, model, max_tokens=3000, temperature=0.7)
+        lines = []
+        for raw in content.splitlines():
+            raw = raw.replace('**', '').replace('__', '')
+            match = re.match(r'\s*([A-Za-z]+)\s*:\s*(.+)', raw)
+            if match and match[1].lower() in (a.lower(), b.lower()):
+                lines.append(dict(s='A' if match[1].lower() == a.lower() else 'B', t=match[2].strip()[:600]))
+            elif lines and raw.strip():
+                lines[-1]['t'] = (lines[-1]['t'] + ' ' + raw.strip())[:600]
+        if len(lines) >= 4:
+            return lines[:24]
+    raise RuntimeError('AI tidak menghasilkan obrolan. Coba lagi.')
+
+
+def speak_allowed(user_id, now=None):
+    now = now or time.time()
+    hits = [t for t in SPEAK_HITS.get(user_id, []) if now - t < 3600]
+    if len(hits) >= SPEAK_PER_HOUR:
+        SPEAK_HITS[user_id] = hits
+        return False
+    SPEAK_HITS[user_id] = hits + [now]
+    if len(SPEAK_HITS) > 5000:
+        SPEAK_HITS.clear()
+    return True
+
+
+def gemini_speech(text, lang='id-ID', lines=None):
+    """Text read aloud by Gemini's text-to-speech (GEMINI_API_KEY; model GEMINI_TTS_MODEL,
+    voice GEMINI_TTS_VOICE) -> WAV bytes. For the Flipbook's summary 🔊 (owner, 1 Dec 2026).
+    `lines` ([{s: 'A'|'B', t}]): two hosts, each in their own voice (GEMINI_TTS_VOICE_B), 🎙 Duo."""
+    key = os.environ.get('GEMINI_API_KEY', '').strip()
+    if not key:
+        raise RuntimeError('Suara AI belum diatur di server (GEMINI_API_KEY di .env).')
+    base = os.environ.get('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta').strip().rstrip('/')
+    model = os.environ.get('GEMINI_TTS_MODEL', '').strip() or 'gemini-2.5-flash-preview-tts'
+    voice = os.environ.get('GEMINI_TTS_VOICE', '').strip() or SPEAK_VOICE.get(lang, 'Kore')
+    if lines:
+        names = DUO_HOSTS
+        voices = (voice, os.environ.get('GEMINI_TTS_VOICE_B', '').strip() or 'Puck')
+        how = {'en-US': f'Read this lively, friendly podcast conversation between {names[0]} and {names[1]}:'}.get(
+            lang, f'Bacakan obrolan podcast yang hangat dan akrab antara {names[0]} dan {names[1]}:')
+        text = '\n'.join(f'{names[0] if line["s"] == "A" else names[1]}: {line["t"]}' for line in lines)
+        speech = {'multiSpeakerVoiceConfig': {'speakerVoiceConfigs': [
+            {'speaker': names[n], 'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': voices[n]}}} for n in (0, 1)]}}
+    else:
+        how = {'en-US': 'Read this aloud clearly and warmly, at a calm pace:'}.get(lang, 'Bacakan dengan jelas, hangat, dan tenang:')
+        speech = {'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': voice}}}
+    body = json.dumps({'contents': [{'role': 'user', 'parts': [{'text': f'{how}\n\n{text}'}]}],
+                       'generationConfig': {'responseModalities': ['AUDIO'], 'speechConfig': speech}}).encode('utf-8')
+    request = urllib.request.Request(f'{base}/models/{quote(model, safe="-._")}:generateContent', data=body, method='POST',
+                                     headers={'x-goog-api-key': key, 'Content-Type': 'application/json'})
+    try:
+        with urllib.request.urlopen(request, timeout=120) as response:
+            data = json.loads(response.read().decode('utf-8'))
+    except urllib.error.HTTPError as cause:
+        detail = cause.read().decode('utf-8', 'replace')[:300]
+        print(f'[speak] Gemini TTS {cause.code}: {detail}', flush=True)
+        raise RuntimeError('Suara AI sedang sibuk. Coba lagi sebentar.' if cause.code in (429, 503) else 'Suara AI gagal dibuat.')
+    except (urllib.error.URLError, TimeoutError, OSError):
+        raise RuntimeError('Suara AI tidak bisa dihubungi. Coba lagi.')
+    parts = ((data.get('candidates') or [{}])[0].get('content') or {}).get('parts') or []
+    blob = next((p['inlineData'] for p in parts if isinstance(p, dict) and isinstance(p.get('inlineData'), dict) and p['inlineData'].get('data')), None)
+    if not blob:
+        raise RuntimeError('Suara AI gagal dibuat.')
+    import base64
+    pcm = base64.b64decode(blob['data'])
+    mime = str(blob.get('mimeType') or '')
+    if mime.startswith('audio/wav') or pcm[:4] == b'RIFF':
+        return pcm
+    rate = int((re.search(r'rate=(\d+)', mime) or [0, 24000])[1])
+    out = io.BytesIO()
+    with wave.open(out, 'wb') as w:            # Gemini sends raw 16-bit mono PCM
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes(pcm)
+    return out.getvalue()
 
 
 ASK_MAX_CHARS = 40_000      # of the document sent with one question (40k: half the tokens of 80k, owner 2026-11-02)
@@ -4724,7 +4833,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json(400, {'error': 'Permintaan tidak valid.' if isinstance(cause, (json.JSONDecodeError, UnicodeDecodeError)) else str(cause)})
             return
         try:
-            result = summarize_book(title, text, lang, length, focus, chapters, style)
+            result = summarize_book(title, text, lang, length, focus, chapters, style, data.get('form') == 'prose')
         except RuntimeError as cause:
             self.send_json(502, {'error': str(cause)})
             return
@@ -4953,6 +5062,60 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_response(200)
         self.send_header('Content-Type', 'audio/wav')
         self.send_header('Content-Length', str(len(audio)))
+        self.end_headers()
+        self.wfile.write(audio)
+
+    def duo_route(self):
+        """POST {text: the summary, lang} -> {lines, hosts}: the summary as a two-host talk."""
+        try:
+            size = int(self.headers.get('Content-Length', '0'))
+            if not 0 < size <= 256 * 1024:
+                raise ValueError('Ringkasan kosong atau terlalu panjang.')
+            data = json.loads(self.rfile.read(size).decode('utf-8'))
+            text = str(data.get('text') or '').strip()
+            if len(text.split()) < 10:
+                raise ValueError('Ringkasan terlalu pendek.')
+            lang = data.get('lang') if data.get('lang') in TRANSLATE_LANGUAGES else 'id-ID'
+        except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as cause:
+            self.send_json(400, {'error': str(cause) if isinstance(cause, ValueError) and not isinstance(cause, json.JSONDecodeError) else 'Permintaan tidak valid.'})
+            return
+        try:
+            lines = summary_duo(text, lang)
+        except RuntimeError as cause:
+            self.send_json(502, {'error': str(cause)})
+            return
+        self.send_json(200, {'lines': lines, 'hosts': list(DUO_HOSTS)})
+
+    def speak_route(self):
+        """POST {text, lang} -> audio/wav: a summary paragraph read by Gemini TTS (Medium/Pro)."""
+        try:
+            size = int(self.headers.get('Content-Length', '0'))
+            if not 0 < size <= 64 * 1024:
+                raise ValueError('Teks kosong atau terlalu panjang.')
+            data = json.loads(self.rfile.read(size).decode('utf-8'))
+            text = ' '.join(str(data.get('text') or '').split())[:SPEAK_MAX_CHARS]
+            lines = [dict(s='B' if line.get('s') == 'B' else 'A', t=' '.join(str(line.get('t') or '').split())[:600])
+                     for line in (data.get('lines') or [])[:8] if isinstance(line, dict)] if isinstance(data.get('lines'), list) else []
+            lines = [line for line in lines if line['t']]
+            if not text and not lines:
+                raise ValueError('Teks kosong.')
+            lang = data.get('lang') if data.get('lang') in TRANSLATE_LANGUAGES else 'id-ID'
+        except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as cause:
+            self.send_json(400, {'error': str(cause) if isinstance(cause, ValueError) and not isinstance(cause, json.JSONDecodeError) else 'Permintaan tidak valid.'})
+            return
+        user = self.current_user()
+        if not speak_allowed(user['id'] if user else self.client_ip()):
+            self.send_json(429, {'error': 'Terlalu banyak permintaan suara. Coba lagi nanti.'})
+            return
+        try:
+            audio = gemini_speech(text, lang, lines or None)
+        except RuntimeError as cause:
+            self.send_json(502, {'error': str(cause)})
+            return
+        self.send_response(200)
+        self.send_header('Content-Type', 'audio/wav')
+        self.send_header('Content-Length', str(len(audio)))
+        self.send_header('Cache-Control', 'no-store')
         self.end_headers()
         self.wfile.write(audio)
 
@@ -5430,7 +5593,7 @@ class Handler(SimpleHTTPRequestHandler):
         # The whole-book translator is offline (no AI) but Premium: Medium and Pro (owner, 1 Dec 2026).
         feature = ('office' if self.path in OFFICE_ROUTES or self.path == '/api/fetch-source' else 'translate' if self.path == '/api/translate-free'
                    else 'podcast' if self.path in ('/api/podcast/script', '/api/podcast/audio', '/api/video-overview')
-                   else 'ai' if self.path in ('/api/translate', '/api/summary', '/api/highlight-summary', '/api/ask', '/api/write', '/api/research')
+                   else 'ai' if self.path in ('/api/translate', '/api/summary', '/api/highlight-summary', '/api/ask', '/api/write', '/api/research', '/api/summary/speak', '/api/summary/duo')
                    else match[1] if match else None)
         denied = feature and self.entitlement_error(feature)
         if denied:
@@ -5439,7 +5602,7 @@ class Handler(SimpleHTTPRequestHandler):
         if not secrets.compare_digest(self.headers.get('X-Build-Token', ''), TOKEN):
             self.send_json(403, {'error': 'Sesi build tidak valid. Refresh halaman.'})
             return
-        if feature in ('office', 'ai', 'podcast') and self.path != '/api/translate-free':      # book translation counts its text
+        if feature in ('office', 'ai', 'podcast') and self.path not in ('/api/translate-free', '/api/summary/speak'):      # the voice: its own hourly limit      # book translation counts its text
             try:
                 if self.path in SUMMARY_ROUTES:
                     self.summary_allowance()                                # the month's summary words first
@@ -5467,6 +5630,12 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if self.path == '/api/summary':
             self.summary_route()
+            return
+        if self.path == '/api/summary/speak':
+            self.speak_route()
+            return
+        if self.path == '/api/summary/duo':
+            self.duo_route()
             return
         if self.path == '/api/highlight-summary':
             self.highlight_summary_route()
