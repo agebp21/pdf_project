@@ -2,6 +2,8 @@
 
 ## Pekerjaan terbaru — 1 Desember 2026
 
+- RIGHTS-NO-GUTENBERG (Claude, PC owner): `9a65b56` live (statis): sebutan Project Gutenberg dihapus dari teks hak cipta Ebook. Pencarian live dicek ulang, semua jalan; OAPEN REST 403 tapi tidak dipakai UI.
+
 - SOURCES-LAYOUT-LIVE (Claude, PC owner): `74ab92a` live dengan restart. QA live: API jurnal/ebook/majalah dan 6 halaman alat desktop/HP lulus. Backup/checksum di DEPLOY.md. Owner perlu mengisi GOOGLE_BOOKS_API_KEY (Google Books belum pernah aktif di live).
 
 - JOURNALS-CROSSREF (Codex): OpenAlex dimatikan (pencarian anonim kena 429, server belum punya OPENALEX_API_KEY); pencarian jurnal lewat Crossref, OA = berlisensi Creative Commons. Tab Penulis disembunyikan; Gutenberg dihapus dari sumber ebook (gutenberg.org 503). Notebook dan Perpustakaan mulai dibuat bergaya Flipbook; Studio Notebook disembunyikan (dikonfirmasi owner).
