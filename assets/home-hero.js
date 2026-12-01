@@ -71,8 +71,8 @@
   }
   function engine() {
     if (!loading) {
-      var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'assets/export/book-effects.css?v=tr-voice1'; document.head.appendChild(css);
-      loading = load('assets/vendor/page-flip.browser.js?v=plain3').then(function () { return load('assets/export/layout.js?v=tr-voice1'); }).then(function () { return load('assets/home-hero-tools.js?v=hl-plain1'); });
+      var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'assets/export/book-effects.css?v=no-credit1'; document.head.appendChild(css);
+      loading = load('assets/vendor/page-flip.browser.js?v=plain3').then(function () { return load('assets/export/layout.js?v=no-credit1'); }).then(function () { return load('assets/home-hero-tools.js?v=hl-plain1'); });
     }
     return loading;
   }

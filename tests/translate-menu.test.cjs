@@ -70,5 +70,15 @@ const chip = text => [...w.document.querySelectorAll('.book-sum-chip')].find(c =
   $('.book-sum-go').click(); await tick(); await tick();
   assert.equal($('.book-sum-go').disabled, true);
   ed.close(); assert.equal($('.book-sum-picker'), null);
+  // Without cost() (the Flipbook, owner 1 Dec 2026): Terjemahkan goes straight on, no credit notice
+  const b2 = w.document.createElement('button'); w.document.body.appendChild(b2);
+  const made2 = [];
+  ED.bind({ button: b2, original: 'id-ID', menu: true, ready: () => [], langs: ['id-ID', 'en-US', 'ja-JP'], free: ['id-ID', 'en-US'],
+    pages: () => ({ total: 3, visible: [1] }), make: (lang, progress, how) => { made2.push([lang, how]); return Promise.resolve(); } });
+  b2.click(); chip('Jepang').click();
+  assert.equal($('.book-sum-hint').textContent, 'Lebih natural dan rapi', 'no credit word under AI Gemini');
+  $('.book-sum-go').click(); await tick();
+  assert.equal($('.book-sum-cost'), null); assert.equal($('.book-sum-picker'), null);
+  assert.deepEqual(made2, [['ja-JP', { pages: null, engine: 'ai' }]]);
   console.log('translate-menu ok');
 })().catch(e => { console.error(e); process.exit(1); });

@@ -2985,12 +2985,16 @@
       card.appendChild(chipRow([['ai', t('✨ AI Gemini', '✨ AI Gemini')]].concat(freeFor(pick.lang) ? [['free', t('⚡ Quick machine', '⚡ Mesin cepat')]] : []), pick.engine,
         engine => { pick.engine = engine; openMenu(); }));
       card.appendChild(el('p', 'book-sum-hint', pick.engine === 'ai'
-        ? t('Natural, careful wording · uses AI credit', 'Lebih natural dan rapi · memakai kredit AI')
+        ? t('Natural, careful wording', 'Lebih natural dan rapi')
         : t('Faster and free · plainer wording', 'Lebih cepat dan gratis · bahasanya lebih kaku')));
       const foot = el('div', 'book-sum-foot');
       const cancel = el('button', 'book-sum-cancel', t('Cancel', 'Batal')); cancel.type = 'button'; cancel.onclick = closeMenu;
       const go = el('button', 'book-sum-go', t('🌐 Translate', '🌐 Terjemahkan')); go.type = 'button';
-      go.onclick = () => { const range = rangeFor(options.pages && options.pages()); if (range !== false) confirmMenu(range); };
+      go.onclick = () => {
+        const range = rangeFor(options.pages && options.pages());
+        if (range === false) return;
+        if (options.cost) confirmMenu(range); else { closeMenu(); start(pick.lang, {pages: range, engine: pick.engine}); }   // no cost(): straight on
+      };
       foot.appendChild(cancel); foot.appendChild(go); card.appendChild(foot);
       const on = card.querySelector('.book-sum-chip.is-on') || go; on.focus();
     }

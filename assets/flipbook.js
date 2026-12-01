@@ -338,7 +338,7 @@
         langs: ['id-ID', 'en-US', 'ms-MY', 'es-ES', 'ar-SA', 'zh-CN', 'ja-JP', 'ko-KR'], free: ['id-ID', 'en-US', 'ms-MY'],
         pages: () => ({total: pageElements.length, visible: visiblePages().map(i => i + 1)}),
         status: lang => bookComplete.has(lang) ? 'done' : (bookChecked[lang] && bookChecked[lang].size) || Object.keys(bookVersions[lang] || {}).length ? 'part' : null,
-        estimate: translateEstimate, cost: aiAllowance,
+        estimate: translateEstimate,                          // no credit notice before translating (owner, 1 Dec 2026)
         guard: () => { if (!lockedFor('ai', buildConfig)) return true; toPrices(); return false; },
         apply: lang => {
           pageElements.forEach((page, index) => {
@@ -356,7 +356,6 @@
       summaryView = FlipbookSummary.bind({summary: () => bookSummary, button: $('#summary'), make: bookSummaryAI, onError: error,
         guard: () => { if (!lockedFor('ai', buildConfig)) return true; toPrices(); return false; },
         pages: () => ({total: pageElements.length, visible: visiblePages().map(i => i + 1)}),
-        cost: aiAllowance,                     // shown before Ringkas: 1 AI credit, and what is left
         onListen: () => { speech?.stop(); podcastView?.stop(); },
         // the summary read by Gemini's voice (server: /api/summary/speak); fails over to the device's voice
         audio: async (text, lang, lines) => {
