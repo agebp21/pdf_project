@@ -57,6 +57,33 @@ const chip = text => [...w.document.querySelectorAll('.book-sum-chip')].find(c =
   b.click(); assert.ok($('.book-sum-last'), 'menu offers the last summary');
   $('.book-sum-last').click(); assert.ok($('.book-summary')); assert.equal(calls, 2, 'seeing it again writes nothing');
   b.click();
+  // the summary's own questions replace the general chips
+  const bq = w.document.createElement('button'); w.document.body.appendChild(bq);
+  const vq = S.bind({ summary: { text: 'Isi.', questions: ['Apa itu primbon?', 'Siapa penulisnya?'] }, button: bq, onAsk: () => Promise.resolve('ok') });
+  vq.open();
+  assert.deepEqual([...w.document.querySelectorAll('.book-note-chat-chip')].map(c => c.textContent), ['Apa itu primbon?', 'Siapa penulisnya?']);
+  vq.close();
+
+  // Batal closes the menu; with cost(), Ringkas first says it uses 1 AI credit and what is left
+  const bc = w.document.createElement('button'); w.document.body.appendChild(bc);
+  let costMade = 0, costInfo = { text: 'Penggunaan kuota AI: 3 dari 50' };
+  S.bind({ summary: () => null, button: bc, make: () => { costMade++; return Promise.resolve(); }, cost: () => Promise.resolve(costInfo) });
+  bc.click(); $('.book-sum-cancel').click();
+  assert.equal($('.book-sum-picker'), null, 'Batal closes the menu'); assert.equal(costMade, 0);
+  bc.click(); $('.book-sum-go').click(); await tick(); await tick();
+  assert.equal(costMade, 0, 'nothing is written before the member agrees');
+  assert.match($('.book-sum-cost').textContent, /Memakai 1 kredit AI/);
+  assert.match($('.book-sum-picked').textContent, /^Semua halaman · Panjang · Santai$/);
+  assert.equal($('.book-sum-hint').textContent, 'Penggunaan kuota AI: 3 dari 50');
+  $('.book-sum-cancel').click(); assert.ok($('.book-sum-chip'), 'Kembali goes back to the choices');
+  $('.book-sum-go').click(); await tick(); await tick();
+  $('.book-sum-go').click(); await tick();
+  assert.equal(costMade, 1, 'Ya, ringkas writes it'); assert.equal($('.book-sum-picker'), null);
+  costInfo = { out: true, text: 'Kuota AI bulan ini habis', link: { text: 'Beli kredit AI', href: 'account.html#ai-credits' } };
+  bc.click(); $('.book-sum-go').click(); await tick(); await tick();
+  assert.equal($('.book-sum-go').disabled, true, 'no allowance left: cannot go on');
+  assert.equal($('.book-sum-buy').getAttribute('href'), 'account.html#ai-credits');
+  $('.book-sum-cancel').click(); $('.book-sum-cancel').click();
 
   // Pages: whole book, the pages on screen, or a range (owner, 1 Dec 2026)
   const b2 = w.document.createElement('button'); w.document.body.appendChild(b2);

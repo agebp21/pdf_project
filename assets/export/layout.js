@@ -3248,6 +3248,34 @@
       const a = clamp(choice.from, book.total), b = clamp(choice.to, book.total);
       return a === 1 && b === book.total ? null : [Math.min(a, b), Math.max(a, b)];
     }
+    // Before the AI writes: what it costs (one AI credit) and what is left (owner, 1 Dec 2026)
+    function confirmCost(card, range) {
+      while (card.firstChild) card.removeChild(card.firstChild);
+      card.appendChild(el('p', 'book-sum-title', t('✨ Summarize book', '✨ Ringkas buku')));
+      const what = [range ? span(range[0], range[1]) : t('Whole book', 'Semua halaman')];
+      const L = LENGTHS.find(x => x[0] === choice.length), S = STYLES.find(x => x[0] === choice.style);
+      if (L) what.push(t(L[1], L[2])); if (S) what.push(t(S[1], S[2]));
+      card.appendChild(el('p', 'book-sum-picked', what.join(' · ')));
+      const cost = el('p', 'book-sum-cost'); cost.appendChild(el('b', '', t('Uses 1 AI credit.', 'Memakai 1 kredit AI.')));
+      card.appendChild(cost);
+      const left = el('p', 'book-sum-hint', t('Checking your allowance…', 'Mengecek sisa kuota…')); card.appendChild(left);
+      const foot = el('div', 'book-sum-foot');
+      const back = el('button', 'book-sum-cancel', t('Back', 'Kembali')); back.type = 'button'; back.onclick = openPicker;
+      const yes = el('button', 'book-sum-go', t('Yes, summarize', 'Ya, ringkas')); yes.type = 'button';
+      yes.onclick = () => { closePicker(); make(range); };
+      foot.appendChild(back); foot.appendChild(yes); card.appendChild(foot);
+      yes.focus();
+      const shown = picker;
+      Promise.resolve().then(() => options.cost()).then(info => {
+        if (picker !== shown) return;
+        if (!info) { left.remove(); return; }
+        left.textContent = info.text || '';
+        if (info.out) {
+          left.classList.add('is-out'); yes.disabled = true;
+          if (info.link) { const a = el('a', 'book-sum-buy', info.link.text); a.href = info.link.href; left.appendChild(document.createTextNode(' ')); left.appendChild(a); }
+        }
+      }, () => { if (picker === shown) left.remove(); });
+    }
     function openPicker() {
       if (picker) picker.remove();
       picker = el('div', 'book-sum-picker'); picker.setAttribute('role', 'dialog'); picker.setAttribute('aria-label', t('Summarize book', 'Ringkas buku'));
@@ -3282,14 +3310,15 @@
       card.appendChild(el('p', 'book-sum-hint', t(style[3], style[4])));
       const foot = el('div', 'book-sum-foot');
       if (has()) { const last = el('button', 'book-sum-last', t('See last summary', 'Lihat ringkasan terakhir')); last.type = 'button'; last.onclick = () => { closePicker(); open(); }; foot.appendChild(last); }
+      const cancel = el('button', 'book-sum-cancel', t('Cancel', 'Batal')); cancel.type = 'button'; cancel.onclick = closePicker;
       const go = el('button', 'book-sum-go', t('✨ Summarize', '✨ Ringkas')); go.type = 'button';
       go.onclick = () => {
         const range = pagesFor(options.pages && options.pages());
         if (range === false) return;
         try { localStorage.setItem('mf-summary-choice', JSON.stringify({length: choice.length, style: choice.style, scope: choice.scope})); } catch (e) {}
-        closePicker(); make(range);
+        if (options.cost) confirmCost(card, range); else { closePicker(); make(range); }
       };
-      foot.appendChild(go); card.appendChild(foot);
+      foot.appendChild(cancel); foot.appendChild(go); card.appendChild(foot);
       picker.appendChild(card);
       document.body.appendChild(picker);
       document.addEventListener('keydown', pickerKey);
@@ -3350,7 +3379,9 @@
       const input = el('input'); input.type = 'text'; input.maxLength = 500; input.placeholder = t('Ask about this book…', 'Tanya tentang buku ini…');
       input.setAttribute('aria-label', input.placeholder);
       const send = el('button', 'book-note-chat-send', t('Send', 'Kirim')); send.type = 'submit';
-      const starters = idLang() ? ['Jelaskan lebih sederhana', 'Apa poin terpentingnya?', 'Jadikan poin presentasi', 'Buat 5 pertanyaan kuis']
+      // questions about what this summary covers (the server writes them with it), else general ones
+      const own = ((get() || {}).questions || []).filter(q => typeof q === 'string' && q.trim()).slice(0, 4);
+      const starters = own.length ? own : idLang() ? ['Jelaskan lebih sederhana', 'Apa poin terpentingnya?', 'Jadikan poin presentasi', 'Buat 5 pertanyaan kuis']
         : ['Explain it more simply', 'What matters most?', 'Turn it into slide points', 'Write 5 quiz questions'];
       const chipRow = el('div', 'book-note-chat-chips');
       function paintChips() {

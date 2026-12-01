@@ -252,8 +252,8 @@ body.is-erasing .page,body.is-erasing .pdf-page{cursor:crosshair;cursor:var(--hl
 .book-ink path{fill:none;stroke-width:3px;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .book-hl-pen[aria-pressed="true"]{color:#fff;background:var(--hl-color,#1971c2);border-color:var(--hl-color,#1971c2);box-shadow:0 0 0 2px var(--hl-color,#1971c2)}
 /* Ringkas buku (owner 1 Dec 2026): a small menu (length + style), then the summary in a chat card */
-.book-sum-picker{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2200;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(28,25,23,.35)}
-.book-sum-card{box-sizing:border-box;width:min(360px,100%);padding:18px;border-radius:16px;background:#fffdf8;color:#1c1917;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.book-sum-picker{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2200;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(28,25,23,.18)}
+.book-sum-card{box-sizing:border-box;width:min(540px,100%);padding:20px 22px;border-radius:16px;background:rgba(255,253,248,.8);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border:1px solid rgba(255,255,255,.6);color:#1c1917;box-shadow:0 20px 50px rgba(0,0,0,.25)}
 .book-sum-title{margin:0 0 6px;font-weight:800;font-size:16px}
 .book-sum-label{margin:12px 0 6px;font-size:12.5px;font-weight:700;color:#78716c}
 .book-sum-chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -277,6 +277,14 @@ body.is-erasing .page,body.is-erasing .pdf-page{cursor:crosshair;cursor:var(--hl
 .book-sum-last{margin-right:auto;padding:0;border:0;background:none;color:#57534e;font-family:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
 .book-sum-go{padding:9px 18px;border:0;border-radius:999px;background:#ff5c28;color:#fff;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer}
 .book-sum-go:hover{background:#e04e1f}
+.book-sum-go:disabled{opacity:.45;cursor:not-allowed}
+.book-sum-cancel{padding:9px 16px;border:1px solid rgba(28,25,23,.15);border-radius:999px;background:rgba(255,255,255,.6);color:#1c1917;font-family:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.book-sum-cancel:hover{background:#fff}
+.book-sum-cancel:focus-visible{outline:2px solid #ff5c28;outline-offset:2px}
+.book-sum-picked{margin:6px 0 12px;font-size:13px;font-weight:600;color:#1a3c34}
+.book-sum-cost{margin:0;font-size:14.5px;color:#1c1917}
+.book-sum-hint.is-out{color:#b42318}
+.book-sum-buy{color:#ff5c28;font-weight:700}
 .book-summary-card .book-summary-text{white-space:normal}
 .book-summary-card .book-summary-text p{margin:0 0 8px}
 .book-summary-card .book-summary-text ul{margin:0 0 10px;padding-left:20px}

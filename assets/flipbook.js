@@ -358,6 +358,7 @@
       summaryView = FlipbookSummary.bind({summary: () => bookSummary, button: $('#summary'), make: bookSummaryAI, onError: error,
         guard: () => { if (!lockedFor('ai', buildConfig)) return true; toPrices(); return false; },
         pages: () => ({total: pageElements.length, visible: visiblePages().map(i => i + 1)}),
+        cost: aiAllowance,                     // shown before Ringkas: 1 AI credit, and what is left
         onListen: () => { speech?.stop(); podcastView?.stop(); },
         // the summary read by Gemini's voice (server: /api/summary/speak); fails over to the device's voice
         audio: async (text, lang, lines) => {
@@ -839,7 +840,8 @@
         ok: L('Upgrade to Pro', 'Upgrade ke Pro'), cancel: L('Later', 'Nanti'), icon: '👑'}).then(go => { if (go) location.href = data.upgrade; });
     }
     if (!response.ok || !data.text) throw Error(data.error || L('The summary could not be made.', 'Ringkasan gagal dibuat.'));
-    bookSummary = {lang: data.lang || lang, text: data.text, length: choice.length || 'sedang', style: choice.style || '', pages};
+    bookSummary = {lang: data.lang || lang, text: data.text, length: choice.length || 'sedang', style: choice.style || '', pages,
+      questions: Array.isArray(data.questions) ? data.questions.filter(q => typeof q === 'string' && q.trim()).slice(0, 4) : []};
     if (libraryId) archiveBook();                              // keep My Library up to date
   }
   // What is left of the member's AI allowance (per QUOTA_WINDOW_HOURS), for the note chat;

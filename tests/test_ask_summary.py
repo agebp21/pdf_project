@@ -57,6 +57,17 @@ class SummaryOptionTests(unittest.TestCase):
         system = sent(call)[0]
         self.assertIn('2-3 paragraf', system); self.assertIn('tanpa butir', system); self.assertIn('(hlm. 12)', system)
         self.assertNotIn('Poin penting', system); self.assertIn('Gaya bahasa santai', system)
+        self.assertIn('4 pertanyaan pendek', system)
+
+    def test_prose_questions(self):
+        # The questions after the summary become the chat's chips and leave the summary text.
+        prose = 'Buku ini membahas ' + 'filsafat Jawa dan laku hidup ' * 6 + '(hlm. 1).\n\n**PERTANYAAN:**\n- Apa itu laku hidup?\n- **Siapa tokoh utamanya?**\n- Kenapa primbon penting?\n- Bagaimana memakainya?\n- Lebih?'
+        with mock.patch.dict(os.environ, ENV), mock.patch('urllib.request.urlopen', return_value=reply(prose)):
+            out = server.summarize_book('Buku', self.TEXT, 'id-ID', 'sedang', '', None, '', True)
+        self.assertEqual(out['questions'], ['Apa itu laku hidup?', 'Siapa tokoh utamanya?', 'Kenapa primbon penting?', 'Bagaimana memakainya?'])
+        self.assertNotIn('PERTANYAAN', out['text']); self.assertTrue(out['text'].endswith('(hlm. 1).'))
+        with mock.patch.dict(os.environ, ENV), mock.patch('urllib.request.urlopen', return_value=reply(GOOD)):
+            self.assertNotIn('questions', server.summarize_book('Buku', self.TEXT, 'id-ID'))
 
     def test_detail_with_focus(self):
         with mock.patch.dict(os.environ, ENV), mock.patch('urllib.request.urlopen', return_value=reply(GOOD)) as call:

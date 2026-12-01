@@ -632,6 +632,7 @@ SUMMARY_STYLES = {
     'santai': 'Gaya bahasa santai dan mudah dipahami, kalimat pendek seperti menjelaskan ke teman, tetap sopan.',
     'pelajar': 'Untuk pelajar: bahasa sederhana, kalimat pendek, dan istilah sulit dijelaskan singkat.',
     'eksekutif': 'Gaya eksekutif: lugas dan padat, utamakan kesimpulan, angka penting, dan apa yang perlu dilakukan.'}
+QUESTIONS_MARK = '###PERTANYAAN###'   # where a prose summary's suggested questions start
 SUMMARY_PARAGRAPHS = {'singkat': '1', 'sedang': '2-3', 'detail': '4-6'}   # prose summaries (Flipbook reader)
 PAGE_WORD = {'en-US': 'p.'}   # page reference in the summary's language ("hlm." otherwise)
 
@@ -660,7 +661,11 @@ def summarize_book(title, text, lang='id-ID', length='sedang', focus='', chapter
                 f'Tulis {SUMMARY_PARAGRAPHS.get(length, "2-3")} paragraf yang runtut dan mengalir, dipisah satu baris kosong: '
                 'paragraf pertama inti buku, berikutnya hal-hal penting sesuai urutan isi. '
                 'Tanpa judul bagian, tanpa butir atau daftar.\n'
-                + (f'Sebut halaman sumber dalam kurung di akhir kalimat penting, mis. ({page} 12); jangan menebak halaman.\n' if cited else ''))
+                + (f'Sebut halaman sumber dalam kurung di akhir kalimat penting, mis. ({page} 12); jangan menebak halaman.\n' if cited else '')
+                # questions a reader may ask next, for the chat's chips (owner, 1 Dec 2026)
+                + f'Setelah ringkasan, tulis baris "{QUESTIONS_MARK}" lalu 4 pertanyaan pendek (maksimal 8 kata) dalam {language} '
+                'yang mungkin ditanyakan pembaca tentang isi ringkasan ini, spesifik pada topiknya (sebut tokoh, istilah, atau gagasannya), '
+                'satu per baris diawali "- ".\n')
     else:
         form = (f'Kamu editor buku. Tulis ringkasan buku dalam {language}, setia pada isi (jangan menambah fakta, angka, atau pendapat). Format persis:\n'
                 f'Baris pertama: judul bagian "{heads[0]}", lalu {sentences} kalimat inti buku.\n'
@@ -674,6 +679,11 @@ def summarize_book(title, text, lang='id-ID', length='sedang', focus='', chapter
               + 'Tanpa markdown lain (tanpa #, **, atau tabel).')
     for _ in range(2):
         reply = ai_chat(system, f'Judul buku: {title}\n\n{source}', model, max_tokens=4000)
+        questions = []
+        mark = re.search(r'^[ \t*#]*(?:PERTANYAAN|QUESTIONS)[ \t*#:]*$', reply, re.I | re.M) if prose else None
+        if mark:                                   # before the "##" clean-up below eats the mark
+            reply, tail = reply[:mark.start()], reply[mark.end():].replace('**', '')
+            questions = [q.strip(' -•*\t').strip()[:120] for q in tail.splitlines() if q.strip(' -•*\t').strip()][:4]
         reply = reply.replace('**', '').replace('##', '').strip()
         if len(reply.split()) >= 30:
             if parts:                              # every part's summary, under its own heading
@@ -686,7 +696,10 @@ def summarize_book(title, text, lang='id-ID', length='sedang', focus='', chapter
                     span = f' ({page} {p["first"]}–{p["last"]})' if p['first'] and p['first'] != p['last'] else (f' ({page} {p["first"]})' if p['first'] else '')
                     lines.append(f'### {p["title"] or f"{head[1]} {n}"}{span}\n{p.get("note", "")}')
                 reply += '\n\n' + '\n\n'.join(lines)
-            return dict(lang=lang, text=reply[:SUMMARY_MAX_CHARS], model=model, parts=len(parts))
+            result = dict(lang=lang, text=reply[:SUMMARY_MAX_CHARS], model=model, parts=len(parts))
+            if questions:
+                result['questions'] = questions
+            return result
     raise RuntimeError('AI tidak menghasilkan ringkasan. Coba lagi.')
 
 
