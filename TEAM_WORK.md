@@ -2,6 +2,8 @@
 
 ## Pekerjaan terbaru — 1 Desember 2026
 
+- SOURCES-LAYOUT-LIVE (Claude, PC owner): `74ab92a` live dengan restart. QA live: API jurnal/ebook/majalah dan 6 halaman alat desktop/HP lulus. Backup/checksum di DEPLOY.md. Owner perlu mengisi GOOGLE_BOOKS_API_KEY (Google Books belum pernah aktif di live).
+
 - JOURNALS-CROSSREF (Codex): OpenAlex dimatikan (pencarian anonim kena 429, server belum punya OPENALEX_API_KEY); pencarian jurnal lewat Crossref, OA = berlisensi Creative Commons. Tab Penulis disembunyikan; Gutenberg dihapus dari sumber ebook (gutenberg.org 503). Notebook dan Perpustakaan mulai dibuat bergaya Flipbook; Studio Notebook disembunyikan (dikonfirmasi owner).
 
 - JOURNALS-DOAJ + TOOL-PAGES-CHAT (Claude, PC owner): melanjutkan pekerjaan Codex di atas. Jurnal: DOAJ + Crossref berdampingan (duplikat DOI sekali, satu sumber gagal sumber lain tetap), filter Jurnal terbitan Indonesia/Bahasa via DOAJ, urutan relevan/terbaru/dikutip, judul tanpa tag, label lisensi pendek, tahun mustahil diabaikan, pesan 429 ramah, halaman artikel DOAJ dipakai mencari PDF. Ebook: pencarian kosong dicoba ulang (kata Indonesia → Inggris, salah ketik, tanpa kata umum) dengan pemberitahuan. Majalah: rak Majalah Indonesia (Internet Archive, berlisensi, 272 judul). Tata letak gaya Flipbook (`assets/chat-layout.css/.js`) untuk Converter (sidebar semua alat), Perpustakaan, AI Ringkasan, Editor; mahkota sidebar Flipbook dikembalikan rata kanan. Converter: alat satu file "Ganti file" + pemberitahuan, 10 alat konversi bisa banyak file → satu ZIP. Tes baru di test_journals/test_ebooks; 4 tes khusus OpenAlex di-skip dengan alasan. Google Books tidak aktif di live (GOOGLE_BOOKS_API_KEY kosong di VPS).
