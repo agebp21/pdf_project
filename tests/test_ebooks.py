@@ -239,10 +239,11 @@ class EbookV2Tests(unittest.TestCase):
                 return [dict(source=name, id=name, title=name.title(), authors=[], downloads=len(name))], False
             return run
         fakes = {k: source(k) for k in server.EBOOK_SOURCES}
-        with mock.patch.dict(server.EBOOK_SOURCES, fakes), mock.patch.object(server, 'JOURNAL_CACHE', {}),                 mock.patch.object(server, 'archive_magazines', source('magazine')), \
-                mock.patch.object(server, 'gutenberg_books', fakes['gutenberg']):
+        with mock.patch.dict(server.EBOOK_SOURCES, fakes), mock.patch.object(server, 'JOURNAL_CACHE', {}),                 mock.patch.object(server, 'archive_magazines', source('magazine')):
+            # Project Gutenberg is gone (gutenberg.org answers 503, owner removed it 1 Dec 2026): books start with a search.
+            self.assertNotIn('gutenberg', server.EBOOK_SOURCES); self.assertNotIn('gutenberg', server.EBOOK_DEFAULT)
             out = server.ebook_search('', source='all')
-            self.assertTrue(out['browse']); self.assertEqual([c[0] for c in called], ['gutenberg'], 'book shelf: Gutenberg only')
+            self.assertEqual((called, out['results']), ([], []), 'no book shelf without a keyword')
             called.clear()
             out = server.ebook_search('', source='magazine', category='fotografi')
             self.assertEqual(called, [('magazine', '', 'relevance', 'fotografi')]); self.assertIn('fotografi', out['categories'])
@@ -250,6 +251,33 @@ class EbookV2Tests(unittest.TestCase):
             server.ebook_search('sejarah jawa', source='all')
             self.assertEqual(sorted(c[0] for c in called), sorted(server.EBOOK_DEFAULT), 'every default source (they run side by side: any order)')
             self.assertNotIn('magazine', [c[0] for c in called], 'books never mix with magazines')
+
+    def test_empty_search_tries_other_words(self):
+        """Nothing for an Indonesian topic word or a typo: the search asks again in English, then without
+        the generic words, and says which words it used (also when the empty first page is cached)."""
+        asked = []
+        def source(terms, page, lang, sort, category):
+            asked.append(terms)
+            return ([dict(source='archive', id='vb6', title='Mastering Visual Basic 6', authors=[], downloads=1)] if terms == 'visual basic' else []), False
+        with mock.patch.dict(server.EBOOK_SOURCES, {k: source for k in server.EBOOK_SOURCES}), mock.patch.object(server, 'JOURNAL_CACHE', {}):
+            out = server.ebook_search('pemograman visual basic')
+            again = server.ebook_search('pemograman visual basic')
+        self.assertEqual((out['relaxed'], out['asked']), ('visual basic', 'pemograman visual basic'))
+        self.assertEqual(out['results'][0]['title'], 'Mastering Visual Basic 6')
+        self.assertIn('programming visual basic', asked, 'English first')
+        self.assertEqual(again.get('relaxed'), 'visual basic', 'the same search again still tries other words')
+        self.assertEqual(server.relaxed_queries('belajar basis data mysql untuk pemula'), ['database mysql', 'basis data mysql'])
+        self.assertEqual(server.relaxed_queries('sejarah indonesia', 'id'), [], 'Indonesian books wanted: no English, nothing generic to drop')
+    def test_indonesian_magazine_shelf(self):
+        """'Majalah Indonesia': magazines, tabloids and newsletters in Indonesian, also outside the magazine
+        rack, still only items with a licence and a PDF."""
+        with mock.patch.object(server, 'ebook_get', return_value={'response': {'numFound': 0, 'docs': []}}) as call:
+            server.archive_magazines('', 1, None, category='indonesia')
+        q = parse_qs(urlsplit(call.call_args.args[0]).query)['q'][0]
+        self.assertIn('collection:magazine_rack OR title:(majalah OR tabloid OR buletin OR warta)', q)
+        self.assertIn('language:(ind OR Indonesian)', q)
+        self.assertIn('licenseurl:*', q); self.assertIn('NOT access-restricted-item:true', q)
+        self.assertNotIn('NOT collection:magazine_rack', q)
 
     def test_google_books_fields(self):
         data = {'totalItems': 1, 'items': [{'id': 'abcDEF12', 'volumeInfo': {'title': 'Emma', 'authors': ['Jane Austen'], 'publishedDate': '1816'},

@@ -448,7 +448,7 @@
   // and keeps itself up to date).
   function paintLibraryButton() {
     const saving = sourcePdf && !libraryId;
-    $('#save-library').textContent = saving ? L('💾 Save to My Library', '💾 Simpan ke My Library') : L('📚 Open My Library', '📚 Buka My Library');
+    $('#save-library').textContent = saving ? L('Save to My Library', 'Simpan ke My Library') : L('Open My Library', 'Buka My Library');
     $('#save-library').classList.toggle('plan-lock', !!(saving && lockedFor('library', buildConfig)));
   }
   paintLibraryButton();

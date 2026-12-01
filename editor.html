@@ -149,7 +149,26 @@
   .pe-templates button small{font-weight:500;color:#78716C;font-size:11.5px}
   .pe-templates button:hover{border-color:#FF5C28}
   @media (max-width:760px){.pe-main{grid-template-columns:1fr}.pe-thumbs{position:static;max-height:none;display:flex;overflow:auto}.pe-thumb{flex:0 0 70px}.pe-desk{padding:10px}}
+  /* Chat-style look (owner, 1 Dec 2026; like Flipbook): no outlines, the page thumbnails in a cream sidebar
+     running down the left, the document desk beside it. The ribbon and the paper stay Word-like. */
+  .pe-wrap{max-width:none;padding:0 0 30px}
+  .pe-bar{border:0;border-radius:0;box-shadow:0 1px 0 rgba(28,25,23,.06);margin:0 0 12px;padding:8px 16px}
+  .pe-bar button,.pe-bar select,.pe-bar input,.pe-bar label.pe-btn{border-color:transparent;background:#F6F3EC}
+  .pe-bar button:hover:not(:disabled),.pe-bar label.pe-btn:hover{border-color:transparent;background:#FF5C28;color:#fff}
+  .pe-bar .pe-tab,.pe-bar .pe-tab:hover{background:none;color:#57534e}
+  .pe-bar .pe-tab.on{background:#FFF1EA;color:#C2410C}
+  .pe-bar .pe-save{border-color:transparent}
+  .pe-tabs{border-bottom:0}
+  .pe-thumb .pe-more{border:0}
+  .pe-status,.pe-help{padding-left:16px;padding-right:16px}
+  @media (min-width:761px){
+    .pe-main{grid-template-columns:200px minmax(0,1fr);gap:16px}
+    .pe-thumbs{background:#FFFDF6;padding:12px 14px;align-self:stretch;min-height:calc(100dvh - var(--cl-top,68px) - 150px)}
+    .pe-desk{margin-right:16px}
+  }
+  @media (max-width:760px){.pe-main{padding:0 12px 34px}}
 </style>
+<script src="assets/chat-layout.js?v=1" defer></script>
 </head>
 <body class="clay">
 <div class="pe-wrap">

@@ -1,0 +1,41 @@
+/* Chat-style tool pages (owner, 30 Nov 2026; same look as the Flipbook page, assets/flipbook-chat.css):
+   a full-height sidebar of plain rows on the left, the page's own work area on the right, no outlines.
+   Markup:  <body class="… cl-page"> <div class="cl-shell"> <aside class="cl-side" id="cl-side">…</aside>
+            <div class="cl-main"> <button class="cl-toggle" data-cl-toggle>…</button> … </div> </div>
+            <div class="cl-scrim" data-cl-scrim></div>   + assets/chat-layout.js
+   Colours stay the site's: cream sidebar, orange hover, pine headings. */
+.cl-page{--cl-top:76px;--cl-side:#FFFDF6;--cl-ink:#1C1917;--cl-muted:#78716C;--cl-pine:#1A3C34;--cl-tang:#FF5C28;--cl-soft:#F3EFE6}
+.cl-shell{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:calc(100dvh - var(--cl-top));align-items:stretch}
+.cl-main{min-width:0;position:relative}
+
+.cl-side{position:sticky;top:var(--cl-top);align-self:start;height:calc(100dvh - var(--cl-top));overflow-y:auto;scrollbar-width:thin;
+  background:var(--cl-side);padding:12px 10px 20px;display:flex;flex-direction:column;gap:2px;box-sizing:border-box;z-index:20;
+  font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.cl-label{margin:18px 10px 6px;font:600 12.5px/1.3 'Plus Jakarta Sans',system-ui,sans-serif;color:var(--cl-muted)}
+.cl-label:first-child{margin-top:4px}
+.cl-row{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;margin:0;padding:8px 10px;box-sizing:border-box;
+  background:transparent;border:0;border-radius:10px;box-shadow:none;color:var(--cl-ink);text-decoration:none;text-align:left;cursor:pointer;
+  font:500 14px/1.3 'Plus Jakarta Sans',system-ui,sans-serif}
+.cl-row:hover{background:var(--cl-tang);color:#fff}
+.cl-row:focus-visible{outline:2px solid var(--cl-pine);outline-offset:1px}
+.cl-row[aria-current="page"],.cl-row.is-on{background:var(--cl-soft);font-weight:700}
+.cl-row[aria-current="page"]:hover,.cl-row.is-on:hover{background:var(--cl-tang);color:#fff}
+.cl-row>span:not(.cl-ic):not(.cl-end){flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cl-row .cl-end{margin-left:auto;flex:0 0 auto;font-size:11px;font-weight:700;color:var(--cl-muted)}
+.cl-row:hover .cl-end{color:#fff}
+.cl-ic{flex:0 0 24px;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:9.5px;font-weight:800;line-height:1;overflow:hidden}
+.cl-row.cl-main-action{background:linear-gradient(180deg,#FF7A45,#FF5C28);color:#fff;font-weight:700;margin-bottom:4px}
+.cl-row.cl-main-action:hover{background:#E04E1F}
+.cl-note{margin:6px 10px;font-size:12px;line-height:1.5;color:var(--cl-muted)}
+
+/* phones and narrow windows: the sidebar slides in from the left */
+.cl-toggle,.cl-scrim{display:none}
+@media(max-width:900px){
+  .cl-shell{display:block}
+  .cl-side{position:fixed;z-index:60;top:0;left:0;bottom:0;width:min(300px,86vw);height:100dvh;transform:translateX(-102%);transition:transform .22s ease}
+  .cl-page.cl-open .cl-side{transform:none;box-shadow:0 0 40px rgba(0,0,0,.18)}
+  .cl-page.cl-open .cl-scrim{display:block;position:fixed;inset:0;z-index:59;background:rgba(0,0,0,.28)}
+  .cl-toggle{display:inline-flex;align-items:center;gap:8px;margin:10px 0 0 12px;padding:7px 12px;border:0;border-radius:10px;background:var(--cl-soft);color:var(--cl-ink);
+    font:600 13px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}
+}
+@media(prefers-reduced-motion:reduce){.cl-side{transition:none}}

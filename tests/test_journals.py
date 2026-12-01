@@ -10,7 +10,7 @@ import unittest
 import urllib.error
 import urllib.request
 from unittest import mock
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import unquote, parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import server
@@ -37,10 +37,11 @@ class JournalTests(unittest.TestCase):
     def setUp(self):
         server.JOURNAL_CACHE.clear()
 
+    @unittest.skip('OpenAlex is switched off (anonymous search rate-limited, owner chose Crossref, 1 Dec 2026); keep for when it returns')
     def test_request_and_mapping(self):
         with mock.patch.dict(os.environ, {'OPENALEX_API_KEY': 'k1', 'OPENALEX_MAILTO': ''}), \
              mock.patch('urllib.request.urlopen', return_value=reply({'meta': {'count': 173}, 'results': [WORK, dict(WORK, best_oa_location=None, open_access={'is_oa': False}, abstract_inverted_index=None)]})) as call:
-            out = server.journal_search('filsafat, jawa', page=2, oa=True, year_from=2010, year_to=2024, lang='id', indonesia=True, sort='cited')
+            out = server.openalex_search('filsafat, jawa', page=2, oa=True, year_from=2010, year_to=2024, lang='id', indonesia=True, sort='cited')
         query = parse_qs(urlsplit(call.call_args[0][0].full_url).query)
         filters = query['filter'][0].split(',')
         self.assertIn('is_oa:true', filters); self.assertIn('publication_year:2010-2024', filters)
@@ -58,10 +59,79 @@ class JournalTests(unittest.TestCase):
         self.assertEqual((closed['pdf'], closed['oa'], closed['abstract']), ('', False, ''))
         self.assertEqual(closed['link'], 'https://jurnal.example/article/1', 'falls back to the publisher page')
 
+    def test_crossref_search_mapping_and_sort(self):
+        """Journal search goes to Crossref (OpenAlex rate-limits anonymous search): CC licence = open access,
+        clean titles, short licence labels, and the sort options."""
+        item = {'DOI': '10.1/x', 'title': ['&lt;b&gt;Seni  Kontemporer&lt;/b&gt;'], 'author': [{'given': 'Ayu', 'family': 'Sari'}],
+                'container-title': ['Jurnal Seni'], 'publisher': 'UNY', 'issued': {'date-parts': [[2024]]}, 'is-referenced-by-count': 3,
+                'license': [{'URL': 'https://creativecommons.org/licenses/by-sa/4.0/'}], 'abstract': '<jats:p>Isi.</jats:p>'}
+        closed = dict(item, DOI='10.1/y', license=[{'URL': 'https://publisher.example/terms'}])
+        with mock.patch('urllib.request.urlopen', return_value=reply({'message': {'total-results': 2, 'items': [item, closed]}})) as call:
+            out = server.journal_search('seni', page=1, oa=True, year_from=2020, year_to=2024, sort='cited')
+        query = parse_qs(urlsplit(call.call_args[0][0].full_url).query)
+        filters = query['filter'][0].split(',')
+        self.assertIn('has-license:true', filters); self.assertIn('from-pub-date:2020-01-01', filters); self.assertIn('until-pub-date:2024-12-31', filters)
+        self.assertEqual((query['sort'][0], query['order'][0]), ('is-referenced-by-count', 'desc'))
+        self.assertEqual(len(out['results']), 1, 'without a Creative Commons licence it is not open access')
+        first = out['results'][0]
+        self.assertEqual((first['title'], first['license'], first['licenseUrl']), ('Seni Kontemporer', 'cc-by-sa 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'))
+        self.assertEqual((first['authors'], first['year'], first['doi']), (['Ayu Sari'], 2024, 'https://doi.org/10.1/x'))
+        self.assertEqual(server.cc_label('https://creativecommons.org/publicdomain/zero/1.0/'), 'cc0')
+        with mock.patch('urllib.request.urlopen', return_value=reply({'message': {'items': []}})) as call:
+            server.journal_search('seni', sort='relevance')
+        self.assertNotIn('sort', parse_qs(urlsplit(call.call_args[0][0].full_url).query), 'relevance is the default order')
+
+    def test_doaj_filters_mapping_and_merge(self):
+        """DOAJ joins Crossref: country/language filters (DOAJ alone), same DOI once, newest by year."""
+        doaj_item = {'bibjson': {'title': 'Tari &lt;i&gt;Bedhaya&lt;/i&gt;', 'year': '2025', 'author': [{'name': 'Sri Lestari'}],
+            'identifier': [{'type': 'doi', 'id': '10.1/x'}], 'abstract': 'Isi.', 'start_page': '1', 'end_page': '9',
+            'link': [{'type': 'fulltext', 'url': 'https://jurnal.example/view/1', 'content_type': 'HTML'}],
+            'journal': {'title': 'Mudra', 'publisher': 'ISI Denpasar', 'language': ['ID'], 'country': 'ID', 'volume': '3', 'number': '2'}}}
+        cross_item = {'DOI': '10.1/X', 'title': ['Duplicate'], 'container-title': ['J'], 'issued': {'date-parts': [[2020]]},
+                      'license': [{'URL': 'https://creativecommons.org/licenses/by/4.0/'}]}
+        cross_new = dict(cross_item, DOI='10.1/z', title=['Baru'], issued={'date-parts': [[2026]]})
+        cross_typo = dict(cross_item, DOI='10.1/t', title=['Salah ketik'], issued={'date-parts': [[2055]]})
+        def answer(request, timeout=0):
+            url = request.full_url
+            return reply({'total': 1, 'results': [doaj_item]} if 'doaj.org' in url else {'message': {'total-results': 3, 'items': [cross_item, cross_new, cross_typo]}})
+        with mock.patch('urllib.request.urlopen', side_effect=answer) as call:
+            out = server.journal_search('tari jawa', sort='newest')
+        self.assertEqual([r['title'] for r in out['results']], ['Baru', 'Tari Bedhaya', 'Salah ketik'], 'newest first; the Crossref copy of 10.1/x dropped; year 2055 is not newest')
+        first = [r for r in out['results'] if r['source'] == 'doaj'][0]
+        self.assertEqual((first['journal'], first['year'], first['pages'], first['oa'], first['doi'], first['link']),
+                         ('Mudra', 2025, '1-9', True, 'https://doi.org/10.1/x', 'https://jurnal.example/view/1'))
+        urls = [c.args[0].full_url for c in call.call_args_list]
+        doaj = unquote(next(u for u in urls if 'doaj.org' in u))
+        self.assertIn('(tari jawa)', doaj); self.assertIn('sort=bibjson.year.exact:desc', doaj)
+        server.JOURNAL_CACHE.clear()
+        with mock.patch('urllib.request.urlopen', side_effect=answer) as call:
+            server.journal_search('Tari AND (Bali)', lang='id', indonesia=True, year_from=2020)
+        urls = [unquote(c.args[0].full_url) for c in call.call_args_list]
+        self.assertEqual(len(urls), 1, 'country/language: DOAJ alone')
+        self.assertIn('(tari and bali) AND bibjson.journal.country:ID AND bibjson.journal.language:ID AND bibjson.year:[2020 TO *]', urls[0])
+        server.JOURNAL_CACHE.clear()
+        def doaj_down(request, timeout=0):
+            if 'doaj.org' in request.full_url:
+                raise urllib.error.HTTPError('u', 503, 'Down', {}, None)
+            return answer(request)
+        with mock.patch('urllib.request.urlopen', side_effect=doaj_down):
+            out = server.journal_search('tari jawa')
+        self.assertEqual({r['source'] for r in out['results']}, {'crossref'}, 'one source down: the other still answers')
+
+    def test_doaj_article_page_helps_find_the_pdf(self):
+        """A DOAJ article without a DOI is known by its page; the page is read for its PDF link."""
+        self.assertEqual(server.journal_candidates('page:x', '', '', 'https://jurnal.example/index.php/j/article/view/1'),
+                         ['https://jurnal.example/index.php/j/article/view/1'])
+        with self.assertRaises(ValueError):
+            server.journal_pdf('', '', '', 'ftp://nope')
+        with mock.patch.object(server, 'probe_pdf', return_value=(True, 1234, '', 'https://jurnal.example/download/1.pdf')):
+            found = server.journal_pdf('', '', '', 'https://jurnal.example/index.php/j/article/view/1')
+        self.assertTrue(found['pdf'])
+
     def test_cache_and_rate_limit(self):
         with mock.patch('urllib.request.urlopen', return_value=reply({'meta': {'count': 1}, 'results': [WORK]})) as call:
             server.journal_search('padi'); server.journal_search('padi')
-        self.assertEqual(call.call_count, 1, 'the same search is served from the cache')
+        self.assertEqual(call.call_count, 2, 'DOAJ + Crossref once; the same search again is served from the cache')
         error = urllib.error.HTTPError('u', 429, 'Too Many', {}, None)
         with mock.patch('urllib.request.urlopen', side_effect=error):
             with self.assertRaisesRegex(RuntimeError, 'Batas pencarian'):

@@ -77,6 +77,7 @@ class SemanticScholarTests(unittest.TestCase):
             self.assertTrue(server.s2_slot(wait=0))
             self.assertFalse(server.s2_slot(wait=0.1), 'the next request waits for the gap, or gives up')
 
+    @unittest.skip('OpenAlex is switched off (anonymous search rate-limited, owner chose DOAJ + Crossref, 1 Dec 2026); keep for when it returns')
     def test_merge_without_repeats(self):
         openalex = dict(total=50, page=1, results=[
             dict(id='W1', title='Pendidikan Karakter di Sekolah', doi='https://doi.org/10.1234/ABC.5', pdf='', oa=False, source='openalex'),
@@ -97,6 +98,7 @@ class SemanticScholarTests(unittest.TestCase):
         with mock.patch.object(server, 'openalex_search', side_effect=RuntimeError('down')), mock.patch.object(server, 's2_search', return_value=s2):
             self.assertEqual(len(server.journal_search('pendidikan karakter')['results']), 2, 'OpenAlex down: S2 alone')
 
+    @unittest.skip('OpenAlex is switched off (anonymous search rate-limited, owner chose DOAJ + Crossref, 1 Dec 2026); keep for when it returns')
     def test_pdf_of_an_s2_result_through_its_doi(self):
         asked = []
         def fake(url, what, **_):

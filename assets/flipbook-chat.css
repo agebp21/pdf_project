@@ -125,3 +125,9 @@ body.fb-chat aside .plan-crown{margin-left:auto!important;flex:0 0 auto}
 body.fb-chat aside .plan-lock::after{margin-left:auto!important;flex:0 0 auto}
 /* toolbar on two or three rows (smaller monitors, phones): a rounded panel, not a stretched pill */
 body.fb-chat .controls.fit-wrap .navigation{border-radius:22px!important}
+
+/* Text-only sidebar controls. */
+/* left icons off (owner, 1 Dec); the plan crowns stay, on the right (the ::after of .plan-lock, the svg in .plan-crown) */
+body.fb-chat .workspace>aside button::before,body.fb-chat .workspace>aside a::before{display:none!important;content:none!important}
+body.fb-chat .workspace>aside button:not(.plan-lock)::after,body.fb-chat .workspace>aside a:not(.plan-lock)::after{display:none!important;content:none!important}
+body.fb-chat .workspace>aside button>svg,body.fb-chat .workspace>aside a>svg{display:none!important}

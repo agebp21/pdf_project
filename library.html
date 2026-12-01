@@ -77,15 +77,45 @@
   .menu button:hover{background:#FFF1EA;color:#C2410C}.menu button.on{color:#1A3C34;background:#EFF6EC}
   .hint{font-size:12px;color:#78716C;margin:8px 2px 0}
   [hidden]{display:none!important}
+  /* Open workspace styling, matching the reader and summarizer. */
+  .wrap{max-width:none;margin:0;padding:20px 24px 32px;min-height:calc(100dvh - 76px)}
+  h1{margin:0 0 8px;font-size:26px;text-align:left}
+  .lead{max-width:900px;line-height:1.6}
+  .usage.clay-panel,.empty.clay-panel{border:0;border-radius:0;box-shadow:none;background:transparent}
+  .usage{padding:12px 0;justify-content:flex-start}
+  .empty{padding:28px 0;text-align:left}
+  .tools{justify-content:flex-start}
+  .tools input{border-radius:10px}
+  .book.clay-panel,.folder{box-shadow:none;border-radius:12px;background:#FFFDF6}
+  .clay-btn{box-shadow:none}
+  @media(max-width:600px){.wrap{padding:16px 12px 24px}h1{font-size:23px}.meter{min-width:120px}.tools input{min-width:0;flex-basis:100%}}
   /* embedded in a picker popup: lose the page chrome, keep just the library itself */
   html.embedded body::before{display:none}
   html.embedded .wrap{max-width:none;padding:14px 18px 20px}
   html.embedded header[data-site-header],html.embedded h1,html.embedded .lead{display:none}
+  /* Chat-style sidebar (owner, 1 Dec 2026; assets/chat-layout.css): actions and the space meter on the left. */
+  .cl-side [hidden]{display:none!important}
+  .cl-side #usage{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin-top:auto;padding:12px 10px 0}
+  .cl-side #usage .meter{min-width:0;width:100%}
+  .cl-side #usage #upgrade{align-self:flex-start}
+  html.embedded .cl-side,html.embedded .cl-toggle{display:none!important}
+  html.embedded .cl-shell{display:block}
 </style>
+<link rel="stylesheet" href="assets/chat-layout.css?v=1">
+<script src="assets/chat-layout.js?v=1" defer></script>
 </head>
-<body>
+<body class="cl-page">
+<header data-site-header></header>
+<div class="cl-shell">
+<aside class="cl-side" id="cl-side" aria-label="Perpustakaan" data-en-aria="Library">
+  <button type="button" id="add-source" class="cl-row cl-main-action" data-en="＋ Add source">＋ Tambah sumber</button>
+  <a class="cl-row" href="flipbook.html" data-en="Make a new book">Buat buku baru</a>
+  <button type="button" id="new-folder" class="cl-row" data-en="New folder" hidden>Folder baru</button>
+  <div id="usage-slot"></div>
+</aside>
+<div class="cl-main">
+<button type="button" class="cl-toggle" data-cl-toggle aria-controls="cl-side" aria-expanded="false"><span aria-hidden="true">☰</span> <span data-en="Menu">Menu</span></button>
 <div class="wrap">
-  <header data-site-header><a href="flipbook.html" class="clay-btn clay-btn-ghost" style="padding:8px 16px;font-size:12px" data-en="＋ New book">＋ Buku baru</a></header>
 
   <h1 class="clay-h" data-en="📚 My Library">📚 Perpustakaan Saya</h1>
   <p class="lead" data-en="Every flipbook you make is saved here automatically — encrypted on the server, only you can open it.">Semua flipbook yang Anda buat tersimpan otomatis di sini — terenkripsi di server, hanya Anda yang bisa membukanya.</p>
@@ -94,13 +124,12 @@
     <p data-en="Log in to see your library.">Masuk untuk melihat Perpustakaan Saya.</p>
     <a class="clay-btn clay-btn-primary" href="login.html?next=library.html" data-en="Log in">Masuk</a>
   </div>
-  <div id="usage" class="clay-panel usage" hidden>
+  <div id="usage" class="clay-panel usage" hidden data-move-to="usage-slot">
     <b id="usage-books"></b><div class="meter" id="meter"><span></span></div><small id="usage-bytes"></small>
     <a class="clay-btn clay-btn-ghost" href="account.html" style="padding:7px 14px;font-size:12px" id="upgrade" hidden data-en="More space">Tambah ruang</a>
   </div>
   <div id="tools" class="tools" hidden>
     <input id="search" type="search" placeholder="Cari judul atau folder di Perpustakaan Saya…" data-en-ph="Search titles or folders in My Library…" aria-label="Cari di Perpustakaan Saya" data-en-aria="Search My Library" autocomplete="off">
-    <button type="button" id="add-source" data-en="＋ Add source">＋ Tambah sumber</button>
   </div>
   <nav id="crumb" class="crumb" hidden aria-label="Folder">
     <button type="button" id="back" class="drop" title="Seret buku ke sini untuk mengeluarkannya dari folder" data-en-title="Drop a book here to take it out of the folder" data-en="‹ My Library">‹ Perpustakaan Saya</button>
@@ -119,9 +148,14 @@
     <a class="clay-btn clay-btn-primary" href="flipbook.html" data-en="＋ Make a flipbook">＋ Buat flipbook</a>
   </div>
 </div>
+</div><!-- /cl-main -->
+</div><!-- /cl-shell -->
+<div class="cl-scrim" data-cl-scrim></div>
 <script>
 (() => {
   const $ = s => document.querySelector(s);
+  // the space meter lives in the sidebar
+  { const u = document.getElementById('usage'), slot = document.getElementById('usage-slot'); if (u && slot) slot.replaceWith(u); }
   const L = (en, id) => window.I18N ? I18N.pick(en, id) : id;
   const el = (tag, props, ...children) => { const n = Object.assign(document.createElement(tag), props || {}); children.forEach(c => c != null && n.append(c)); return n; };
   const size = n => n >= 1073741824 ? (n / 1073741824).toFixed(1) + ' GB' : n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
@@ -316,7 +350,7 @@
       const data = await api('GET', '/api/library');
       books = data.books; folders = data.folders || [];
       renderUsage(data.usage);
-      $('#tools').hidden = false;
+      $('#tools').hidden = false; $('#new-folder').hidden = false;
       render();
       notice('');
     } catch (e) {
@@ -376,6 +410,7 @@
   // Search as you type; folders: open from the hash (a reload stays in the folder), rename, delete.
   $('#search').addEventListener('input', e => { query = e.target.value.trim(); render(); });
   $('#add-source').onclick = addSource;
+  $('#new-folder').onclick = () => newFolder();
   $('#back').onclick = () => openFolder((folderOf(here) || {}).parent || null);
   $('#rename-folder').onclick = async () => {
     const f = folderOf(here); if (!f) return;

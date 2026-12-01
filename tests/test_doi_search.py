@@ -37,6 +37,7 @@ class DoiTests(unittest.TestCase):
         self.assertEqual(server.query_dois('filsafat Jawa 2020'), [])
         self.assertEqual(len(server.query_dois(' '.join(f'10.1000/{i}' for i in range(30)))), server.DOI_MAX)
 
+    @unittest.skip('OpenAlex is switched off (anonymous search rate-limited, owner chose DOAJ + Crossref, 1 Dec 2026); keep for when it returns')
     def test_lookup_openalex_then_crossref(self):
         with mock.patch.object(server, 'ebook_get', side_effect=fake_get):
             out = server.journal_search('10.1371/journal.pone.0000308 10.5555/gamelan 10.9999/none', page=1, oa=True, lang='id')

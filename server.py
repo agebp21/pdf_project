@@ -2275,6 +2275,7 @@ def abstract_text(inverted, limit=700):
 
 
 def openalex_search(query, page=1, oa=True, year_from=None, year_to=None, lang=None, indonesia=False, sort='relevance'):
+    raise RuntimeError('Sumber pencarian ini sementara dinonaktifkan.')
     """OpenAlex articles for a query: dict(total, page, results=[...])."""
     filters = ['type:article|review']
     if oa:
@@ -2365,6 +2366,7 @@ AUTHOR_WORKS_MAX = 1000          # 5 pages of 200, most cited first
 
 
 def openalex_get(path, params):
+    raise RuntimeError('Sumber pencarian ini sementara dinonaktifkan.')
     """OpenAlex JSON for an API path, with the site's key / mailto; cached a day."""
     params = dict(params)
     if os.environ.get('OPENALEX_API_KEY'):
@@ -2475,7 +2477,7 @@ def doi_article(doi):
         params['mailto'] = os.environ['OPENALEX_MAILTO'].strip()
     article = None
     try:
-        article = openalex_article(ebook_get(f'https://api.openalex.org/works/doi:{quote(doi, safe="/")}?' + urlencode(params), 'OpenAlex'))
+        raise RuntimeError('Provider disabled')
     except RuntimeError:
         try:
             work = (ebook_get(f'https://api.crossref.org/works/{quote(doi, safe="/")}?mailto={quote(CONTACT_EMAIL)}', 'Crossref') or {}).get('message') or {}
@@ -2611,48 +2613,185 @@ def article_key(article):
     return (article.get('doi') or '').lower() or re.sub(r'[^a-z0-9]+', '', article['title'].lower())[:80]
 
 
-def journal_search(query, page=1, oa=True, year_from=None, year_to=None, lang=None, indonesia=False, sort='relevance'):
-    """Articles for a query: dict(total, page, results=[...]) from OpenAlex, with Semantic Scholar's
-    alongside when it can honour the filters (it has no language, country or sort filter)."""
-    dois = query_dois(query)
-    if dois:                   # a DOI typed in: those articles, whatever the filters (one page)
-        return doi_search(dois) if page == 1 else dict(total=0, page=page, results=[])
-    use_s2 = bool(os.environ.get('SEMANTIC_SCHOLAR_API_KEY', '').strip()) and sort == 'relevance' and not lang and not indonesia
-    if not use_s2:
-        return openalex_search(query, page, oa, year_from, year_to, lang, indonesia, sort)
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        jobs = [pool.submit(openalex_search, query, page, oa, year_from, year_to, lang, indonesia, sort),
-                pool.submit(s2_search, query, page, oa, year_from, year_to)]
-        outs, errors = [], []
-        for job in jobs:
-            try:
-                outs.append(job.result())
-            except RuntimeError as cause:
-                outs.append(None)
-                errors.append(cause)
-    first, second = outs
-    if first is None and second is None:
-        raise errors[0]
-    if first is None:
-        return dict(total=second['total'], page=page, results=second['results'])
-    if second is None or not second['results']:
-        return first
-    # The same article once: OpenAlex's entry, with Semantic Scholar's PDF link when it has none.
-    found = {article_key(a): a for a in first['results']}
-    extra = []
-    for a in second['results']:
-        same = found.get(article_key(a))
-        if same:
-            if not same['pdf'] and a['pdf']:
-                same['pdf'] = a['pdf']
-                same['oa'] = True
-        else:
-            found[article_key(a)] = a
-            extra.append(a)
+def cc_label(url):
+    """'https://creativecommons.org/licenses/by-sa/4.0/' -> 'cc-by-sa 4.0' (shown upper-case, like OpenAlex's 'cc-by')."""
+    if not url:
+        return ''
+    parts = [p for p in urlsplit(url).path.lower().split('/') if p]
+    if parts[:2] == ['publicdomain', 'zero']:
+        return 'cc0'
+    if parts[:1] == ['publicdomain']:
+        return 'public domain'
+    if parts[:1] == ['licenses'] and len(parts) > 1:
+        return 'cc-' + parts[1] + (' ' + parts[2] if len(parts) > 2 else '')
+    return 'cc'
+
+
+CROSSREF_SORTS = {'relevance': None, 'cited': 'is-referenced-by-count', 'newest': 'published'}
+
+
+def crossref_search(query, page=1, oa=True, year_from=None, year_to=None, sort='relevance'):
+    """Public metadata search. Only explicit Creative Commons licenses count as OA."""
+    filters = ['type:journal-article']
+    if year_from:
+        filters.append(f'from-pub-date:{year_from}-01-01')
+    if year_to:
+        filters.append(f'until-pub-date:{year_to}-12-31')
+    if oa:
+        filters.append('has-license:true')
+    params = {'query.bibliographic': query, 'rows': 100, 'offset': (page - 1) * 100,
+              'filter': ','.join(filters), 'mailto': CONTACT_EMAIL}
+    if CROSSREF_SORTS.get(sort):
+        params.update(sort=CROSSREF_SORTS[sort], order='desc')
+    key = 'crossref-search:' + json.dumps([params, oa], sort_keys=True)
+    hit = JOURNAL_CACHE.get(key)
+    if hit and time.time() - hit[0] < JOURNAL_CACHE_SECONDS:
+        return hit[1]
+    data = ebook_get('https://api.crossref.org/works?' + urlencode(params), 'Crossref').get('message') or {}
     results = []
-    for i in range(max(len(first['results']), len(extra))):          # alternate the two sources
-        results += first['results'][i:i + 1] + extra[i:i + 1]
-    return dict(total=max(first['total'], second['total']), page=page, results=results)
+    for work in data.get('items') or []:
+        if not work.get('title') or not work.get('DOI'):
+            continue
+        licenses = [str(item.get('URL') or '') for item in work.get('license') or []]
+        license_url = next((url for url in licenses if urlsplit(url).hostname in ('creativecommons.org', 'www.creativecommons.org')
+                            and urlsplit(url).path.startswith(('/licenses/', '/publicdomain/'))), '')
+        if oa and not license_url:
+            continue
+        names = [' '.join(filter(None, [a.get('given'), a.get('family')])) or a.get('name') or '' for a in work.get('author') or []]
+        names = [n for n in names if n]
+        doi = 'https://doi.org/' + work['DOI']
+        # Titles can carry escaped markup (&lt;b&gt;…): unescape first, then drop the tags.
+        results.append(dict(id='', title=re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', unescape(str(work['title'][0])))).strip(),
+            authors=names[:8], moreAuthors=max(0, len(names)-8), journal=(work.get('container-title') or [''])[0],
+            publisher=work.get('publisher') or '', year=((work.get('issued') or {}).get('date-parts') or [[None]])[0][0],
+            cited=work.get('is-referenced-by-count') or 0, language=work.get('language') or '',
+            doi=doi, link=doi, pdf='', oa=bool(license_url), license=cc_label(license_url), licenseUrl=license_url,
+            abstract=abstract_cut(re.sub(r'<[^>]+>', ' ', work.get('abstract') or '')), source='crossref',
+            volume=str(work.get('volume') or ''), issue=str(work.get('issue') or ''), pages=str(work.get('page') or ''), kind='article'))
+    result = dict(total=len(results), page=page, results=results,
+                  more=page * 100 < data.get('total-results', 0), filteredTotal=True)
+    if len(JOURNAL_CACHE) > 300:
+        JOURNAL_CACHE.clear()
+    JOURNAL_CACHE[key] = (time.time(), result)
+    return result
+
+
+DOAJ_LANGS = {'id': 'ID', 'en': 'EN', 'ms': 'MS'}
+
+
+def doaj_search(query, page=1, year_from=None, year_to=None, lang=None, indonesia=False, sort='relevance'):
+    """DOAJ (Directory of Open Access Journals) articles: every journal there is open access, and it
+    knows the journal's country and languages (2,700+ Indonesian journals), which Crossref does not."""
+    words = re.sub(r'[+\-&|!(){}\[\]^"~*?:\\/]', ' ', str(query or '')).split()   # query-syntax characters out
+    if not words:
+        return dict(total=0, page=page, results=[], more=False)
+    parts = ['(' + ' '.join(w.lower() for w in words) + ')']      # lower case: a typed AND/OR/NOT is a word, not an operator
+    if indonesia:
+        parts.append('bibjson.journal.country:ID')
+    if lang in DOAJ_LANGS:
+        parts.append('bibjson.journal.language:' + DOAJ_LANGS[lang])
+    if year_from or year_to:
+        parts.append(f'bibjson.year:[{year_from or "*"} TO {year_to or "*"}]')
+    params = {'page': page, 'pageSize': 50}
+    if sort == 'newest':
+        params['sort'] = 'bibjson.year.exact:desc'
+    url = 'https://doaj.org/api/search/articles/' + quote(' AND '.join(parts), safe='') + '?' + urlencode(params)
+    hit = JOURNAL_CACHE.get(url)
+    if hit and time.time() - hit[0] < JOURNAL_CACHE_SECONDS:
+        return hit[1]
+    data = ebook_get(url, 'DOAJ') or {}
+    results = []
+    for item in data.get('results') or []:
+        bib = item.get('bibjson') or {}
+        title = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', unescape(str(bib.get('title') or '')))).strip()
+        if not title:
+            continue
+        journal = bib.get('journal') or {}
+        doi = next((str(i.get('id') or '').strip() for i in bib.get('identifier') or [] if str(i.get('type', '')).lower() == 'doi' and i.get('id')), '')
+        doi = re.sub(r'^https?://(dx\.)?doi\.org/', '', doi, flags=re.I)
+        links = [l for l in bib.get('link') or [] if str(l.get('url') or '').startswith(('http://', 'https://'))]
+        pdf = next((l['url'] for l in links if str(l.get('content_type') or '').upper() == 'PDF'), '')
+        page_link = next((l['url'] for l in links if str(l.get('type') or '') == 'fulltext'), '')
+        names = [str(a.get('name') or '').strip() for a in bib.get('author') or [] if a.get('name')]
+        year = str(bib.get('year') or '')
+        first, last = str(bib.get('start_page') or ''), str(bib.get('end_page') or '')
+        results.append(dict(id='', title=title, authors=names[:8], moreAuthors=max(0, len(names) - 8),
+            journal=journal.get('title') or '', publisher=journal.get('publisher') or '',
+            year=int(year) if year.isdigit() else None, cited=0, language=', '.join(journal.get('language') or []),
+            doi=('https://doi.org/' + doi) if doi else '', link=page_link or (('https://doi.org/' + doi) if doi else ''),
+            pdf=pdf, oa=True, license='', abstract=abstract_cut(re.sub(r'<[^>]+>', ' ', unescape(str(bib.get('abstract') or '')))),
+            source='doaj', volume=str(journal.get('volume') or ''), issue=str(journal.get('number') or ''),
+            pages=first + ('-' + last if last and last != first else ''), kind='article'))
+    total = int(data.get('total') or 0)
+    result = dict(total=total, page=page, results=results, more=page * 50 < total)
+    if len(JOURNAL_CACHE) > 300:
+        JOURNAL_CACHE.clear()
+    JOURNAL_CACHE[url] = (time.time(), result)
+    return result
+
+
+def merge_journal_results(lists, sort):
+    """One list from several sources: the same DOI once (the first source's entry), sources taking
+    turns for relevance, newest first by year, and Crossref (which counts citations) first for 'cited'."""
+    if sort == 'cited':
+        lists = sorted(lists, key=lambda pair: pair[0] != 'crossref')
+    queues = [list(items) for _, items in lists]
+    order = []
+    while any(queues):
+        for queue in queues:
+            if queue:
+                order.append(queue.pop(0))
+    if sort == 'cited':
+        order = [item for _, items in lists for item in items]
+    latest = time.gmtime().tm_year + 1          # publishers sometimes type 2055: not a real year, so not 'newest'
+    for item in order:
+        if isinstance(item.get('year'), int) and item['year'] > latest:
+            item['year'] = None
+    seen, merged = set(), []
+    for item in order:
+        key = (item.get('doi') or '').lower() or (item.get('title') or '').lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        merged.append(item)
+    if sort == 'newest':
+        merged.sort(key=lambda item: item.get('year') or 0, reverse=True)
+    return merged
+
+
+def journal_search(query, page=1, oa=True, year_from=None, year_to=None, lang=None, indonesia=False, sort='relevance'):
+    """Articles from DOAJ and Crossref side by side (OpenAlex is off: anonymous search is rate-limited).
+    Country and language filters exist only in DOAJ, so those searches use DOAJ alone."""
+    if adult(query):
+        raise AdultSearch('Konten dewasa tidak tersedia di MyFlipbook Pro. Coba kata kunci lain.')
+    dois = query_dois(query)
+    if dois:
+        return doi_search(dois) if page == 1 else dict(total=0, page=page, results=[])
+    if os.environ.get('SEMANTIC_SCHOLAR_API_KEY', '').strip():
+        try:
+            result = s2_search(query, page, oa, year_from, year_to)
+            return dict(total=result['total'], page=page, results=result['results'])
+        except RuntimeError:
+            pass
+    jobs = [('doaj', doaj_search, (query, page, year_from, year_to, lang, indonesia, sort))]
+    if not indonesia and not lang:
+        jobs.append(('crossref', crossref_search, (query, page, oa, year_from, year_to, sort)))
+    lists, errors, more, total = [], [], False, 0
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        running = [(name, pool.submit(fn, *args)) for name, fn, args in jobs]
+        for name, job in running:
+            try:
+                part = job.result()
+            except RuntimeError as cause:
+                errors.append(cause)
+                continue
+            lists.append((name, part['results']))
+            more = more or bool(part.get('more'))
+            total += int(part.get('total') or 0)
+    if not lists and errors:
+        raise errors[0]
+    results = merge_journal_results(lists, sort)
+    return dict(total=total, page=page, results=results, more=more, filteredTotal=True)
 
 
 # ---------- The PDF behind a journal search result (for "Make a flipbook").
@@ -2714,15 +2853,15 @@ def pdf_links_in(html, base):
     return out[:6]
 
 
-def journal_candidates(work_id, hint='', doi=''):
-    pdfs, pages = ([hint] if hint else []), []
+def journal_candidates(work_id, hint='', doi='', page=''):
+    pdfs, pages = ([hint] if hint else []), ([page] if page else [])
     # A Semantic Scholar result is looked up in OpenAlex by its DOI (no S2 call: its rate limit is tight).
     lookup = work_id if WORK_ID.fullmatch(work_id) else ('doi:' + doi if doi else '')    # S2 / DOI-only: OpenAlex by the DOI
     try:
         params = {'select': 'doi,ids,best_oa_location,locations'}
         if os.environ.get('OPENALEX_MAILTO'):
             params['mailto'] = os.environ['OPENALEX_MAILTO'].strip()
-        work = ebook_get(f'https://api.openalex.org/works/{quote(lookup, safe=":/")}?' + urlencode(params), 'OpenAlex') if lookup else {}
+        work = {}
     except RuntimeError:
         work = {}
     for loc in [work.get('best_oa_location') or {}] + list(work.get('locations') or []):
@@ -2795,20 +2934,21 @@ def ebook_file(source, identifier):
     return data, name if name.lower().endswith('.pdf') else re.sub(r'[^\w.-]+', '_', identifier)[-80:] + '.pdf'
 
 
-def journal_pdf(work_id, hint='', doi=''):
+def journal_pdf(work_id, hint='', doi='', page=''):
     """{pdf, size} of an article's real PDF ('' when none is public). work_id: OpenAlex (W…) or
     Semantic Scholar (S2…); doi helps find the latter's PDF."""
     hint = hint if hint.startswith(('http://', 'https://')) and len(hint) < 2000 else ''
+    page = page if str(page or '').startswith(('http://', 'https://')) and len(page) < 2000 else ''   # the article page (DOAJ): its PDF link is read from it
     doi = re.sub(r'^https?://(dx\.)?doi\.org/', '', str(doi or ''), flags=re.I)
     doi = doi if DOI_RE.fullmatch(doi) else ''
-    if not (WORK_ID.fullmatch(work_id or '') or S2_ID.fullmatch(work_id or '') or (not work_id and doi)):
+    if not (WORK_ID.fullmatch(work_id or '') or S2_ID.fullmatch(work_id or '') or (not work_id and (doi or page))):
         raise ValueError('Artikel tidak dikenal.')
-    work_id = work_id or 'doi:' + doi.lower()          # known only by its DOI (Crossref)
+    work_id = work_id or ('doi:' + doi.lower() if doi else 'page:' + page)          # known only by its DOI (Crossref) or page (DOAJ)
     hit = JOURNAL_PDF_CACHE.get(work_id)
     if hit and time.time() - hit[0] < JOURNAL_CACHE_SECONDS:
         return hit[1]
     found, tried, deadline = dict(pdf='', size=0), set(), time.time() + 40
-    queue = journal_candidates(work_id, hint, doi)
+    queue = journal_candidates(work_id, hint, doi, page)
     # Not fetched here, a listed open-access PDF may still open in the reader's own browser
     # (publishers that refuse servers serve browsers): the first one is handed back as `open`.
     listed = [u for u in queue if re.search(r'\.pdf(\?|$)|[/=?&]pdf([/=?&]|$)|/pdf/', u, flags=re.I)]
@@ -2860,6 +3000,8 @@ def ebook_get(url, what, timeout=25, text=False):
             body = response.read(8 << 20).decode('utf-8', 'replace')
             return body if text else json.loads(body)
     except urllib.error.HTTPError as cause:
+        if cause.code == 429:   # busy source: a plain message, not a code
+            raise RuntimeError(f'Batas pencarian {what} sedang penuh. Coba lagi beberapa saat lagi.') from cause
         raise RuntimeError(f'{what} menolak permintaan ({cause.code}).') from cause
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as cause:
         raise RuntimeError(f'{what} tidak bisa dihubungi.') from cause
@@ -2925,6 +3067,8 @@ def archive_rank(books, terms):
 
 # Magazine shelves (the Magazine tab's category chips): words matched in the subject or title.
 MAGAZINE_CATEGORIES = {
+    # Indonesian magazines, tabloids and newsletters, also outside the magazine rack (owner, 1 Dec 2026); licensed ones only.
+    'indonesia': ('Majalah Indonesia', 'majalah OR tabloid OR buletin OR warta'),
     'teknologi': ('Teknologi & Komputer', 'computer OR computers OR computing OR technology OR software OR programming'),
     'fotografi': ('Fotografi', 'photography OR photographic OR camera OR photo'),
     'sains': ('Sains', 'science OR scientific OR physics OR astronomy OR chemistry'),
@@ -2961,7 +3105,11 @@ def archive_books(terms, page, lang, sort='relevance', category='', magazines=Fa
             'AND format:("Text PDF" OR PDF OR "Additional Text PDF")')
     if lang in EBOOK_LANGS:
         base += f' AND language:({EBOOK_LANGS[lang][1]} OR {EBOOK_LANGS[lang][0]})'
-    if category in MAGAZINE_CATEGORIES:
+    if magazines and category == 'indonesia':
+        words = MAGAZINE_CATEGORIES[category][1]
+        base = base.replace(shelf, f'(collection:magazine_rack OR title:({words}) OR subject:({words} OR magazine OR magazines))')
+        base += ' AND language:(ind OR Indonesian)'
+    elif category in MAGAZINE_CATEGORIES:
         words = MAGAZINE_CATEGORIES[category][1]
         base += f' AND (subject:({words}) OR title:({words}))'
     fields = [('fl[]', f) for f in ('identifier', 'title', 'creator', 'year', 'date', 'language', 'licenseurl', 'description',
@@ -3198,9 +3346,9 @@ def doab_books(terms, page, lang, sort='relevance', category=''):
     return books, page * EBOOK_PER_SOURCE < total
 
 
-EBOOK_SOURCES = {'archive': archive_books, 'openlibrary': openlibrary_books, 'gutenberg': gutenberg_books, 'doab': doab_books,
+EBOOK_SOURCES = {'archive': archive_books, 'openlibrary': openlibrary_books, 'doab': doab_books,
                  'google': google_books, 'oapen': oapen_books}
-EBOOK_DEFAULT = ('gutenberg', 'openlibrary', 'doab', 'archive', 'google')     # Gutenberg first: the same book wins as clean text; DOAB replaces OAPEN's REST (refuses servers)
+EBOOK_DEFAULT = ('openlibrary', 'doab', 'archive', 'google')
 
 
 def read_intent(query, sort):
@@ -3218,7 +3366,49 @@ def title_key(book):
     return re.sub(r'[^a-z0-9]+', '', book['title'].lower())[:60] + '|' + (re.sub(r'[^a-z]+', '', (book['authors'] or [''])[0].lower())[:12])
 
 
-def ebook_search(query, page=1, lang=None, source='all', sort='relevance', category=''):
+# Free books are mostly in English, and every source needs all the words: an Indonesian topic word
+# ("pemrograman") or a typo empties the list. With nothing found, the search tries again (owner, 1 Dec 2026).
+EBOOK_PHRASES_EN = {'basis data': 'database', 'bahasa inggris': 'english', 'sistem operasi': 'operating system',
+                    'jaringan komputer': 'computer network', 'kecerdasan buatan': 'artificial intelligence',
+                    'struktur data': 'data structures', 'rekayasa perangkat lunak': 'software engineering'}
+EBOOK_WORDS_EN = {
+    'pemrograman': 'programming', 'pemograman': 'programming', 'pemrogaman': 'programming', 'pemogramman': 'programming',
+    'program': 'programming', 'komputer': 'computer', 'jaringan': 'network', 'desain': 'design', 'grafis': 'graphic',
+    'matematika': 'mathematics', 'fisika': 'physics', 'kimia': 'chemistry', 'biologi': 'biology', 'sejarah': 'history',
+    'ekonomi': 'economics', 'akuntansi': 'accounting', 'manajemen': 'management', 'pemasaran': 'marketing',
+    'statistika': 'statistics', 'statistik': 'statistics', 'filsafat': 'philosophy', 'psikologi': 'psychology',
+    'hukum': 'law', 'kedokteran': 'medicine', 'keperawatan': 'nursing', 'pertanian': 'agriculture', 'teknik': 'engineering',
+    'listrik': 'electrical', 'elektronika': 'electronics', 'arsitektur': 'architecture', 'seni': 'art', 'musik': 'music',
+    'fotografi': 'photography', 'pendidikan': 'education', 'agama': 'religion', 'bisnis': 'business', 'keuangan': 'finance',
+    'masak': 'cooking', 'resep': 'recipes', 'kesehatan': 'health', 'gizi': 'nutrition', 'geografi': 'geography',
+    'astronomi': 'astronomy', 'robotika': 'robotics', 'algoritma': 'algorithms', 'perangkat': 'software', 'lunak': '',
+}
+EBOOK_GENERIC = {'pemrograman', 'pemograman', 'pemrogaman', 'pemogramman', 'belajar', 'panduan', 'pengantar', 'dasar', 'buku',
+                 'ebook', 'e-book', 'tutorial', 'cara', 'mudah', 'lengkap', 'untuk', 'pemula', 'modul', 'materi', 'tentang', 'dan',
+                 'dengan', 'menggunakan', 'memakai', 'teori', 'praktik', 'praktis', 'konsep'}
+
+
+def relaxed_queries(terms, lang=None):
+    """Other ways to ask when a search finds nothing: Indonesian words in English (not when the
+    reader wants Indonesian books), then without the generic words."""
+    text = ' '.join(str(terms or '').lower().split())
+    tries = []
+    if lang != 'id':
+        english = text
+        for phrase, word in EBOOK_PHRASES_EN.items():
+            english = english.replace(phrase, word)
+        english = ' '.join(w for w in (EBOOK_WORDS_EN.get(w, '' if w in EBOOK_GENERIC else w) for w in english.split()) if w)
+        tries.append(english)
+    core = ' '.join(w for w in text.split() if w not in EBOOK_GENERIC)
+    tries.append(core)
+    out = []
+    for t in tries:
+        if len(t) >= 2 and t != text and t not in out:
+            out.append(t)
+    return out
+
+
+def ebook_search(query, page=1, lang=None, source='all', sort='relevance', category='', _retry=False):
     """Books (or magazines) with a PDF: dict(page, more, results=[...], errors=[...]). Sources
     run side by side; one source failing still returns the other's books. An empty query
     browses (the most read first)."""
@@ -3233,7 +3423,7 @@ def ebook_search(query, page=1, lang=None, source='all', sort='relevance', categ
     key = json.dumps(['ebook', terms.lower(), page, lang, source, sort, category])
     hit = JOURNAL_CACHE.get(key)
     if hit and time.time() - hit[0] < JOURNAL_CACHE_SECONDS:
-        return hit[1]
+        return hit[1] if hit[1]['results'] or _retry else ebook_retry(hit[1], terms, page, lang, source, sort, category)
     if source == 'magazine':
         wanted = [archive_magazines]
     elif source in EBOOK_SOURCES:
@@ -3241,9 +3431,10 @@ def ebook_search(query, page=1, lang=None, source='all', sort='relevance', categ
     else:
         wanted = [EBOOK_SOURCES[name] for name in EBOOK_DEFAULT]
     if not terms:
-        # Browsing: Gutenberg's most read (curated, public domain) for books; Archive's open book
-        # collections mix in pirated uploads when sorted by downloads, so only its magazine shelf browses.
-        wanted = [fn for fn in wanted if fn in (archive_magazines, gutenberg_books)] or [gutenberg_books]
+        # Only the magazine shelf browses without a query; books start with a search.
+        wanted = [fn for fn in wanted if fn is archive_magazines]
+        if not wanted:
+            return dict(page=page, more=False, results=[], errors=[])
     lists, more, errors = [], False, []
     with ThreadPoolExecutor(max_workers=4) as pool:
         for job in [pool.submit(fn, terms, page, lang, sort, category) for fn in wanted]:
@@ -3269,6 +3460,20 @@ def ebook_search(query, page=1, lang=None, source='all', sort='relevance', categ
         if len(JOURNAL_CACHE) > 300:
             JOURNAL_CACHE.clear()
         JOURNAL_CACHE[key] = (time.time(), out)
+    return out if results or _retry else ebook_retry(out, terms, page, lang, source, sort, category)
+
+
+def ebook_retry(out, terms, page, lang, source, sort, category):
+    """An empty first page: the same search in other words (relaxed_queries); the page says which."""
+    if not terms or page != 1 or source == 'magazine':
+        return out
+    for other in relaxed_queries(terms, lang):
+        try:
+            found = ebook_search(other, page, lang, source, sort, category, _retry=True)
+        except (ValueError, RuntimeError):
+            continue
+        if found['results']:
+            return dict(found, relaxed=other, asked=terms)
     return out
 
 
@@ -4423,7 +4628,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json(502, {'error': str(cause)})
 
     def ebooks_route(self):
-        """GET /api/ebooks?q=&page=&lang=&src=all|archive|openlibrary|gutenberg|google|oapen|magazine&sort=&cat=
+        """GET /api/ebooks?q=&page=&lang=&src=all|archive|openlibrary|google|oapen|magazine&sort=&cat=
         -> books with a PDF. An empty q browses (the most read first)."""
         query = parse_qs(urlsplit(self.path).query)
         one = lambda name, default='': (query.get(name) or [default])[0].strip()
@@ -4889,7 +5094,7 @@ class Handler(SimpleHTTPRequestHandler):
         if path == '/api/journals/pdf':
             query = parse_qs(urlsplit(self.path).query)
             try:
-                found = journal_pdf((query.get('id') or [''])[0], (query.get('pdf') or [''])[0], (query.get('doi') or [''])[0])
+                found = journal_pdf((query.get('id') or [''])[0], (query.get('pdf') or [''])[0], (query.get('doi') or [''])[0], (query.get('page') or [''])[0])
             except ValueError as cause:
                 self.send_json(400, {'error': str(cause)})
             else:

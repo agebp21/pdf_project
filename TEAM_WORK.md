@@ -1,5 +1,11 @@
 # Koordinasi tim AI
 
+## Pekerjaan terbaru — 1 Desember 2026
+
+- JOURNALS-CROSSREF (Codex): OpenAlex dimatikan (pencarian anonim kena 429, server belum punya OPENALEX_API_KEY); pencarian jurnal lewat Crossref, OA = berlisensi Creative Commons. Tab Penulis disembunyikan; Gutenberg dihapus dari sumber ebook (gutenberg.org 503). Notebook dan Perpustakaan mulai dibuat bergaya Flipbook; Studio Notebook disembunyikan (dikonfirmasi owner).
+
+- JOURNALS-DOAJ + TOOL-PAGES-CHAT (Claude, PC owner): melanjutkan pekerjaan Codex di atas. Jurnal: DOAJ + Crossref berdampingan (duplikat DOI sekali, satu sumber gagal sumber lain tetap), filter Jurnal terbitan Indonesia/Bahasa via DOAJ, urutan relevan/terbaru/dikutip, judul tanpa tag, label lisensi pendek, tahun mustahil diabaikan, pesan 429 ramah, halaman artikel DOAJ dipakai mencari PDF. Ebook: pencarian kosong dicoba ulang (kata Indonesia → Inggris, salah ketik, tanpa kata umum) dengan pemberitahuan. Majalah: rak Majalah Indonesia (Internet Archive, berlisensi, 272 judul). Tata letak gaya Flipbook (`assets/chat-layout.css/.js`) untuk Converter (sidebar semua alat), Perpustakaan, AI Ringkasan, Editor; mahkota sidebar Flipbook dikembalikan rata kanan. Converter: alat satu file "Ganti file" + pemberitahuan, 10 alat konversi bisa banyak file → satu ZIP. Tes baru di test_journals/test_ebooks; 4 tes khusus OpenAlex di-skip dengan alasan. Google Books tidak aktif di live (GOOGLE_BOOKS_API_KEY kosong di VPS).
+
 ## Pekerjaan terbaru — 30 November 2026
 
 - CHAT-LAYOUT-LIVE (Claude, PC owner): `ba29584` live (statis, tanpa restart). Flipbook bergaya chat (sidebar penuh tinggi + drawer di layar sempit, banner numa di judul dihapus), toolbar pembaca satu baris (mengecil sampai 60 %, lalu geser di HP), header situs bersih selebar layar, dan kartu file Converter satu kolom. Dikerjakan sesi lain atas permintaan owner; sesi ini hanya review, tes, commit, push, deploy. Belum ada QA browser live desktop/HP — cek dulu sebelum mengubah lagi. `assets/chat-layout.css/js` tidak dirujuk siapa pun dan sengaja tidak di-commit. Python: 13 gagal + 7 error lama karena `pymupdf` tidak terpasang di PC ini (bukan dari perubahan ini). Backup/checksum di DEPLOY.md.

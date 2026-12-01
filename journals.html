@@ -68,6 +68,7 @@
   .actions .clay-btn{padding:8px 14px;font-size:12px;text-decoration:none}
   .empty{padding:36px 20px;text-align:center;color:#57534E}
   .notice{margin:14px 0 0;padding:14px 16px;border-radius:16px;font-size:13px;background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C}
+  .notice.info{background:#EFF6EC;border-color:#BBD8B0;color:#1A3C34}
   .load-more{display:block;margin:18px auto 0}
   .rights{margin:22px 2px 0;font-size:11.5px;color:#78716C;line-height:1.6}
   .tabs{display:inline-flex;gap:4px;padding:4px;margin:0 0 12px;border-radius:999px;background:#F3EFE6}
@@ -106,6 +107,8 @@
   [hidden]{display:none!important}
   @media (max-width:560px){.search-row{flex-direction:column}.search-row button{width:100%}h1{font-size:26px}.book .cover{width:64px;height:90px}
     .list.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.book{flex-direction:column}.detail-body .book .cover{width:110px;height:156px}}
+  #rights-ebook,#rights-magazine,#tab-authors{display:none!important}
+  /* Country and language come from DOAJ (owner, 1 Dec 2026): with either filter on, DOAJ alone answers. */
 </style>
 </head>
 <body>
@@ -127,14 +130,14 @@
     </div>
     <div class="filters" id="filters-journal">
       <label><input id="oa" type="checkbox" checked> <span data-en="Open access only">Hanya open access</span></label>
-      <label><input id="indonesia" type="checkbox"> <span data-en="Authors from Indonesia">Penulis dari Indonesia</span></label>
+      <label><input id="indonesia" type="checkbox"> <span data-en="Journals published in Indonesia">Jurnal terbitan Indonesia</span></label>
       <label><span data-en="Language">Bahasa</span> <select id="lang"><option value="" data-en="All">Semua</option><option value="id">Indonesia</option><option value="en">English</option><option value="ms">Melayu</option></select></label>
       <label><span data-en="Year">Tahun</span> <input id="from" type="number" min="1900" max="2100" placeholder="dari" data-en-ph="from"> – <input id="to" type="number" min="1900" max="2100" placeholder="sampai" data-en-ph="to"></label>
       <label class="sort-row"><span data-en="Sort">Urutkan</span> <select id="sort"><option value="relevance" data-en="Most relevant">Paling relevan</option><option value="cited" data-en="Most cited">Paling banyak dikutip</option><option value="newest" data-en="Newest">Terbaru</option></select></label>
     </div>
     <div class="filters" id="filters-ebook" hidden>
       <label><span data-en="Language">Bahasa</span> <select id="book-lang"><option value="" data-en="All">Semua</option><option value="id">Indonesia</option><option value="en">English</option><option value="ms">Melayu</option></select></label>
-      <label id="book-src-label"><span data-en="Source">Sumber</span> <select id="book-src"><option value="all" data-en="All">Semua</option><option value="gutenberg" data-en="Project Gutenberg (classics)">Project Gutenberg (klasik)</option><option value="openlibrary">Open Library</option><option value="google">Google Books</option><option value="archive">Internet Archive</option><option value="doab" data-en="DOAB / OAPEN (academic books)">DOAB / OAPEN (buku akademik)</option></select></label>
+      <label id="book-src-label"><span data-en="Source">Sumber</span> <select id="book-src"><option value="all" data-en="All">Semua</option><option value="openlibrary">Open Library</option><option value="google">Google Books</option><option value="archive">Internet Archive</option><option value="doab" data-en="DOAB / OAPEN (academic books)">DOAB / OAPEN (buku akademik)</option></select></label>
       <label><span data-en="Sort">Urutkan</span> <select id="book-sort"><option value="relevance" data-en="Most relevant">Paling relevan</option><option value="popular" data-en="Most popular">Terpopuler</option><option value="newest" data-en="Newest">Terbaru</option><option value="oldest" data-en="Oldest">Terlawas</option></select></label>
     </div>
     <div class="chips" id="cats" hidden role="group" aria-label="Kategori" data-en-aria="Categories"></div>
@@ -155,7 +158,7 @@
 
   <p class="rights" id="rights-ebook" hidden data-en="Books from &lt;a href=&quot;https://www.gutenberg.org&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;Project Gutenberg&lt;/a&gt; (public-domain classics; the flipbook is made from their text), &lt;a href=&quot;https://openlibrary.org&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;Open Library&lt;/a&gt; (books free to read, scanned by Internet Archive), &lt;a href=&quot;https://books.google.com&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;Google Books&lt;/a&gt; (free e-books; their PDF can only be downloaded in your own browser), &lt;a href=&quot;https://library.oapen.org&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;OAPEN Library&lt;/a&gt; (open-access academic books) and DOAB, the Directory of Open Access Books (open in your browser) and &lt;a href=&quot;https://archive.org&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;Internet Archive&lt;/a&gt; (only books their uploader released under a Creative Commons / public-domain licence; lending-only books are not shown). Internet Archive licences are &lt;b&gt;the uploader&#x27;s claim&lt;/b&gt; — check before commercial use, and respect the licence (e.g. BY: credit the author, NC: not for commercial use, ND: no changes). Adult content is not shown. Flipbooks can be made from PDFs up to 60 MB.">Buku dari <a href="https://www.gutenberg.org" target="_blank" rel="noopener noreferrer">Project Gutenberg</a> (karya klasik domain publik; flipbook dibuat dari teksnya), <a href="https://openlibrary.org" target="_blank" rel="noopener noreferrer">Open Library</a> (buku yang boleh dibaca bebas, hasil pindai Internet Archive), <a href="https://books.google.com" target="_blank" rel="noopener noreferrer">Google Books</a> (e-book gratis; PDF-nya hanya bisa diunduh lewat browser Anda), <a href="https://library.oapen.org" target="_blank" rel="noopener noreferrer">OAPEN Library</a> (buku akademik open access) dan DOAB, Directory of Open Access Books (dibuka di browser Anda), dan <a href="https://archive.org" target="_blank" rel="noopener noreferrer">Internet Archive</a> (hanya buku berlisensi Creative Commons / domain publik dari pengunggahnya; buku pinjaman tidak ditampilkan). Lisensi Internet Archive adalah <b>klaim pengunggah</b> — cek dulu sebelum dipakai untuk hal komersial, dan hormati lisensinya (mis. BY wajib mencantumkan penulis, NC bukan untuk komersial, ND tidak boleh diubah). Konten dewasa tidak ditampilkan. Flipbook bisa dibuat dari PDF hingga 60 MB.</p>
   <p class="rights" id="rights-magazine" hidden data-en="Magazines from <a href=&quot;https://archive.org/details/magazine_rack&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;>Internet Archive</a>: only issues their uploader released under a Creative Commons / public-domain licence. These licences are <b>the uploader&#39;s claim</b> — check before commercial use and respect the licence. Flipbooks can be made from PDFs up to 60 MB.">Majalah dari <a href="https://archive.org/details/magazine_rack" target="_blank" rel="noopener noreferrer">Internet Archive</a>: hanya edisi yang diberi lisensi Creative Commons / domain publik oleh pengunggahnya. Lisensi ini adalah <b>klaim pengunggah</b> — cek dulu sebelum dipakai untuk hal komersial dan hormati lisensinya. Flipbook bisa dibuat dari PDF hingga 60 MB.</p>
-  <p class="rights" id="rights-journal" data-en="Article data from <a href=&quot;https://openalex.org&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;>OpenAlex</a> (CC0) and <a href=&quot;https://www.semanticscholar.org&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;>Semantic Scholar</a> (Semantic Scholar API, Allen Institute for AI). Only open-access articles with a public PDF can be turned into a flipbook; respect each article&#39;s licence (e.g. CC-BY: credit the authors and source). Closed articles can still be opened on the publisher&#39;s site.">Data artikel dari <a href="https://openalex.org" target="_blank" rel="noopener noreferrer">OpenAlex</a> (CC0) dan <a href="https://www.semanticscholar.org" target="_blank" rel="noopener noreferrer">Semantic Scholar</a> (Semantic Scholar API, Allen Institute for AI). Hanya artikel open access dengan berkas PDF publik yang bisa dijadikan flipbook; hormati lisensi tiap artikel (mis. CC-BY wajib mencantumkan penulis dan sumber). Artikel tertutup tetap bisa dibuka di situs penerbitnya.</p>
+  <p class="rights" id="rights-journal" data-en="Article data from <a href=&quot;https://doaj.org&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;>DOAJ</a> and <a href=&quot;https://www.crossref.org&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;>Crossref</a>. Open access: a DOAJ journal, or a Creative Commons license.">Data artikel dari <a href="https://doaj.org" target="_blank" rel="noopener noreferrer">DOAJ</a> dan <a href="https://www.crossref.org" target="_blank" rel="noopener noreferrer">Crossref</a>. Akses terbuka: jurnal DOAJ, atau artikel berlisensi Creative Commons.</p>
   <dialog id="detail" class="detail" aria-labelledby="detail-title">
     <div class="detail-bar"><button type="button" id="detail-back" hidden data-en="← Back to the series">← Kembali ke seri</button><span></span><button type="button" id="detail-close" data-en="Close ✕">Tutup ✕</button></div>
     <div class="detail-body" id="detail-body"></div>
@@ -172,12 +175,13 @@
   const locale = () => L('en-US', 'id-ID');
   const SOURCE = {oapen: 'OAPEN', archive: 'Internet Archive', openlibrary: 'Open Library', gutenberg: 'Gutenberg', google: 'Google Books', doab: 'DOAB'};
   // Magazine shelves (keys as the server's MAGAZINE_CATEGORIES).
-  const CATS = {teknologi: ['Technology & Computers', 'Teknologi & Komputer'], fotografi: ['Photography', 'Fotografi'], sains: ['Science', 'Sains'],
+  const CATS = {indonesia: ['Indonesian magazines', 'Majalah Indonesia'], teknologi: ['Technology & Computers', 'Teknologi & Komputer'], fotografi: ['Photography', 'Fotografi'], sains: ['Science', 'Sains'],
                 desain: ['Design & Art', 'Desain & Seni'], elektronik: ['Radio & Electronics', 'Radio & Elektronik'], otomotif: ['Automotive', 'Otomotif'],
                 musik: ['Music', 'Musik'], sejarah: ['History', 'Sejarah'], gayahidup: ['Lifestyle', 'Gaya Hidup'], hobi: ['Games & Hobbies', 'Game & Hobi']};
   let mode = 'journal', page = 1, busy = false, category = '';
+  let searchVersion = 0;
   let groups = new Map(), shownBooks = 0;     // magazine issues of one series share a tile
-  function notice(text) { $('#notice').textContent = text || ''; $('#notice').hidden = !text; }
+  function notice(text, info = false) { $('#notice').textContent = text || ''; $('#notice').hidden = !text; $('#notice').classList.toggle('info', !!(text && info)); }
   // Journal (articles, OpenAlex) or Ebook (full books with a PDF).
   function setMode(next, run) {
     mode = ['ebook', 'magazine'].includes(next) ? next : 'journal';
@@ -197,7 +201,7 @@
                                       : L('No matching articles. Try other keywords or turn off “Open access only”.', 'Tidak ada artikel yang cocok. Coba kata kunci lain atau matikan “Hanya open access”.');
     $('#list').replaceChildren(); $('#meta').textContent = ''; $('#empty').hidden = true; $('#more').hidden = true; notice('');
     shownArticles = []; citeBar();
-    // Ebook and magazine tabs open on a shelf (the most read) when nothing is typed.
+    // Magazines browse a shelf; books require a search keyword.
     if (run && ($('#q').value.trim().length >= 2 || ebook)) search(false); else history.replaceState(null, '', '?' + params());
   }
   function chips() {
@@ -246,7 +250,7 @@
   const picked = new Map();
   function citeBar() {
     const n = picked.size;
-    $('#cite-bar').hidden = mode !== 'journal' || !shownArticles.length;
+    $('#cite-bar').hidden = true;
     $('#cite-what').textContent = n ? L(`Export citations — ${n} picked:`, `Ekspor sitasi — ${n} terpilih:`)
                                     : L(`Export citations — all ${shownArticles.length} shown (or pick some):`, `Ekspor sitasi — semua ${shownArticles.length} yang tampil (atau pilih):`);
     $('#cite-clear').hidden = !n;
@@ -282,9 +286,9 @@
     const badges = el('div', {className: 'badges'},
       el('span', {className: 'badge ' + (a.oa ? 'oa' : 'closed'), textContent: a.oa ? '🔓 Open access' : L('🔒 Closed', '🔒 Tertutup')}),
       a.license ? el('span', {className: 'badge', textContent: a.license.toUpperCase()}) : null,
-      el('span', {className: 'badge', textContent: a.cited.toLocaleString(locale()) + L(' citations', ' kutipan')}),
+      a.source === 'doaj' ? null : el('span', {className: 'badge', textContent: a.cited.toLocaleString(locale()) + L(' citations', ' kutipan')}),   // DOAJ has no citation counts
       langName(a.language) ? el('span', {className: 'badge', textContent: langName(a.language)}) : null,
-      a.source === 's2' ? el('span', {className: 'badge', textContent: 'Semantic Scholar'}) : null);
+      a.source === 's2' ? el('span', {className: 'badge', textContent: 'Semantic Scholar'}) : a.source === 'doaj' ? el('span', {className: 'badge', textContent: 'DOAJ'}) : null);
     const key = a.id || a.doi || a.title;
     const pickBox = el('input', {type: 'checkbox', checked: picked.has(key)});
     const pick = el('label', {className: 'pick', title: L('Pick for exporting citations', 'Pilih untuk ekspor sitasi')}, pickBox, L('Pick', 'Pilih'));
@@ -395,7 +399,7 @@
   function articlePdf(a) {
     const key = 'article:' + (a.id || a.doi);
     if (!pdfs.has(key)) {
-      pdfs.set(key, fetch('/api/journals/pdf?' + new URLSearchParams({id: a.id, pdf: a.pdf || '', doi: a.doi || ''}), {headers: {Accept: 'application/json'}})
+      pdfs.set(key, fetch('/api/journals/pdf?' + new URLSearchParams({id: a.id, pdf: a.pdf || '', doi: a.doi || '', page: a.source === 'doaj' ? (a.link || '') : ''}), {headers: {Accept: 'application/json'}})
         .then(async r => {
           const data = await r.json().catch(() => ({}));
           if (!r.ok) throw Object.assign(Error(data.error || L('No public PDF was found for this article.', 'PDF artikel ini tidak ditemukan.')), {open: data.open || ''});
@@ -536,7 +540,10 @@
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });     // the backdrop
   async function search(next) {
     const q = $('#q').value.trim();
-    if ((mode === 'journal' ? q.length < 2 : q.length === 1) || busy) return;
+    if (next && busy) return;
+    const version = ++searchVersion;
+    notice('');
+    if (mode === 'journal' ? q.length < 2 : q.length === 1) { busy = false; return; }
     busy = true; notice('');
     page = next ? page + 1 : 1;
     const p = params(); p.set('page', String(page));
@@ -551,6 +558,7 @@
     try {
       const response = await fetch((ebook ? '/api/ebooks?' : '/api/journals?') + p, {headers: {Accept: 'application/json'}});
       const data = await response.json().catch(() => ({}));
+      if (version !== searchVersion || asked !== mode) return;
       if (!response.ok) throw Error(data.error || L('Search failed.', 'Pencarian gagal.'));
       if (asked !== mode) return;        // switched tab meanwhile
       if (!next) shownArticles = [];
@@ -561,13 +569,19 @@
       if (ebook) {
         if (data.browse) {
           const cat = mode === 'magazine' && CATS[category] ? L(...CATS[category]) : '';
-          $('#shelf').textContent = mode === 'magazine' ? (cat ? L(`${cat} magazines`, `Majalah ${cat}`) : L('Popular magazines', 'Majalah Populer'))
+          $('#shelf').textContent = mode === 'magazine' ? (category === 'indonesia' ? cat : cat ? L(`${cat} magazines`, `Majalah ${cat}`) : L('Popular magazines', 'Majalah Populer'))
                                                         : L('Most-read classics', 'Buku Klasik Terpopuler');
           $('#shelf').hidden = false;
         }
         $('#meta').textContent = !shown ? '' : mode === 'magazine' ? L(`Showing ${shown} magazines`, `Menampilkan ${shown} majalah`)
                                                                  : L(`Showing ${shown} books`, `Menampilkan ${shown} buku`);
         if (data.errors && data.errors.length && !shown) notice(L('Some sources did not answer: ', 'Sebagian sumber tidak menjawab: ') + data.errors.join(' '));
+        // Nothing for the words typed: the server searched other words (English topic words, or without
+        // generic ones). Say so, and keep them in the box so "Load more" asks the same.
+        if (data.relaxed && !next) {
+          $('#q').value = data.relaxed;
+          notice(L(`No results for “${data.asked}”. Showing results for “${data.relaxed}”.`, `Tidak ada hasil untuk “${data.asked}”. Menampilkan hasil untuk “${data.relaxed}”.`), true);
+        }
         $('#empty').hidden = shown > 0;
         $('#more').hidden = !data.more || page >= 50;
       } else {
@@ -592,10 +606,11 @@
           }
         }
         $('#empty').hidden = data.total > 0;
-        $('#more').hidden = shown >= data.total || !data.results.length || page >= 50;
+        if (data.filteredTotal) $('#meta').textContent = L(`Showing ${shown} articles`, `Menampilkan ${shown} artikel`);
+        $('#more').hidden = page >= 50 || (typeof data.more === 'boolean' ? !data.more : shown >= data.total || !data.results.length);
       }
-    } catch (cause) { notice(cause.message); if (!next) $('#meta').textContent = ''; }
-    finally { busy = false; $('#more').textContent = L('Load more', 'Muat lebih banyak'); }
+    } catch (cause) { if (version !== searchVersion || asked !== mode) return; notice(cause.message); if (!next) $('#meta').textContent = ''; }
+    finally { if (version === searchVersion) { busy = false; $('#more').textContent = L('Load more', 'Muat lebih banyak'); } }
   }
   $('#search').addEventListener('submit', event => { event.preventDefault(); search(false); });
   ['#sort', '#oa', '#indonesia', '#lang'].forEach(s => $(s).addEventListener('change', () => { if ($('#q').value.trim().length >= 2) search(false); }));

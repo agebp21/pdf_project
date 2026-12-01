@@ -274,11 +274,18 @@
   ::-webkit-scrollbar{height:6px}
   ::-webkit-scrollbar-thumb{background:#D8D2C2;border-radius:999px}
 </style>
+<link rel="stylesheet" href="assets/chat-layout.css?v=1">
+<script src="assets/chat-layout.js?v=1" defer></script>
 </head>
-<body class="relative">
+<body class="relative cl-page">
   <!-- top bar -->
   <header data-site-header></header>
 
+  <!-- Chat-style layout (owner, 1 Dec 2026): every tool in the left sidebar, the tool on the right. -->
+  <div class="cl-shell">
+  <aside class="cl-side" id="cl-side" aria-label="Semua alat" data-en-aria="All tools"><div id="toolList"></div></aside>
+  <div class="cl-main">
+  <button type="button" class="cl-toggle" data-cl-toggle aria-controls="cl-side" aria-expanded="false"><span aria-hidden="true">☰</span> <span data-en="All tools">Semua alat</span></button>
   <!-- header converter -->
   <header class="relative z-10 max-w-[1440px] mx-auto px-4 pt-8 pb-2 text-center">
     <p class="inline-flex text-[10px] font-extrabold tracking-[.18em] bg-white border border-[#E8E2D4] rounded-full px-3 py-1 shadow-[0_4px_12px_rgba(28,25,23,0.07)]" data-en="✦ CONVERTER • PRIVACY-FIRST • 100% IN BROWSER">✦ KONVERTER • PRIVASI UTAMA • 100% DI BROWSER</p>
@@ -350,6 +357,9 @@
       </div><!-- /grid -->
     </main>
   </div>
+  </div><!-- /cl-main -->
+  </div><!-- /cl-shell -->
+  <div class="cl-scrim" data-cl-scrim></div>
 
 <script>
 const TOOLS = [
@@ -418,19 +428,16 @@ function checkLibs(){
 }
 setTimeout(checkLibs, 800);
 function renderToolList(){
-  // Sidebar was removed for production (tool switching via index catalog).
-  // Kept as a no-op guard so setTool/init/langchange keep working.
+  // The sidebar (assets/chat-layout.css): every tool, grouped like the homepage, the open one marked.
   const el=$('#toolList');
   if(!el) return;
-  el.innerHTML = TOOLS.map(t=>`
-    <button onclick="setTool('${t.id}')" class="tool-pill w-full text-left px-3 py-2.5 rounded-xl border flex items-center gap-3 ${active===t.id?'active':'bg-white border-gray-200 hover:bg-gray-50'}">
-      <span class="w-9 h-9 rounded-lg grid place-items-center text-[11px] font-bold shrink-0" style="background:${t.bg};color:${t.color};border:1px solid ${t.color}18">${t.icon}</span>
-      <span class="min-w-0">
-        <span class="block text-xs font-bold leading-none truncate">${TT(t)}</span>
-        <span class="block text-[11px] leading-none mt-1 truncate ${active===t.id?'text-white/70':'text-gray-500'}">${t.cat}</span>
-      </span>
-    </button>
-  `).join('');
+  const CAT_ID={'Convert PDF':'Konversi PDF','Organize PDF':'Atur PDF','Optimize PDF':'Optimalkan PDF','Edit PDF':'Edit PDF','PDF Security':'Keamanan PDF','PDF Intelligence':'Kecerdasan PDF','Workflows':'Alur kerja'};
+  const order=['Convert PDF','Organize PDF','Edit PDF','Optimize PDF','PDF Security','PDF Intelligence','Workflows'];
+  const cats=[...new Set([...order.filter(c=>TOOLS.some(t=>t.cat===c)), ...TOOLS.map(t=>t.cat)])];
+  el.innerHTML=cats.map(cat=>`<p class="cl-label">${L(cat, CAT_ID[cat]||cat)}</p>`+TOOLS.filter(t=>t.cat===cat).map(t=>`
+    <button type="button" class="cl-row${active===t.id?' is-on':''}" onclick="setTool('${t.id}')"${active===t.id?' aria-current="page"':''}>
+      <span class="cl-ic" style="background:${t.bg};color:${t.color}" aria-hidden="true">${t.icon}</span><span>${TT(t)}</span>
+    </button>`).join('')).join('');
 }
 function renderHeader(){
   const t = TOOLS.find(x=>x.id===active);

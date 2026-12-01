@@ -1,5 +1,7 @@
 # Handoff — PDF Project & Flipbook
 
+Update 2026-12-01 (sumber & tata letak): jurnal = DOAJ + Crossref (OpenAlex mati sampai ada OPENALEX_API_KEY; filter negara/bahasa hanya DOAJ). Ebook tanpa Gutenberg; pencarian kosong otomatis dicoba dengan kata lain (`relaxed_queries`). Majalah punya kategori `indonesia`. Halaman alat memakai sidebar bergaya Flipbook lewat `assets/chat-layout.css` + `assets/chat-layout.js` (Converter, Perpustakaan) atau CSS halaman sendiri (Notebook, Editor). Converter: `BATCH_TOOLS` memproses banyak file menjadi satu ZIP.
+
 Update 2026-11-30 (font): keputusan owner, seluruh UI memakai Plus Jakarta Sans (judul tebal 800, isi 400–600). Fraunces tidak dipakai lagi.
 
 Koreksi 2026-11-30 (login satu halaman, `780aa3e`): alur email → password bertahap di bawah dibatalkan owner. `login.html` kini satu halaman: Google di atas, lalu email + password (ringkas bila Google tersedia), tautan Daftar membuka Nama + password baru.
