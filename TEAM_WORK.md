@@ -2,6 +2,8 @@
 
 ## Pekerjaan terbaru — 1 Desember 2026
 
+- SUMMARY-MENU + PAID-LOGIN (Claude, PC owner): `411cde2` live dengan restart. Ringkas buku: menu panjang + gaya bahasa, hasil di kartu chat; akun Medium/Pro melewati pilihan "Coba gratis / Pilih paket" setelah login. Detail di DEPLOY.md.
+
 - FLIPBOOK-READER-SIMPLE (Claude, PC owner): `8aa0904` live dengan restart. Penanda satu tombol; stabilo tanpa AI/catatan otomatis; Translate buku + Ringkas buku Premium (server mengunci translate-free untuk Basic); tombol suara ikon saja. Detail di DEPLOY.md.
 
 - NUMA-COMMUNITY-TEXT (Claude, PC owner): `ae40e42` live (statis): kartu Komunitas kini "Gabung komunitas" untuk pengguna MyFlipbook Pro di numa. Ganti tautan bila numa punya halaman forum MyFlipbook.
