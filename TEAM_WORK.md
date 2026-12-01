@@ -2,6 +2,8 @@
 
 ## Pekerjaan terbaru — 1 Desember 2026
 
+- SUMMARY-MENU-CREDIT (Claude, PC owner): `ebbd299` live dengan restart. Pertanyaan chat sesuai isi ringkasan; menu Ringkas lebih lebar, transparan, ada Batal; konfirmasi "Memakai 1 kredit AI" + sisa kuota sebelum meringkas. Detail di DEPLOY.md.
+
 - SUMMARY-AUDIO-DUO (Claude, PC owner): `fffdbe2` live dengan restart. Ringkasan Flipbook berupa paragraf, pilih halaman, 🔊 Dengarkan (Gemini TTS) dan 🎙 Duo Rina & Bima ala NotebookLM. Variabel baru opsional: `GEMINI_TTS_MODEL`, `GEMINI_TTS_VOICE`, `GEMINI_TTS_VOICE_B`. Detail di DEPLOY.md.
 
 - SUMMARY-MENU + PAID-LOGIN (Claude, PC owner): `411cde2` live dengan restart. Ringkas buku: menu panjang + gaya bahasa, hasil di kartu chat; akun Medium/Pro melewati pilihan "Coba gratis / Pilih paket" setelah login. Detail di DEPLOY.md.
