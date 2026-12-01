@@ -4274,7 +4274,9 @@ class Handler(SimpleHTTPRequestHandler):
                 start, end = accounts.month_bounds(now)
                 out[kind]['month'] = dict(used=get_accounts().usage_in(user['id'], 'ai', start - 1)[0], limit=month, resetAt=end)
                 out[kind]['credits'] = get_accounts().ai_credits(user['id'])
-        return dict(windowHours=window / 3600, quotas=out, limited=hosted())
+        # the month's summary words too, for the account menu's 📊 Penggunaan (owner, 1 Dec 2026)
+        words = self.summary_words(user) if user['plan'] in accounts.PAID else None
+        return dict(windowHours=window / 3600, quotas=out, limited=hosted(), **({'summaryWords': words} if words else {}))
 
     def ref_cookie(self):
         """The referral code a visitor arrived with (cookie mf_ref, set by assets/auth.js)."""

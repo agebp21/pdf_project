@@ -76,7 +76,11 @@ class Quota(unittest.TestCase):
             db.execute("UPDATE users SET plan='medium', plan_expires_at=? WHERE email='q@example.com'", (int(time.time()) + 86400,))
         self.assertNotIn('ai', usage['quotas'], 'Basic has no AI: no AI allowance shown')
         self.assertNotEqual(convert()[0], 429)
-        medium = self.call('GET', '/api/auth/usage')[1]['quotas']
+        self.assertNotIn('summaryWords', usage, 'Basic: no summary words')
+        report = self.call('GET', '/api/auth/usage')[1]
+        self.assertEqual(report['summaryWords']['used'], 0, 'Medium: the month\'s summary words (account menu)')
+        self.assertIn('resetAt', report['summaryWords'])
+        medium = report['quotas']
         self.assertIsNone(medium['office']['limit'])
         self.assertEqual((medium['ai']['used'], medium['ai']['limit']), (0, server.QUOTAS['medium']['ai']), 'Medium sees its AI allowance')
 
