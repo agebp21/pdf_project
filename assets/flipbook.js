@@ -354,7 +354,14 @@
         make: translateBook,
         onError: message => error(message)});
       summaryView?.close();
+      // ✨ Ringkas buku (Premium): a menu (length + style), then the summary in a chat card (owner, 1 Dec 2026).
       summaryView = FlipbookSummary.bind({summary: () => bookSummary, button: $('#summary'), make: bookSummaryAI, onError: error,
+        guard: () => { if (!lockedFor('ai', buildConfig)) return true; toPrices(); return false; },
+        onAsk: askBook, area: () => {
+          let r = null;
+          pageElements.forEach(page => { const b = page.getBoundingClientRect(); if (b.width < 2 || b.right <= 0 || b.left >= innerWidth) return;
+            r = r ? {left: Math.min(r.left, b.left), top: Math.min(r.top, b.top), right: Math.max(r.right, b.right), bottom: Math.max(r.bottom, b.bottom)} : {left: b.left, top: b.top, right: b.right, bottom: b.bottom}; });
+          return r && r.right - r.left > 280 ? r : null; },
         labels: {view: L('📋 Summary', '📋 Ringkasan'), make: L('✨ Summarize book', '✨ Ringkas buku'), making: L('⏳ Summarizing…', '⏳ Meringkas…')}});
       speech?.close();
       speech = FlipbookSpeech.bind({text: bookText, words: bookWords, pages: newElements, visible: visiblePages, button: $('#speak'),
@@ -789,13 +796,14 @@
   }
   // Summary of the whole book (📋 button, when the book has none yet): the server's AI
   // (SUMMARY_MODEL, Gemini) writes it; it is kept with the project and goes into exports.
-  async function bookSummaryAI() {
+  async function bookSummaryAI(choice = {}) {
     aiAllowed();
     const caps = await serverCaps();
     const lang = ['id-ID', 'en-US', 'ms-MY'].includes(bookLang) ? bookLang : L('en-US', 'id-ID');
     const response = await fetch('/api/summary', {method: 'POST',
       headers: {'Content-Type': 'application/json', 'X-Build-Token': caps.token || ''},
-      body: JSON.stringify({title: $('#export-title').value.trim() || L('Book', 'Buku'), text: bookText, lang})});
+      body: JSON.stringify({title: $('#export-title').value.trim() || L('Book', 'Buku'), text: bookText, lang,
+        length: choice.length || 'sedang', style: choice.style || ''})});
     let data = {};
     try { data = await response.json(); } catch (e) {}
     loginNeeded(response);
@@ -804,7 +812,7 @@
         ok: L('Upgrade to Pro', 'Upgrade ke Pro'), cancel: L('Later', 'Nanti'), icon: '👑'}).then(go => { if (go) location.href = data.upgrade; });
     }
     if (!response.ok || !data.text) throw Error(data.error || L('The summary could not be made.', 'Ringkasan gagal dibuat.'));
-    bookSummary = {lang: data.lang || lang, text: data.text};
+    bookSummary = {lang: data.lang || lang, text: data.text, length: choice.length || 'sedang', style: choice.style || ''};
     if (libraryId) archiveBook();                              // keep My Library up to date
   }
   // What is left of the member's AI allowance (per QUOTA_WINDOW_HOURS), for the note chat;
@@ -831,6 +839,22 @@
   }
   // Chat under a highlight's note: the question about that passage, answered by the server's
   // AI (ASK_MODEL, Gemini) from its page and the pages beside it; page citations stay as "hlm. N".
+  // Chat under the book summary: questions about the whole book (the server picks the pages
+  // that fit the question), answered by the AI; page citations as "hlm. N".
+  async function askBook({question, history, summary}) {
+    aiAllowed();
+    const caps = await serverCaps();
+    const response = await fetch('/api/ask', {method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-Build-Token': caps.token || ''},
+      body: JSON.stringify({title: $('#export-title').value.trim() || L('Book', 'Buku'), text: bookText, question, history, work: summary})});
+    let data = {};
+    try { data = await response.json(); } catch (e) {}
+    loginNeeded(response);
+    if (!response.ok) throw Error(data.error || L('The AI could not answer. Try again.', 'AI belum bisa menjawab. Coba lagi.'));
+    const cited = n => (data.citations || []).find(c => String(c.n) === n);
+    return {text: String(data.answer || '').replace(/\[(\d+)\]/g, (all, n) => cited(n) ? '(' + L('p. ', 'hlm. ') + cited(n).page + ')' : all),
+      suggestions: data.suggestions || []};
+  }
   async function askPassage({page, quote, note, question, history}) {
     aiAllowed();
     const caps = await serverCaps();

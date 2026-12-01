@@ -626,10 +626,16 @@ def book_notes(title, text, language, model, length='sedang', chapters=None, pag
 
 SUMMARY_LENGTHS = {      # length -> (overview sentences, key points)
     'singkat': ('1-2', '3-5'), 'sedang': ('2-4', '5-8'), 'detail': ('4-6', '10-15')}
+# Writing style the reader picks in the Flipbook's "Ringkas buku" (owner, 1 Dec 2026); none = the editor's neutral voice.
+SUMMARY_STYLES = {
+    'formal': 'Gaya bahasa formal dan baku, seperti ringkasan akademik.',
+    'santai': 'Gaya bahasa santai dan mudah dipahami, kalimat pendek seperti menjelaskan ke teman, tetap sopan.',
+    'pelajar': 'Untuk pelajar: bahasa sederhana, kalimat pendek, dan istilah sulit dijelaskan singkat.',
+    'eksekutif': 'Gaya eksekutif: lugas dan padat, utamakan kesimpulan, angka penting, dan apa yang perlu dilakukan.'}
 PAGE_WORD = {'en-US': 'p.'}   # page reference in the summary's language ("hlm." otherwise)
 
 
-def summarize_book(title, text, lang='id-ID', length='sedang', focus='', chapters=None):
+def summarize_book(title, text, lang='id-ID', length='sedang', focus='', chapters=None, style=''):
     """A faithful summary: an overview paragraph and key points (how many: `length`),
     each point with its source page; `focus` puts one topic first. Long books are read in
     parts (their own chapters when `chapters` is given), combined into the overview, and
@@ -653,6 +659,7 @@ def summarize_book(title, text, lang='id-ID', length='sedang', focus='', chapter
               + ('Jika teks memuat penanda [Halaman N] atau (hlm. N), akhiri tiap butir dengan halaman sumbernya dalam kurung, '
                  f'mis. ({page} 12) atau ({page} 12-14); jangan menebak halaman.\n' if 'Halaman ' in source or re.search(r'\(hlm\. \d', source) else '')
               + (f'Utamakan hal yang berkaitan dengan: {focus}. Jika teks tidak membahasnya, katakan singkat di intisari.\n' if focus else '')
+              + (SUMMARY_STYLES[style] + '\n' if style in SUMMARY_STYLES else '')
               + 'Tanpa markdown lain (tanpa #, **, atau tabel).')
     for _ in range(2):
         reply = ai_chat(system, f'Judul buku: {title}\n\n{source}', model, max_tokens=4000)
@@ -4708,6 +4715,7 @@ class Handler(SimpleHTTPRequestHandler):
             title = str(data.get('title') or 'Buku')[:200]
             length = data.get('length') if data.get('length') in SUMMARY_LENGTHS else 'sedang'
             focus = data.get('focus') if isinstance(data.get('focus'), str) else ''
+            style = data.get('style') if data.get('style') in SUMMARY_STYLES else ''
             # the PDF's chapters (its outline): [{title, page (index from 0)}]
             chapters = [(' '.join(str(c['title']).split())[:200], c['page']) for c in (data.get('chapters') or [])[:120]
                         if isinstance(c, dict) and isinstance(c.get('title'), str) and c['title'].strip()
@@ -4716,7 +4724,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json(400, {'error': 'Permintaan tidak valid.' if isinstance(cause, (json.JSONDecodeError, UnicodeDecodeError)) else str(cause)})
             return
         try:
-            result = summarize_book(title, text, lang, length, focus, chapters)
+            result = summarize_book(title, text, lang, length, focus, chapters, style)
         except RuntimeError as cause:
             self.send_json(502, {'error': str(cause)})
             return

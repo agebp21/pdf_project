@@ -50,7 +50,7 @@ assert.equal(sb.hidden, false); assert.equal(sb.textContent, '📋 Summary');
 sb.click();
 const sp = w.document.querySelector('.book-summary');
 assert.deepEqual([...sp.querySelectorAll('li')].map(li => li.textContent), ['A', 'B']);
-assert.equal(sp.querySelector('.book-translate-page').textContent, 'Intisari');
+assert.equal(sp.querySelector('.book-summary-head').textContent, 'Intisari');
 sb.click(); assert.equal(w.document.querySelector('.book-summary'), null);
 assert.deepEqual(E.validate({ ...model, summary: { lang: 'xx', text: ' Isi ' } }).summary, { lang: 'id-ID', text: 'Isi' });
 assert.equal(E.validate({ ...model, summary: { text: '  ' } }).summary, undefined);

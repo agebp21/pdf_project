@@ -267,8 +267,9 @@
   function showError(message){$('error').textContent=message;$('error').classList.toggle('show',!!message);}
   function showInfo(id,message){$(id).textContent=message;$(id).classList.toggle('show',!!message);}
 
-  function finishLogin(){
-    if(!chooseAfterLogin){location.href=next;return;}
+  // A paying member (Medium/Pro) skips the "try free / choose a plan" step and goes straight in (owner, 1 Dec 2026).
+  function finishLogin(user){
+    if(!chooseAfterLogin||(user&&user.plan&&user.plan!=='basic')){location.href=next;return;}
     ['form','forgotForm','resetForm','googleBox','signedIn','legal'].forEach(id=>{$(id).hidden=true;});
     $('tryFree').href=next;
     $('afterLoginChoice').hidden=false;
@@ -295,7 +296,7 @@
     s.onload=()=>{
       window.google.accounts.id.initialize({client_id:clientId,callback:async response=>{
         showError('');
-        try{await MFAuth.api('POST','/api/auth/google',{credential:response.credential});finishLogin();}
+        try{const res=await MFAuth.api('POST','/api/auth/google',{credential:response.credential});finishLogin(res&&res.user);}
         catch(error){showError(error.message);}
       }});
       // measure the form, not the (still hidden) Google box: a fixed 380 px overflowed 390 px phones
@@ -351,7 +352,7 @@
     if(a.length<8)return fail(t('auth.pwHint','At least 8 characters.'));
     if(a!==b)return fail(t('auth.mismatch','The two passwords are not the same.'));
     $('resetSubmit').disabled=true;
-    try{await MFAuth.api('POST','/api/auth/reset',{token:resetToken,password:a});finishLogin();}
+    try{const res=await MFAuth.api('POST','/api/auth/reset',{token:resetToken,password:a});finishLogin(res&&res.user);}
     catch(error){fail(error.message);$('resetSubmit').disabled=false;}
   });
   document.addEventListener('langchange',render);
@@ -369,7 +370,7 @@
     try{
       const data=await MFAuth.api('POST','/api/auth/'+mode,body);
       if(data&&data.verify){showCheck(data.email);return;}
-      finishLogin();
+      finishLogin(data&&data.user);
     }catch(error){
       showError(error.status?error.message:t('auth.offline','Accounts need the MyFlipbook server (python server.py).'));
       if(error.status===403)$('resendRow').hidden=false;      // not verified yet
@@ -380,7 +381,7 @@
   // account (a silent redirect left no way to sign in with another account).
   MFAuth.me().then(data=>{
     if(resetToken)return;                       // setting a new password: nothing else shows
-    if(data.user&&chooseAfterLogin){finishLogin();return;}
+    if(data.user&&chooseAfterLogin){finishLogin(data.user);return;}
     if(data.user){
       $('form').hidden=true;$('googleBox').hidden=true;
       $('signedInEmail').textContent=data.user.email;$('continueAs').href=next;$('signedIn').hidden=false;

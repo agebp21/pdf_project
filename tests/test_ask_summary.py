@@ -41,6 +41,15 @@ class SummaryOptionTests(unittest.TestCase):
         self.assertIn('(hlm. 12)', system, 'pages asked for when the text has page marks')
         self.assertNotIn('Istilah penting', system); self.assertNotIn('Utamakan', system)
 
+    def test_writing_style(self):
+        # The Flipbook's "Ringkas buku" menu picks a style (owner, 1 Dec 2026); unknown or none adds nothing.
+        with mock.patch.dict(os.environ, ENV), mock.patch('urllib.request.urlopen', return_value=reply(GOOD)) as call:
+            server.summarize_book('Buku', self.TEXT, 'id-ID', 'singkat', '', None, 'santai')
+        self.assertIn('Gaya bahasa santai', sent(call)[0])
+        with mock.patch.dict(os.environ, ENV), mock.patch('urllib.request.urlopen', return_value=reply(GOOD)) as call:
+            server.summarize_book('Buku', self.TEXT, 'id-ID', 'sedang', '', None, 'puitis')
+        self.assertNotIn('Gaya', sent(call)[0])
+
     def test_detail_with_focus(self):
         with mock.patch.dict(os.environ, ENV), mock.patch('urllib.request.urlopen', return_value=reply(GOOD)) as call:
             server.summarize_book('Buku', self.TEXT, 'en-US', 'detail', '  research   method ')

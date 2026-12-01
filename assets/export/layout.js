@@ -3043,65 +3043,181 @@
     });
     return out;
   },
-  /* options: {summary (object, or a function returning it), button, make, labels, onError}
-     make() → Promise: writes the summary with AI when the book has none yet (the caller
-     stores it, so summary() returns it afterwards); labels: {view, make, making}. */
+  /* options: {summary (object, or a function returning it), button, make(choice), labels, onError,
+       guard() → false to stop (a locked plan), onAsk({question, history, summary}) → Promise<answer>,
+       area() → the book's rect, for the card}
+     With make (the Flipbook, owner 1 Dec 2026): the button opens a small menu (length + writing style)
+     and "Ringkas" writes the summary; it shows in a chat card like a highlight's note (ask about the
+     book under it). Without make (an exported book): the button shows the stored summary. */
   bind(options) {
     const self = this;
     const get = () => (typeof options.summary === 'function' ? options.summary() : options.summary) || null;
-    let panel = null, body = null, making = false;
+    let panel = null, body = null, making = false, picker = null;
     const button = options.button;
+    const idLang = () => { const root = typeof document !== 'undefined' && document.documentElement; return !/^en/i.test((root && root.lang) || ''); };
+    const t = (en, id) => (idLang() ? id : en);
     const labels = Object.assign({view: '📋 Summary', make: '✨ Summarize book', making: '⏳ Summarizing…'}, options.labels);
     const has = () => { const s = get(); return !!(s && s.text && s.text.trim()); };
+    const LENGTHS = [['singkat', 'Short', 'Pendek'], ['sedang', 'Medium', 'Sedang'], ['detail', 'Long', 'Panjang']];
+    const STYLES = [['formal', 'Formal', 'Formal', 'Standard, academic wording', 'Bahasa baku, seperti ringkasan akademik'],
+      ['santai', 'Casual', 'Santai', 'Easy to follow, like explaining to a friend', 'Mudah dipahami, seperti menjelaskan ke teman'],
+      ['pelajar', 'Student', 'Pelajar', 'Simple words, hard terms explained', 'Bahasa sederhana, istilah sulit dijelaskan'],
+      ['eksekutif', 'Executive', 'Eksekutif', 'Straight to conclusions and actions', 'Langsung ke kesimpulan dan tindakan']];
+    let choice = {length: 'sedang', style: 'formal'};
+    try { const saved = JSON.parse(localStorage.getItem('mf-summary-choice') || 'null'); if (saved) choice = Object.assign(choice, saved); } catch (e) {}
+    const log = [];                         // the chat under the summary (this session)
     function paint() {
       if (!button) return;
       button.hidden = !has() && !options.make;
       button.disabled = making;
-      button.textContent = making ? labels.making : has() ? labels.view : labels.make;
-      button.title = has() || !options.make ? 'Summary of this book' : 'Write a summary of this book with AI';
-      button.classList.toggle('is-on', !!panel);
-      button.setAttribute('aria-expanded', String(!!panel));
+      button.textContent = making ? labels.making : options.make ? labels.make : labels.view;
+      button.title = options.make ? t('Summarize this book with AI', 'Ringkas buku ini dengan AI') : t('Summary of this book', 'Ringkasan buku ini');
+      button.classList.toggle('is-on', !!panel || !!picker);
+      button.setAttribute('aria-expanded', String(!!panel || !!picker));
     }
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     function fill() {
       const s = get();
-      if (!panel) return;
-      if (!s) { close(); return; }
+      if (!body) return;
       while (body.firstChild) body.removeChild(body.firstChild);
+      if (!s) return;
       self.blocks(s.text).forEach(block => {
         if (block.kind === 'list') {
-          const ul = document.createElement('ul');
-          block.items.forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+          const ul = el('ul');
+          block.items.forEach(x => ul.appendChild(el('li', '', x)));
           body.appendChild(ul);
         } else {
-          const el = document.createElement('p');
-          if (block.kind === 'head' || block.kind === 'title') el.className = 'book-translate-page';
-          if (block.kind === 'title') el.style.fontWeight = '800';
-          el.textContent = block.text; body.appendChild(el);
+          const p = el('p', block.kind === 'para' ? '' : 'book-summary-head', block.text);
+          body.appendChild(p);
         }
       });
     }
-    function close() { if (panel) { panel.remove(); panel = body = null; } paint(); }
+    // ── the menu: length + style, then Ringkas ──
+    function closePicker() { if (picker) { picker.remove(); picker = null; document.removeEventListener('keydown', pickerKey); } paint(); }
+    function pickerKey(e) { if (e.key === 'Escape') closePicker(); }
+    function chips(list, key, hint) {
+      const row = el('div', 'book-sum-chips'); row.setAttribute('role', 'radiogroup');
+      list.forEach(item => {
+        const b = el('button', 'book-sum-chip', t(item[1], item[2])); b.type = 'button';
+        const on = choice[key] === item[0];
+        b.classList.toggle('is-on', on); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(on));
+        b.onclick = () => { choice[key] = item[0]; openPicker(); };
+        row.appendChild(b);
+      });
+      return row;
+    }
+    function openPicker() {
+      if (picker) picker.remove();
+      picker = el('div', 'book-sum-picker'); picker.setAttribute('role', 'dialog'); picker.setAttribute('aria-label', t('Summarize book', 'Ringkas buku'));
+      picker.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target === picker) closePicker(); });
+      const card = el('div', 'book-sum-card');
+      card.appendChild(el('p', 'book-sum-title', t('✨ Summarize book', '✨ Ringkas buku')));
+      card.appendChild(el('p', 'book-sum-label', t('Length', 'Panjang ringkasan')));
+      card.appendChild(chips(LENGTHS, 'length'));
+      card.appendChild(el('p', 'book-sum-label', t('Writing style', 'Gaya bahasa')));
+      card.appendChild(chips(STYLES, 'style'));
+      const style = STYLES.find(s => s[0] === choice.style) || STYLES[0];
+      card.appendChild(el('p', 'book-sum-hint', t(style[3], style[4])));
+      const foot = el('div', 'book-sum-foot');
+      if (has()) { const last = el('button', 'book-sum-last', t('See last summary', 'Lihat ringkasan terakhir')); last.type = 'button'; last.onclick = () => { closePicker(); open(); }; foot.appendChild(last); }
+      const go = el('button', 'book-sum-go', t('✨ Summarize', '✨ Ringkas')); go.type = 'button';
+      go.onclick = () => { try { localStorage.setItem('mf-summary-choice', JSON.stringify(choice)); } catch (e) {} closePicker(); make(); };
+      foot.appendChild(go); card.appendChild(foot);
+      picker.appendChild(card);
+      document.body.appendChild(picker);
+      document.addEventListener('keydown', pickerKey);
+      paint();
+      const on = card.querySelector('.book-sum-chip.is-on') || go; on.focus();
+    }
+    // ── the summary card, with a chat like a highlight's note ──
+    function close() { if (panel) { panel.remove(); panel = body = null; document.removeEventListener('keydown', cardKey); } paint(); }
+    function cardKey(e) { if (e.key === 'Escape') close(); }
     function open() {
-      panel = document.createElement('div');
-      panel.className = 'book-translate book-summary'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Summary');
+      close();
+      panel = el('div', 'book-note-card is-chat book-summary-card book-summary'); panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', t('Book summary', 'Ringkasan buku'));
       ['pointerdown', 'mousedown', 'touchstart', 'wheel'].forEach(name => panel.addEventListener(name, event => event.stopPropagation()));
-      const head = document.createElement('div'); head.className = 'book-translate-head';
-      const title = document.createElement('p'); title.className = 'book-marks-title'; title.textContent = '📋 Summary';
-      const shut = document.createElement('button'); shut.type = 'button'; shut.className = 'book-podcast-close'; shut.textContent = '✕';
-      shut.setAttribute('aria-label', 'Close summary'); shut.onclick = close;
-      head.appendChild(title); head.appendChild(shut);
-      body = document.createElement('div'); body.className = 'book-translate-body';
-      panel.appendChild(head); panel.appendChild(body);
+      const s = get() || {};
+      const L = LENGTHS.find(x => x[0] === s.length), S = STYLES.find(x => x[0] === s.style);
+      panel.appendChild(el('p', 'book-note-card-title', t('Book summary', 'Ringkasan buku') + (L ? ' · ' + t(L[1], L[2]) : '') + (S ? ' · ' + t(S[1], S[2]) : '')));
+      body = el('div', 'book-note-card-text book-summary-text');
+      fill();
+      if (options.onAsk) panel.appendChild(chat()); else { panel.classList.remove('is-chat'); body.style.maxHeight = 'none'; panel.appendChild(body); }
+      const shut = el('button', 'book-note-card-close', '✕'); shut.type = 'button'; shut.title = t('Close', 'Tutup'); shut.setAttribute('aria-label', shut.title); shut.onclick = close;
+      panel.appendChild(shut);
       document.body.appendChild(panel);
-      fill(); paint();
+      // over the book (as wide as the pages on screen), else centred
+      const r = options.area && options.area();
+      const W = window.innerWidth, H = window.innerHeight;
+      const w = Math.min(r ? r.right - r.left : 720, W - 24), h = Math.min(r ? r.bottom - r.top : H * 0.8, H - 24);
+      panel.style.width = w + 'px'; panel.style.height = h + 'px';
+      panel.style.left = Math.max(12, Math.min(r ? r.left : (W - w) / 2, W - w - 12)) + 'px';
+      panel.style.top = Math.max(12, Math.min(r ? r.top : (H - h) / 2, H - h - 12)) + 'px';
+      document.addEventListener('keydown', cardKey);
+      paint();
+    }
+    function chat() {
+      const wrap = el('div', 'book-note-chat');
+      const scroll = el('div', 'book-note-chat-log');
+      const list = el('div', 'book-note-chat-msgs');
+      scroll.appendChild(body); scroll.appendChild(list);
+      const form = el('form', 'book-note-chat-form');
+      const input = el('input'); input.type = 'text'; input.maxLength = 500; input.placeholder = t('Ask about this book…', 'Tanya tentang buku ini…');
+      input.setAttribute('aria-label', input.placeholder);
+      const send = el('button', 'book-note-chat-send', t('Send', 'Kirim')); send.type = 'submit';
+      const starters = idLang() ? ['Jelaskan lebih sederhana', 'Apa poin terpentingnya?', 'Jadikan poin presentasi', 'Buat 5 pertanyaan kuis']
+        : ['Explain it more simply', 'What matters most?', 'Turn it into slide points', 'Write 5 quiz questions'];
+      const chipRow = el('div', 'book-note-chat-chips');
+      function paintChips() {
+        while (chipRow.firstChild) chipRow.removeChild(chipRow.firstChild);
+        const last = log[log.length - 1];
+        const offered = !log.length ? starters : last && last.role === 'assistant' && !last.pending ? (last.suggestions || []) : [];
+        offered.forEach(text => { const b = el('button', 'book-note-chat-chip', text); b.type = 'button'; b.onclick = () => { input.value = text; ask(); }; chipRow.appendChild(b); });
+        chipRow.hidden = !offered.length;
+      }
+      function paintLog() {
+        while (list.firstChild) list.removeChild(list.firstChild);
+        log.forEach(turn => {
+          const m = el('div', 'book-note-chat-msg is-' + turn.role + (turn.error ? ' is-error' : '') + (turn.pending ? ' is-pending' : ''));
+          m.appendChild(el('p', '', turn.text)); list.appendChild(m);
+        });
+        send.disabled = log.some(turn => turn.pending);
+        paintChips();
+        scroll.scrollTop = log.length ? scroll.scrollHeight : 0;
+      }
+      function ask() {
+        const question = input.value.trim();
+        if (!question || log.some(turn => turn.pending)) return;
+        const history = log.filter(turn => !turn.pending && !turn.error).map(turn => ({role: turn.role, text: turn.text}));
+        const answer = {role: 'assistant', text: t('✨ Thinking…', '✨ Berpikir…'), pending: true};
+        log.push({role: 'user', text: question}, answer); input.value = ''; paintLog();
+        Promise.resolve().then(() => options.onAsk({question, history, summary: (get() || {}).text || ''}))
+          .then(reply => {
+            answer.text = String((reply && typeof reply === 'object' ? reply.text : reply) || '').trim();
+            answer.suggestions = reply && Array.isArray(reply.suggestions) ? reply.suggestions.filter(x => typeof x === 'string' && x.trim()).slice(0, 3) : [];
+            if (!answer.text) { answer.text = t('No answer came back. Try again.', 'Tidak ada jawaban. Coba lagi.'); answer.error = true; }
+          }, cause => { answer.text = (cause && cause.message) || t('The AI could not answer. Try again.', 'AI belum bisa menjawab. Coba lagi.'); answer.error = true; })
+          .then(() => { answer.pending = false; if (wrap.isConnected) paintLog(); });
+      }
+      form.onsubmit = e => { e.preventDefault(); ask(); };
+      form.appendChild(input); form.appendChild(send);
+      wrap.appendChild(scroll); wrap.appendChild(chipRow); wrap.appendChild(form);
+      paintLog();
+      return wrap;
     }
     async function make() {
       making = true; paint();
-      try { await options.make(); } catch (cause) { if (options.onError) options.onError((cause && cause.message) || 'The summary could not be made.'); }
+      let ok = false;
+      try { await options.make(Object.assign({}, choice)); ok = true; } catch (cause) { if (options.onError) options.onError((cause && cause.message) || 'The summary could not be made.'); }
       making = false; paint();
-      if (has()) open();
+      if (ok && has()) { log.length = 0; open(); }
     }
-    if (button) button.onclick = () => { if (making) return; if (panel) close(); else if (has()) open(); else if (options.make) make(); };
+    if (button) button.onclick = () => {
+      if (making) return;
+      if (panel) { close(); return; }
+      if (picker) { closePicker(); return; }
+      if (options.guard && options.guard() === false) return;
+      if (options.make) openPicker(); else if (has()) open();
+    };
     paint();
     return {open, close, active: () => !!panel, refresh() { if (panel) fill(); paint(); }};
   },
