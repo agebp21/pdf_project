@@ -2,6 +2,8 @@
 
 ## Pekerjaan terbaru — 1 Desember 2026
 
+- TRANSLATE-MENU (Claude, PC owner): `181064b` live dengan restart. Menu Translate 8 bahasa (AI Gemini / Mesin cepat), pilih halaman, konfirmasi kredit; edisi bahasa baru tersimpan; Audio book membaca terjemahan dengan suara Gemini. Detail di DEPLOY.md.
+
 - SUMMARY-MENU-CREDIT (Claude, PC owner): `ebbd299` live dengan restart. Pertanyaan chat sesuai isi ringkasan; menu Ringkas lebih lebar, transparan, ada Batal; konfirmasi "Memakai 1 kredit AI" + sisa kuota sebelum meringkas. Detail di DEPLOY.md.
 
 - SUMMARY-AUDIO-DUO (Claude, PC owner): `fffdbe2` live dengan restart. Ringkasan Flipbook berupa paragraf, pilih halaman, 🔊 Dengarkan (Gemini TTS) dan 🎙 Duo Rina & Bima ala NotebookLM. Variabel baru opsional: `GEMINI_TTS_MODEL`, `GEMINI_TTS_VOICE`, `GEMINI_TTS_VOICE_B`. Detail di DEPLOY.md.
