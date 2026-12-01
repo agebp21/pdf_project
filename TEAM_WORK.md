@@ -2,6 +2,8 @@
 
 ## Pekerjaan terbaru — 1 Desember 2026
 
+- NUMA-COMMUNITY-TEXT (Claude, PC owner): `ae40e42` live (statis): kartu Komunitas kini "Gabung komunitas" untuk pengguna MyFlipbook Pro di numa. Ganti tautan bila numa punya halaman forum MyFlipbook.
+
 - NUMA-COMMUNITY-CARD (Claude, PC owner): `c6cd852` live (statis): kartu beranda "Kenapa beda?" diganti kartu Komunitas yang menautkan ke nusantaramahayatra.com.
 
 - RIGHTS-NO-GUTENBERG (Claude, PC owner): `9a65b56` live (statis): sebutan Project Gutenberg dihapus dari teks hak cipta Ebook. Pencarian live dicek ulang, semua jalan; OAPEN REST 403 tapi tidak dipakai UI.
