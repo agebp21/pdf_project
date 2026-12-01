@@ -2,6 +2,8 @@
 
 ## Pekerjaan terbaru — 1 Desember 2026
 
+- SIDEBAR-ACCOUNT (Claude, PC owner): `1224a66` live dengan restart. Akun ala ChatGPT di kaki sidebar Flipbook/Converter/Perpustakaan, dengan menu Penggunaan (kuota AI, kredit, kata ringkasan, konversi, terjemahan). Detail di DEPLOY.md.
+
 - TRANSLATE-MENU (Claude, PC owner): `181064b` live dengan restart. Menu Translate 8 bahasa (AI Gemini / Mesin cepat), pilih halaman, konfirmasi kredit; edisi bahasa baru tersimpan; Audio book membaca terjemahan dengan suara Gemini. Detail di DEPLOY.md.
 
 - SUMMARY-MENU-CREDIT (Claude, PC owner): `ebbd299` live dengan restart. Pertanyaan chat sesuai isi ringkasan; menu Ringkas lebih lebar, transparan, ada Batal; konfirmasi "Memakai 1 kredit AI" + sisa kuota sebelum meringkas. Detail di DEPLOY.md.
