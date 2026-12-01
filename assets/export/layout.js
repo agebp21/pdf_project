@@ -2650,6 +2650,8 @@
         if (!queue.length) { turn(mine); return; }
         const next = queue.shift();
         mark(next.page, next.piece);
+        // an engine that fetches its voice (Gemini, the Flipbook's translated pages) asks for the next piece meanwhile
+        if (engine.prepare && queue[0]) engine.prepare(self.speakable(queue[0].piece.text), queue[0].lang || lang);
         engine.speak(self.speakable(next.piece.text), next.lang || lang, ok => {
           if (!on || mine !== run) return;
           if (ok) { fails = 0; step(); return; }
@@ -2856,12 +2858,16 @@
 // The button shows the languages, the one on screen in bold; a press moves to
 // the next. ES2018 for old Android WebViews.
 (typeof self!=='undefined'?self:global).FlipbookEditions = {
-  CODES: {'id-ID': 'ID', 'en-US': 'EN', 'ms-MY': 'MS'},
-  NAMES: {'id-ID': 'Indonesian', 'en-US': 'English', 'ms-MY': 'Malay'},
+  CODES: {'id-ID': 'ID', 'en-US': 'EN', 'ms-MY': 'MS', 'ar-SA': 'AR', 'zh-CN': 'ZH', 'ja-JP': 'JA', 'ko-KR': 'KO', 'es-ES': 'ES'},
+  NAMES: {'id-ID': 'Indonesian', 'en-US': 'English', 'ms-MY': 'Malay', 'ar-SA': 'Arabic', 'zh-CN': 'Chinese', 'ja-JP': 'Japanese', 'ko-KR': 'Korean', 'es-ES': 'Spanish'},
   /* options: {button, original (lang), ready() → [langs with pictures],
      offer: [langs that can still be made] (editor), apply(lang) swaps the pages,
      make(lang, progress(text)) → Promise (editor: translate the book), cancel() (a press while making),
-     confirm(lang) → Promise<boolean> before making, onError(message)} */
+     confirm(lang) → Promise<boolean> before making, onError(message);
+     menu: true (the Flipbook): a press opens a menu instead — langs (targets), free (langs the free
+     machine knows), pages() → {total, visible}, estimate(lang, range, engine) → {pages, credits},
+     cost() → allowance, status(lang) → 'done' | 'part' | null, guard() → false to stop;
+     make(lang, progress, {pages: [first, last] | null, engine: 'ai' | 'free'})} */
   bind(options) {
     const self = this, button = options.button;
     let current = options.original, busy = false;
@@ -2874,7 +2880,7 @@
     function paint(text) {
       if (!button) return;
       const langs = list();
-      button.hidden = !options.original || langs.length < 2;
+      button.hidden = !options.original || (options.menu ? !targets().length && langs.length < 2 : langs.length < 2);
       while (button.firstChild) button.removeChild(button.firstChild);
       // While making: "🌐 12 / 600 · Stop" with a bar filling the button.
       const count = text && /(\d+)\s*\/\s*(\d+)/.exec(text);
@@ -2888,30 +2894,164 @@
         button.appendChild(code);
       }
       const next = langs[(langs.indexOf(current) + 1) % langs.length];
-      button.title = 'Book language: ' + self.NAMES[current] + ' · press for ' + self.NAMES[next];
+      button.title = options.menu ? t('Translate the book · showing: ', 'Terjemahkan buku · tampil: ') + nameOf(current)
+        : 'Book language: ' + self.NAMES[current] + ' · press for ' + self.NAMES[next];
       button.setAttribute('aria-label', button.title);
       button.classList.toggle('is-translated', current !== options.original);
     }
     function show(lang) { current = lang; if (options.apply) options.apply(lang); paint(); }
-    async function press() {
-      if (busy) { if (options.cancel) options.cancel(); return; }     // a press while making = stop
-      const langs = list(), next = langs[(langs.indexOf(current) + 1) % langs.length];
-      if (next === options.original || ready().indexOf(next) >= 0 || !options.make) { show(next); return; }
-      if (options.confirm && !(await options.confirm(next))) return;
+    // ── the menu (owner, 1 Dec 2026): which language, which pages, AI or the free machine, then a credit check ──
+    const LABEL = {'id-ID': ['Indonesian', 'Indonesia'], 'en-US': ['English', 'Inggris'], 'ms-MY': ['Malay', 'Melayu'],
+      'ar-SA': ['Arabic', 'Arab'],
+      'zh-CN': ['Chinese', 'Mandarin'], 'ja-JP': ['Japanese', 'Jepang'], 'ko-KR': ['Korean', 'Korea'], 'es-ES': ['Spanish', 'Spanyol']};
+    const idLang = () => { const root = typeof document !== 'undefined' && document.documentElement; return !/^en/i.test((root && root.lang) || ''); };
+    const t = (en, id) => (idLang() ? id : en);
+    const nameOf = lang => (LABEL[lang] ? t(LABEL[lang][0], LABEL[lang][1]) : lang);
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    let picker = null;
+    const pick = {lang: null, scope: 'all', from: 0, to: 0, engine: 'ai'};
+    const targets = () => (options.langs || []).filter(l => l !== options.original && self.CODES[l]);
+    const freeFor = lang => (options.free || []).indexOf(lang) >= 0;
+    const clamp = (n, total) => Math.max(1, Math.min(total, Math.round(n) || 1));
+    const span = (a, b) => a === b ? t('Page ', 'Halaman ') + a : t('Pages ', 'Halaman ') + a + '–' + b;
+    function closeMenu() { if (picker) { picker.remove(); picker = null; document.removeEventListener('keydown', menuKey); } }
+    function menuKey(e) { if (e.key === 'Escape') closeMenu(); }
+    function chipRow(items, on, choose) {
+      const row = el('div', 'book-sum-chips'); row.setAttribute('role', 'radiogroup');
+      items.forEach(item => {
+        const b = el('button', 'book-sum-chip', item[1]); b.type = 'button';
+        if (item[2]) b.title = item[2];
+        b.classList.toggle('is-on', item[0] === on); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(item[0] === on));
+        b.onclick = () => choose(item[0]);
+        row.appendChild(b);
+      });
+      return row;
+    }
+    function rangeFor(book) {             // [first, last] from 1, null = every page, false = none on screen
+      if (!book || book.total <= 1 || pick.scope === 'all') return null;
+      if (pick.scope === 'here') {
+        const seen = (book.visible || []).filter(n => n >= 1 && n <= book.total);
+        return seen.length ? [seen[0], seen[seen.length - 1]] : false;
+      }
+      const a = clamp(pick.from, book.total), b = clamp(pick.to, book.total);
+      return a === 1 && b === book.total ? null : [Math.min(a, b), Math.max(a, b)];
+    }
+    function frame() {
+      closeMenu();
+      picker = el('div', 'book-sum-picker'); picker.setAttribute('role', 'dialog'); picker.setAttribute('aria-label', t('Translate book', 'Terjemahkan buku'));
+      picker.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target === picker) closeMenu(); });
+      const card = el('div', 'book-sum-card'); picker.appendChild(card);
+      card.appendChild(el('p', 'book-sum-title', t('🌐 Translate book', '🌐 Terjemahkan buku')));
+      document.body.appendChild(picker);
+      document.addEventListener('keydown', menuKey);
+      return card;
+    }
+    function openMenu() {
+      const langs = targets();
+      if (!pick.lang || langs.indexOf(pick.lang) < 0) pick.lang = langs[0];
+      if (!freeFor(pick.lang)) pick.engine = 'ai';
+      const card = frame();
+      // editions already made: show one (the original included)
+      const made = ready();
+      if (made.length) {
+        card.appendChild(el('p', 'book-sum-label', t('Show', 'Tampilkan')));
+        card.appendChild(chipRow([[options.original, t('Original', 'Asli') + ' · ' + self.CODES[options.original]]].concat(made.map(l => [l, nameOf(l)])), current,
+          lang => { closeMenu(); show(lang); }));
+      }
+      card.appendChild(el('p', 'book-sum-label', t('Translate into', 'Terjemahkan ke')));
+      card.appendChild(chipRow(langs.map(l => {
+        const state = options.status ? options.status(l) : null;
+        return [l, nameOf(l) + (state === 'done' ? ' ✓' : state === 'part' ? ' …' : ''), state === 'done' ? t('Translated', 'Sudah diterjemahkan') : state === 'part' ? t('Partly translated', 'Sebagian sudah diterjemahkan') : ''];
+      }), pick.lang, lang => { pick.lang = lang; openMenu(); }));
+      const book = options.pages && options.pages();
+      if (book && book.total > 1) {
+        card.appendChild(el('p', 'book-sum-label', t('Pages', 'Halaman')));
+        card.appendChild(chipRow([['all', t('Whole book', 'Semua halaman')], ['here', t('This page', 'Halaman ini')], ['range', t('Choose pages', 'Pilih halaman')]], pick.scope,
+          scope => { pick.scope = scope; openMenu(); }));
+        const seen = (book.visible || []).filter(n => n >= 1 && n <= book.total);
+        if (pick.scope === 'here') card.appendChild(el('p', 'book-sum-hint', seen.length ? span(seen[0], seen[seen.length - 1]) : t('No page on screen.', 'Tidak ada halaman yang terbuka.')));
+        else if (pick.scope === 'range') {
+          const row = el('div', 'book-sum-range');
+          const num = (value, label) => { const i = el('input'); i.type = 'number'; i.min = '1'; i.max = String(book.total); i.value = String(value); i.setAttribute('aria-label', label); return i; };
+          const from = num(pick.from || seen[0] || 1, t('From page', 'Dari halaman')), to = num(pick.to || seen[seen.length - 1] || book.total, t('To page', 'Sampai halaman'));
+          const keep = () => { pick.from = clamp(+from.value, book.total); pick.to = clamp(+to.value, book.total); };
+          from.oninput = keep; to.oninput = keep; keep();
+          row.appendChild(el('span', '', t('Page', 'Halaman'))); row.appendChild(from); row.appendChild(el('span', '', t('to', 'sampai'))); row.appendChild(to);
+          row.appendChild(el('span', 'book-sum-of', t('of ', 'dari ') + book.total));
+          card.appendChild(row);
+        }
+      }
+      card.appendChild(el('p', 'book-sum-label', t('Translator', 'Penerjemah')));
+      card.appendChild(chipRow([['ai', t('✨ AI Gemini', '✨ AI Gemini')]].concat(freeFor(pick.lang) ? [['free', t('⚡ Quick machine', '⚡ Mesin cepat')]] : []), pick.engine,
+        engine => { pick.engine = engine; openMenu(); }));
+      card.appendChild(el('p', 'book-sum-hint', pick.engine === 'ai'
+        ? t('Natural, careful wording · uses AI credit', 'Lebih natural dan rapi · memakai kredit AI')
+        : t('Faster and free · plainer wording', 'Lebih cepat dan gratis · bahasanya lebih kaku')));
+      const foot = el('div', 'book-sum-foot');
+      const cancel = el('button', 'book-sum-cancel', t('Cancel', 'Batal')); cancel.type = 'button'; cancel.onclick = closeMenu;
+      const go = el('button', 'book-sum-go', t('🌐 Translate', '🌐 Terjemahkan')); go.type = 'button';
+      go.onclick = () => { const range = rangeFor(options.pages && options.pages()); if (range !== false) confirmMenu(range); };
+      foot.appendChild(cancel); foot.appendChild(go); card.appendChild(foot);
+      const on = card.querySelector('.book-sum-chip.is-on') || go; on.focus();
+    }
+    function confirmMenu(range) {
+      const card = frame(), lang = pick.lang, engine = pick.engine;
+      const guess = options.estimate ? options.estimate(lang, range, engine) || {} : {};
+      const where = range ? span(range[0], range[1]) : t('Whole book', 'Semua halaman');
+      card.appendChild(el('p', 'book-sum-picked', [nameOf(lang), where + (guess.pages ? ' (' + guess.pages + t(' pages to do', ' hlm. diproses') + ')' : ''),
+        engine === 'ai' ? 'AI Gemini' : t('Quick machine', 'Mesin cepat')].join(' · ')));
+      const cost = el('p', 'book-sum-cost');
+      cost.appendChild(el('b', '', engine === 'ai' ? t('About ', 'Perkiraan ± ') + Math.max(1, guess.credits || 1) + t(' AI credits.', ' kredit AI.') : t('No AI credit.', 'Tanpa kredit AI.')));
+      card.appendChild(cost);
+      const left = el('p', 'book-sum-hint', engine === 'ai' && options.cost ? t('Checking your allowance…', 'Mengecek sisa kuota…') : t('The page layout stays; only the text changes. You can stop at any time and carry on later.', 'Tata letak halaman tetap, hanya teksnya yang berganti. Bisa dihentikan kapan saja dan dilanjutkan nanti.'));
+      card.appendChild(left);
+      const foot = el('div', 'book-sum-foot');
+      const back = el('button', 'book-sum-cancel', t('Back', 'Kembali')); back.type = 'button'; back.onclick = openMenu;
+      const yes = el('button', 'book-sum-go', t('Yes, translate', 'Ya, terjemahkan')); yes.type = 'button';
+      yes.onclick = () => { closeMenu(); start(lang, {pages: range, engine}); };
+      foot.appendChild(back); foot.appendChild(yes); card.appendChild(foot);
+      yes.focus();
+      if (engine !== 'ai' || !options.cost) return;
+      const shown = picker;
+      Promise.resolve().then(() => options.cost()).then(info => {
+        if (picker !== shown) return;
+        if (!info) { left.textContent = t('The page layout stays; only the text changes. You can stop at any time and carry on later.', 'Tata letak halaman tetap, hanya teksnya yang berganti. Bisa dihentikan kapan saja dan dilanjutkan nanti.'); return; }
+        left.textContent = info.text || '';
+        if (info.out) {
+          left.classList.add('is-out'); yes.disabled = true;
+          if (info.link) { const a = el('a', 'book-sum-buy', info.link.text); a.href = info.link.href; left.appendChild(document.createTextNode(' ')); left.appendChild(a); }
+        } else if (info.limit != null && info.used != null && (guess.credits || 1) > info.limit - info.used) {
+          left.appendChild(el('span', 'book-sum-warn', ' ' + t('Not enough for all of it: translating stops when the allowance runs out; carry on later.', 'Kuota mungkin tidak cukup: terjemahan berhenti saat kuota habis, lanjutkan nanti.')));
+        }
+      }, () => { if (picker === shown) left.textContent = ''; });
+    }
+    async function start(lang, how) {
       busy = true;
       try {
-        await options.make(next, text => paint(text));
-        show(next);
+        await options.make(lang, text => paint(text), how);
+        show(lang);
       } catch (cause) {
         paint();
         if (cause && cause.message !== 'cancelled' && options.onError) options.onError(cause.message);
       } finally { busy = false; paint(); }
     }
+    async function press() {
+      if (busy) { if (options.cancel) options.cancel(); return; }     // a press while making = stop
+      if (options.menu) {
+        if (picker) { closeMenu(); return; }
+        if (options.guard && options.guard() === false) return;
+        openMenu(); return;
+      }
+      const langs = list(), next = langs[(langs.indexOf(current) + 1) % langs.length];
+      if (next === options.original || ready().indexOf(next) >= 0 || !options.make) { show(next); return; }
+      if (options.confirm && !(await options.confirm(next))) return;
+      start(next);
+    }
     if (button) button.onclick = press;
     paint();
     return {
       current: () => current, busy: () => busy,
-      show, refresh() { paint(); },
+      show, refresh() { paint(); }, close: closeMenu,
       // Back to the book's own language (a new PDF, a closed edition).
       reset() { current = options.original; paint(); }
     };

@@ -52,5 +52,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   assert.equal(spoken[spoken.length - 1][1], 'en-US');
   speech.stop();
   assert.equal(w.document.getElementById('speak').textContent, '🎧 Audio book');
+  // An engine that fetches its voice (Gemini on translated pages) is told the next piece while one plays.
+  const prepared = [];
+  const engine2 = { speak(text, lang, done) { setTimeout(() => done(true), 5); }, prepare(text, lang) { prepared.push([text, lang]); }, stop() {}, has: () => true };
+  const speech2 = S.bind({ text: original, pages, visible: () => [0], button: w.document.createElement('button'), engine: engine2, next: () => false, edition: () => edition });
+  speech2.start(); await sleep(40); speech2.stop();
+  assert.deepEqual(prepared[0], ['Paragraf bawah.', 'id-ID'], 'the next block is fetched ahead');
   console.log('PASS speech-edition: edition text read in its language, blocks marked, click a block, untranslated pages in the original, switch while reading, "Audio book" label');
 })().catch(error => { console.error(error); process.exit(1); });

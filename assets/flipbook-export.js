@@ -93,13 +93,14 @@
   // the original pages in every package: originals 1…N, then each language
   // (in name order) with its pages in order — see versionImages().
   const LANGS = ['id-ID', 'en-US', 'ms-MY'];
+  const EDITION_LANGS = LANGS.concat(['ar-SA', 'zh-CN', 'ja-JP', 'ko-KR', 'es-ES']);   // AI editions (owner, 1 Dec 2026)
   function validLang(lang) { return LANGS.includes(lang) ? lang : null; }
   function validVersions(versions, pageCount, lang) {
     if (versions === undefined || versions === null) return null;
     if (typeof versions !== 'object' || Array.isArray(versions)) throw Error('Data edisi terjemahan tidak valid.');
     const out = {};
     for (const [code, pages] of Object.entries(versions)) {
-      if (!LANGS.includes(code) || code === lang || !Array.isArray(pages)) throw Error('Bahasa edisi terjemahan tidak valid.');
+      if (!EDITION_LANGS.includes(code) || code === lang || !Array.isArray(pages)) throw Error('Bahasa edisi terjemahan tidak valid.');
       const clean = [...new Set(pages)].sort((a, b) => a - b);
       if (clean.some(i => !Number.isInteger(i) || i < 0 || i >= pageCount)) throw Error('Halaman edisi terjemahan tidak valid.');
       if (clean.length) out[code] = clean;

@@ -285,6 +285,7 @@ body.is-erasing .page,body.is-erasing .pdf-page{cursor:crosshair;cursor:var(--hl
 .book-sum-cost{margin:0;font-size:14.5px;color:#1c1917}
 .book-sum-hint.is-out{color:#b42318}
 .book-sum-buy{color:#ff5c28;font-weight:700}
+.book-sum-warn{color:#b45309}
 .book-summary-card .book-summary-text{white-space:normal}
 .book-summary-card .book-summary-text p{margin:0 0 8px}
 .book-summary-card .book-summary-text ul{margin:0 0 10px;padding-left:20px}

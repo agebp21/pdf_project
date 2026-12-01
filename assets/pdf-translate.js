@@ -21,6 +21,9 @@
     'Courier New': '"Courier New", monospace', 'Calibri': 'Calibri, Carlito, Arial, sans-serif',
     'Cambria': 'Cambria, Caladea, Georgia, serif', 'Open Sans': '"Open Sans", Arial, sans-serif'};
   var BATCH_BLOCKS = 40, BATCH_CHARS = 9000;
+  // Chinese and Japanese break between characters (they have no spaces; Korean does);
+  // Arabic reads right to left. Set per book from the target language.
+  var rtl = false;
 
   // Lines (merged runs from PdfLayout) → paragraph blocks.
   function blocks(lines, pageWidth) {
@@ -140,10 +143,24 @@
   function fontOf(b, px, bold) {
     return (b.italic ? 'italic ' : '') + (bold || b.bold ? 'bold ' : '') + px + 'px ' + (FAMILY[b.font] || '"' + b.font + '", Arial, sans-serif');
   }
+  // The pieces a row may break between: words (joined back with the space they had),
+  // and each Chinese / Japanese character with the punctuation after it (joined with nothing).
+  var PIECE = /(\s+)|([\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff][\u3001\u3002\uff0c\uff0e\uff01\uff1f\uff1a\uff1b\u300d\u300f\uff09]*)|([^\s\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]+)/g;
+  function pieces(text) {
+    var out = [], m, space = false;
+    PIECE.lastIndex = 0;
+    while ((m = PIECE.exec(text))) {
+      if (m[1]) { space = true; continue; }
+      out.push({text: m[2] || m[3], glue: out.length && space ? ' ' : ''});
+      space = false;
+    }
+    return out;
+  }
   function wrap(ctx, text, width, cut) {
     var rows = [], row = '';
-    text.split(/\s+/).forEach(function (word) {
-      var next = row ? row + ' ' + word : word;
+    pieces(text).forEach(function (piece) {
+      var word = piece.text;
+      var next = row ? row + piece.glue + word : word;
       if (!row || ctx.measureText(next).width <= width) row = next;
       else { rows.push(row); row = word; }
       // A word wider than the column (a long URL) is cut so it stays inside.
@@ -191,13 +208,14 @@
       if (widest() > width * k * 1.01) rows = wrap(ctx, text, width * k, true);   // a word still too wide: cut it
       ctx.fillStyle = '#' + (b.color || '000000');
       ctx.textBaseline = 'alphabetic';
+      if (rtl) { try { ctx.direction = 'rtl'; } catch (e) {} ctx.textAlign = 'left'; }
       var top = b.y + b.ascent * (size / b.size);
       if (b.bullet) ctx.fillText(b.bullet, b.x * k, top * k);
       var label = b.label && /^[^:]{1,40}:/.exec(text);
       rows.forEach(function (row, i) {
         var x = b.textX * k, y = (top + i * step) * k;
         if (b.center) x = (b.x + b.w / 2) * k - ctx.measureText(row).width / 2;
-        else if (b.right) x = (b.x + b.w) * k - ctx.measureText(row).width;
+        else if (b.right || rtl) x = (b.right ? b.x + b.w : Math.max(b.x + b.w, b.textX + width)) * k - ctx.measureText(row).width;
         // Where each word of this row lands (PdfWords lines: [y, h, x0, w0, ...]
         // in 1/10000 of the page), so the highlighter snaps to the translation.
         var line = [U((top + i * step - size * 0.82) / layout.height), Math.max(1, U(size * 1.05 / layout.height))], words = [];
@@ -244,6 +262,7 @@
   // The whole book. Pages are read in order; blocks of several pages go to the
   // translator together; each page is drawn as soon as its blocks are back.
   async function book(pdf, options) {
+    rtl = /^ar/i.test(String(options.target || ''));
     var target = options.target, maxPx = options.maxPx || 1100;
     // A hiccup (timeout, a reply the server could not read) is tried once more;
     // a second failure stops the book with the reason.
@@ -322,5 +341,5 @@
     }
   }
 
-  root.PdfTranslate = {book: book, blocks: blocks, rooms: rooms, BATCH_BLOCKS: BATCH_BLOCKS};
+  root.PdfTranslate = {book: book, blocks: blocks, rooms: rooms, pieces: pieces, BATCH_BLOCKS: BATCH_BLOCKS};
 })(typeof window !== 'undefined' ? window : globalThis);

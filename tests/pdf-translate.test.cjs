@@ -107,5 +107,13 @@ const line = (text, x, y, w, size = 10, extra = {}) => ({ text, x, y, w, h: size
   const readText = X.validate({ ...model, versionText: { 'en-US': { '1': [[0.1, 0.2, 0.5, 0.1, 'Hello.'], [0.1, 0.2, 2, 0.1, 'bad box'], [0, 0, 1, 1, '  ']], '2': [[0, 0, 1, 1, 'not in the edition']] }, 'ms-MY': 'x', 'fr-FR': {} } }).versionText;
   assert.deepEqual(readText, { 'en-US': { '1': [[0.1, 0.2, 0.5, 0.1, 'Hello.']] } });
   assert.equal(X.validate({ ...model, versions: undefined, versionText: { 'en-US': { '1': [[0, 0, 1, 1, 'x']] } } }).versionText, undefined, 'no edition: nothing to read');
+  // AI editions in more languages (owner, 1 Dec 2026) are kept; unknown ones still refused.
+  assert.deepEqual(X.validate({ ...model, versions: { 'ja-JP': [1], 'ar-SA': [0] } }).versions, { 'ja-JP': [1], 'ar-SA': [0] });
+  assert.throws(() => X.validate({ ...model, versions: { 'fr-FR': [1] } }));
+  // Chinese / Japanese break between characters, Korean and Latin between words.
+  const P = text => T.pieces(text).map(p => p.glue + p.text).join('|');
+  assert.equal(P('日本語の本。です'), '日|本|語|の|本。|で|す');
+  assert.equal(P('한국어 책 입니다'), '한국어| 책| 입니다');
+  assert.equal(P('Buku  ini PDF日本'), 'Buku| ini| PDF|日|本');
   console.log('PASS pdf-translate: blocks (paragraphs, bullets, labels, table rows, centred), room, Translate button (make once, back, refusal), lang/versions format + picture order');
 })().catch(error => { console.error(error); process.exit(1); });

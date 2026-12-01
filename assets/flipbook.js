@@ -332,8 +332,14 @@
       translateView = FlipbookTranslate.bind({translations: () => bookTranslations, visible: visiblePages, button: $('#translate')});
       book.on('flip', () => translateView.pageChanged());
       // 🌐 ID | EN: the whole book in another language, layout unchanged.
-      editions = FlipbookEditions.bind({button: $('#edition'), original: bookLang, ready: () => [...bookComplete],
-        offer: bookLang === 'en-US' ? ['id-ID'] : ['en-US'],
+      // 🌐 Translate (owner, 1 Dec 2026): a menu — language (8, AI; ID/EN/MS also the free machine), pages, then the credit check.
+      editions = FlipbookEditions.bind({button: $('#edition'), original: bookLang, menu: true,
+        ready: () => Object.keys(bookVersions).filter(l => Object.keys(bookVersions[l] || {}).length),
+        langs: ['id-ID', 'en-US', 'ms-MY', 'es-ES', 'ar-SA', 'zh-CN', 'ja-JP', 'ko-KR'], free: ['id-ID', 'en-US', 'ms-MY'],
+        pages: () => ({total: pageElements.length, visible: visiblePages().map(i => i + 1)}),
+        status: lang => bookComplete.has(lang) ? 'done' : (bookChecked[lang] && bookChecked[lang].size) || Object.keys(bookVersions[lang] || {}).length ? 'part' : null,
+        estimate: translateEstimate, cost: aiAllowance,
+        guard: () => { if (!lockedFor('ai', buildConfig)) return true; toPrices(); return false; },
         apply: lang => {
           pageElements.forEach((page, index) => {
             const image = page.querySelector('img');
@@ -343,14 +349,6 @@
           if (lang !== bookLang) fillVersionText(lang);
         },
         cancel: () => { stopTranslating = true; },
-        // Translating the book is Premium (owner, 1 Dec 2026): a locked plan goes to the price list.
-        confirm: lang => lockedFor('ai', buildConfig) ? (toPrices(), false) : (bookChecked[lang] && bookChecked[lang].size) ? MFDialog.confirm({
-          title: L(`Carry on translating into ${FlipbookEditions.NAMES[lang]}?`, `Lanjutkan terjemahan?`),
-          message: L(`${bookChecked[lang].size} of ${pageElements.length} pages are done; the rest follows.`, `${bookChecked[lang].size} dari ${pageElements.length} halaman sudah selesai; sisanya dilanjutkan.`),
-          ok: L('Carry on', 'Lanjutkan'), cancel: L('Cancel', 'Batal'), icon: '🌐'}) : MFDialog.confirm({title: L(`Translate the whole book into ${FlipbookEditions.NAMES[lang]}?`, `Terjemahkan seluruh buku ke ${FlipbookEditions.NAMES[lang] === 'English' ? 'bahasa Inggris' : FlipbookEditions.NAMES[lang] === 'Malay' ? 'bahasa Melayu' : 'bahasa Indonesia'}?`),
-          message: L(`Every page keeps its look; only the text changes. ${pageElements.length} pages · a minute or a few · machine translation (no AI credit). The translation is saved with the project and goes into exports.`,
-            `Tampilan tiap halaman tetap; hanya teksnya yang berganti. ${pageElements.length} halaman · satu sampai beberapa menit · mesin penerjemah (tanpa kredit AI). Terjemahan disimpan bersama proyek dan ikut diekspor.`),
-          ok: L('Translate', 'Terjemahkan'), cancel: L('Cancel', 'Batal'), icon: '🌐'}) ,
         make: translateBook,
         onError: message => error(message)});
       summaryView?.close();
@@ -386,7 +384,7 @@
           return r && r.right - r.left > 280 ? r : null; },
         labels: {view: L('📋 Summary', '📋 Ringkasan'), make: L('✨ Summarize book', '✨ Ringkas buku'), making: L('⏳ Summarizing…', '⏳ Meringkas…')}});
       speech?.close();
-      speech = FlipbookSpeech.bind({text: bookText, words: bookWords, pages: newElements, visible: visiblePages, button: $('#speak'),
+      speech = FlipbookSpeech.bind({text: bookText, words: bookWords, pages: newElements, visible: visiblePages, button: $('#speak'), engine: readerVoice(),
         busy: () => highlights.active(), onStart: () => podcastView?.stop(), notice: message => { $('#load-status').textContent = message; },
         // A translated edition on screen: read its text, in its language.
         // While a translation runs, its finished pages are already on screen: read those in the new language too.
@@ -589,15 +587,30 @@
   // The whole book in another language, layout unchanged (assets/pdf-translate.js).
   // Each page shows up as soon as it is done; a press on the button stops, and
   // the next press carries on with the pages still to do.
-  async function translateBook(lang, report) {
+  // What a translation would take: the pages still to do and, with AI, about how many credits
+  // (one per request of up to ~9,000 characters, as assets/pdf-translate.js sends them).
+  function translateTodo(lang, range) {
+    const checked = bookChecked[lang] || new Set();
+    return pageElements.map((_, index) => index).filter(index => !checked.has(index) && !(bookVersions[lang] || {})[index]
+      && (!range || (index >= range[0] - 1 && index <= range[1] - 1)));
+  }
+  function translateEstimate(lang, range) {
+    const todo = translateTodo(lang, range);
+    const chars = todo.reduce((n, index) => n + pageParagraphs(index).length, 0);
+    return {pages: todo.length, credits: Math.max(1, Math.ceil(chars / 8000))};
+  }
+  async function translateBook(lang, report, how = {}) {
     if (!pdf) throw Error(L('Open a PDF first.', 'Buka PDF dulu.'));
     const book = pdf, total = pageElements.length;
     const checked = bookChecked[lang] || (bookChecked[lang] = new Set());
     const pages = bookVersions[lang] || (bookVersions[lang] = {});
+    const range = Array.isArray(how.pages) ? how.pages : null;
+    // AI (Gemini) by default; the free offline machine knows ID / EN / MS only
+    const translate = how.engine === 'free' && ['id-ID', 'en-US', 'ms-MY'].includes(lang) ? translateFree : (blocks, target) => translatePages(blocks, target, '/api/translate');
     // From the page being read onward first, then the pages before it.
     const from = Math.min(...(visiblePages().length ? visiblePages() : [0]));
-    const todo = pageElements.map((_, index) => index).filter(index => !checked.has(index))
-      .sort((a, b) => (a < from) - (b < from) || a - b);
+    const todo = translateTodo(lang, range).sort((a, b) => (a < from) - (b < from) || a - b);
+    if (!todo.length) return;
     const before = total - todo.length;
     stopTranslating = false; liveLang = lang;
     const say = done => report(L(`🌐 ${Math.min(total, before + done)} / ${total} · Stop`, `🌐 ${Math.min(total, before + done)} / ${total} · Berhenti`));
@@ -607,7 +620,7 @@
     Object.entries(pages).forEach(([index, url]) => { const image = pageElements[index] && pageElements[index].querySelector('img'); if (image) image.src = url; });
     if (Object.keys(pages).length) speech?.editionChanged();
     try {
-      await PdfTranslate.book(book, {target: lang, translate: translateFree, maxPx: 1100, pages: todo,
+      await PdfTranslate.book(book, {target: lang, translate, maxPx: 1100, pages: todo,
         isCancelled: () => stopTranslating || book !== pdf,
         onProgress: (stage, done) => { if (stage !== 'read') say(done); },   // pages finished, not just read
         onPage: (index, blob, said, drawn) => {
@@ -639,7 +652,7 @@
       throw Error(L('This book has no text to translate (a scan? run OCR first).', 'Buku ini tidak punya teks untuk diterjemahkan (hasil scan? jalankan OCR dulu).'));
     }
     liveLang = null;                                           // editions.show(lang) takes over
-    bookComplete.add(lang);
+    if (pageElements.every((_, index) => checked.has(index))) bookComplete.add(lang);   // only some pages chosen: not complete
     if (libraryId) archiveBook();                              // keep My Library up to date
   }
   // Word lines in page fractions → the book page box (pages shaped unlike page 1
@@ -658,7 +671,7 @@
   async function fillVersionText(lang) {
     const said = bookVersionText[lang] || (bookVersionText[lang] = {});
     const missing = Object.keys(bookVersions[lang] || {}).filter(index => !said[index] && pageParagraphs(Number(index)).trim());
-    if (!missing.length || filling.has(lang)) return;
+    if (!missing.length || filling.has(lang) || !['id-ID', 'en-US', 'ms-MY'].includes(lang)) return;   // the free machine knows these only
     filling.add(lang);
     const book = pdf;
     try {
@@ -843,6 +856,48 @@
     bookSummary = {lang: data.lang || lang, text: data.text, length: choice.length || 'sedang', style: choice.style || '', pages,
       questions: Array.isArray(data.questions) ? data.questions.filter(q => typeof q === 'string' && q.trim()).slice(0, 4) : []};
     if (libraryId) archiveBook();                              // keep My Library up to date
+  }
+  // The audio book's voice: the device's for the book itself; a translated edition (Premium) is read
+  // by Gemini's voice (/api/summary/speak, one voice, owner 1 Dec 2026), the next piece fetched while
+  // this one plays; when Gemini is not there, the device's voice reads on.
+  function readerVoice() {
+    const device = FlipbookSpeech.engine();
+    const clips = new Map();
+    let player = null, run = 0;
+    const useAi = lang => lang && lang !== bookLang && !!bookVersions[lang] && !lockedFor('ai', buildConfig);
+    const clip = (text, lang) => {
+      const key = lang + '|' + text;
+      if (!clips.has(key)) {
+        if (clips.size > 60) clips.clear();
+        clips.set(key, (async () => {
+          const caps = await serverCaps();
+          const response = await fetch('/api/summary/speak', {method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-Build-Token': caps.token || ''}, body: JSON.stringify({text, lang})});
+          if (!response.ok) throw Error('voice');
+          return URL.createObjectURL(await response.blob());
+        })().catch(cause => { clips.delete(key); throw cause; }));
+      }
+      return clips.get(key);
+    };
+    return {
+      speak(text, lang, done, gender) {
+        const mine = ++run;
+        if (player) { player.pause(); player = null; }
+        const fallback = () => { if (mine !== run) return; if (device) device.speak(text, lang, done, gender); else done(false); };
+        if (!useAi(lang)) { fallback(); return; }
+        clip(text, lang).then(url => {
+          if (mine !== run) return;
+          player = new Audio(url);
+          player.onended = () => { if (mine === run) { player = null; done(true); } };
+          player.onerror = () => { player = null; fallback(); };
+          const played = player.play();
+          if (played && played.catch) played.catch(fallback);
+        }, fallback);
+      },
+      prepare(text, lang) { if (useAi(lang)) clip(text, lang).catch(() => {}); },
+      stop() { run++; if (player) { player.pause(); player = null; } if (device) device.stop(); },
+      has(lang) { return useAi(lang) || !device || !device.has || device.has(lang); }
+    };
   }
   // What is left of the member's AI allowance (per QUOTA_WINDOW_HOURS), for the note chat;
   // null where there is no limit to show (Basic has no AI allowance, a local copy no limits).

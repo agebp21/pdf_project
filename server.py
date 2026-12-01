@@ -389,6 +389,7 @@ def validate_manifest(data):
 
 
 BOOK_LANGS = ('id-ID', 'en-US', 'ms-MY')
+EDITION_LANGS = BOOK_LANGS + ('ar-SA', 'zh-CN', 'ja-JP', 'ko-KR', 'es-ES')   # translated editions (AI)
 
 
 def validate_versions(versions, count, lang):
@@ -400,7 +401,7 @@ def validate_versions(versions, count, lang):
         raise ValueError('Data edisi terjemahan tidak valid.')
     out = {}
     for code, pages in versions.items():
-        if code not in BOOK_LANGS or code == lang or not isinstance(pages, list):
+        if code not in EDITION_LANGS or code == lang or not isinstance(pages, list):
             raise ValueError('Bahasa edisi terjemahan tidak valid.')
         clean = sorted(set(pages))
         if any(type(i) is not int or not 0 <= i < count for i in clean):
@@ -517,6 +518,13 @@ def validate_podcast(podcast):
 
 
 TRANSLATE_LANGUAGES = {'id-ID': 'Bahasa Indonesia', 'en-US': 'English', 'ms-MY': 'Bahasa Melayu (Malaysia)'}
+# The Flipbook's 🌐 Translate with AI (owner, 1 Dec 2026): more languages than the offline translator
+AI_TRANSLATE_LANGUAGES = dict(TRANSLATE_LANGUAGES, **{
+    'ar-SA': 'Bahasa Arab Fusha (Modern Standard Arabic)',
+    'zh-CN': 'Bahasa Mandarin (aksara Hanzi sederhana)',
+    'ja-JP': 'Bahasa Jepang',
+    'ko-KR': 'Bahasa Korea',
+    'es-ES': 'Bahasa Spanyol (español)'})
 TRANSLATE_MAX_CHARS = 30_000      # per request (the editor sends a book in pieces)
 
 
@@ -704,7 +712,7 @@ def summarize_book(title, text, lang='id-ID', length='sedang', focus='', chapter
 
 
 SPEAK_MAX_CHARS = 2500          # one paragraph (or a few) of a summary per request
-SPEAK_PER_HOUR = 150            # per member; the reader asks paragraph by paragraph
+SPEAK_PER_HOUR = 300            # per member; summaries paragraph by paragraph, translated pages piece by piece
 SPEAK_HITS = {}                 # user id -> recent request times
 SPEAK_VOICE = {'en-US': 'Kore'}
 DUO_HOSTS = ('Rina', 'Bima')    # 🎙 Duo: the same two hosts as the podcast
@@ -1668,7 +1676,7 @@ def external_references(request):
 def translate_pages(pages, target, title='Buku'):
     """{page: text} -> {page: translation} in the target language (one AI call)."""
     model = os.environ.get('TRANSLATE_MODEL', '').strip() or os.environ.get('PODCAST_MODEL', 'claude-sonnet-5').strip()
-    system = (f'Kamu penerjemah buku profesional. Terjemahkan setiap halaman ke {TRANSLATE_LANGUAGES[target]} '
+    system = (f'Kamu penerjemah buku profesional. Terjemahkan setiap halaman ke {AI_TRANSLATE_LANGUAGES[target]} '
               'secara setia dan enak dibaca. Pertahankan nama orang, nama tempat, merek, istilah teknis yang lazim, angka, '
               'dan pemisah paragraf (baris baru). Jangan menambah, meringkas, atau menjelaskan. '
               'Bila sebuah halaman sudah dalam bahasa tujuan, kembalikan apa adanya. '
@@ -4986,7 +4994,7 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ValueError('Teks kosong atau terlalu besar.')
             data = json.loads(self.rfile.read(size).decode('utf-8'))
             target = data.get('target')
-            if target not in TRANSLATE_LANGUAGES:
+            if target not in (TRANSLATE_LANGUAGES if free else AI_TRANSLATE_LANGUAGES):
                 raise ValueError('Bahasa tujuan tidak didukung.')
             pages = data.get('pages')
             if not isinstance(pages, dict) or not pages or len(pages) > 40:
