@@ -559,6 +559,13 @@
   .sources .page-nav button{border:0;background:transparent;border-radius:10px;font-weight:500;font-size:13px;color:#1C1917}
   .sources .page-nav button:hover,.sources .page-nav button:focus-visible{background:#F3EFE6;border:0}
   .sources .doc-card{border:0!important;box-shadow:none!important}
+  /* Create menu lives in the sidebar, above My Library (owner, 2 Dec 2026): a plain row that opens its items in place. */
+  .sources .create-menu{align-self:stretch}
+  .sources .create-menu summary{display:flex;align-items:center;min-height:38px;padding:8px 12px;border:0;border-radius:10px;background:transparent;color:#1C1917;font:500 14px/1.3 'Plus Jakarta Sans',system-ui,sans-serif}
+  .sources .create-menu summary:hover,.sources .create-menu[open] summary{background:#F3EFE6;color:#1C1917}
+  .sources .create-menu-items{position:static;box-shadow:none;border:0;background:transparent;padding:2px 0 4px 12px;min-width:0}
+  .sources .create-menu-items button{display:flex;align-items:center;min-height:34px;padding:6px 12px;background:transparent;box-shadow:none;border:0;border-radius:10px;color:#1C1917;font:500 13.5px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}
+  .sources .create-menu-items button:hover,.sources .create-menu-items button:focus-visible{background:#FF5C28;color:#fff}
 </style>
 <script src="assets/chat-layout.js?v=1" defer></script>
 </head>
@@ -573,6 +580,11 @@
       <h2 class="col-h" data-en="Sources">Sumber</h2>
        <label id="drop" class="drop" for="file" data-en="<b data-ico=&quot;upload&quot;>Add sources</b>"><b data-ico="upload">Tambah sumber</b></label>
       <button id="add-sources" class="clay-btn clay-btn-ghost" type="button" hidden data-ico="plus" data-en="Add sources">Tambah sumber</button>
+      <details id="create-menu" class="create-menu"><summary data-en="Create ▾">Buat karya ▾</summary><div class="create-menu-items">
+            <button id="book-new" type="button" data-ico="book" data-en="Make a book">Buat buku</button>
+            <button id="article-new" type="button" data-en="Make an article">Buat artikel</button>
+            <button id="journal-new" type="button" data-en="Make a journal">Buat jurnal</button>
+          </div></details>
       <button id="library-open" class="clay-btn clay-btn-primary" type="button" hidden data-ico="book" data-en="Open My Library">Buka My Library</button>
       <input id="file" type="file" accept=".pdf,.docx,.doc,.pptx,.ppt" multiple hidden>
       <label id="select-all-row" class="row" hidden><input id="select-all" type="checkbox"><span data-en="Select all">Pilih semua</span></label>
@@ -593,11 +605,6 @@
           <button type="button" role="tab" data-view="document" hidden data-ico="doc" data-en="Document">Dokumen</button>
           <button id="draft-tab" type="button" role="tab" data-view="draft" hidden data-ico="doc" data-en="New document">Dokumen baru</button>
           <button id="draft-plus" class="draft-plus" type="button" hidden aria-label="Dokumen baru" title="Dokumen baru" data-en-aria="New document" data-en-title="New document">+</button>
-          <details id="create-menu" class="create-menu"><summary data-en="Create ▾">Buat karya ▾</summary><div class="create-menu-items">
-            <button id="book-new" type="button" data-ico="book" data-en="Make a book">Buat buku</button>
-            <button id="article-new" type="button" data-en="Make an article">Buat artikel</button>
-            <button id="journal-new" type="button" data-en="Make a journal">Buat jurnal</button>
-          </div></details>
           <button type="button" role="tab" data-view="translate" hidden data-ico="translate" data-en="Translation">Terjemahan</button>
           <button type="button" role="tab" data-view="notes" hidden data-ico="note" data-en="Notes">Catatan</button>
           <button type="button" role="tab" data-view="journal" hidden data-ico="journal" data-en="Journal">Jurnal</button>
