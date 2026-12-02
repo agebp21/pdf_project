@@ -7,6 +7,8 @@
 
 ## Log terbaru
 
+- **2 Des 2026 — LIVE (AI Ringkasan pilihan):** notebook.html tidak meringkas otomatis setelah tambah sumber; kotak "Ringkas bagian mana?" (halaman pilihan lewat centang di daftar Halaman / ketik, atau seluruh dokumen, + panjang) lalu tombol Buat ringkasan; daftar Halaman tanpa scroll sendiri (satu scrollbar). Server tidak berubah (hanya notebook.html).
+
 - **2 Des 2026 — LIVE (toolbar bahasa):** label tombol Flipbook (Penanda, Terjemahkan, Ringkas buku, Layar penuh, Dengarkan/Duo) ikut event langchange, jadi ganti EN/ID tanpa refresh; Translate -> Terjemahkan di mode Indonesia. layout.js/flipbook.js ?v=lang-live1.
 
 - **2 Des 2026 — LIVE (telusur buku):** Open Library: filter ebook_access:public dipindah ke query dan hasil disaring ulang; buku pinjaman Internet Archive (access-restricted) ditolak dengan pesan jelas; 401/403 dari sumber link punya pesan sendiri. Server di-restart.
