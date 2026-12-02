@@ -13,7 +13,7 @@ const translations = { 'id-ID': { '1': 'Halaman dua.\nParagraf kedua.', '2': 'Ha
 let shown = [1, 2];
 const button = w.document.getElementById('tr');
 const view = T.bind({ translations, visible: () => shown, button });
-assert.equal(button.hidden, false); assert.equal(button.textContent, '🌐 Translate');
+assert.equal(button.hidden, false); assert.match(button.textContent, /^🌐 (Translate|Terjemahkan)$/);
 button.click();
 const panel = () => w.document.querySelector('.book-translate');
 const texts = () => [...panel().querySelectorAll('.book-translate-body p')].map(p => p.textContent);

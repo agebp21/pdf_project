@@ -74,13 +74,13 @@ const line = (text, x, y, w, size = 10, extra = {}) => ({ text, x, y, w, h: size
   let applied = [], made = [], ready = [], seen = null;
   const ed = ED.bind({ button, original: 'id-ID', ready: () => ready, offer: ['en-US'], apply: l => applied.push(l),
     confirm: async () => true, make: async (l, progress) => { progress('🌐 1 / 4 · Stop'); seen = [button.classList.contains('is-busy'), button.style.getPropertyValue('--edition-progress')]; made.push(l); ready = [l]; } });
-  assert.equal(button.hidden, false); assert.equal(button.textContent, '🌐 Translate');
+  assert.equal(button.hidden, false); assert.match(button.textContent, /^🌐 (Translate|Terjemahkan)$/);
   assert.equal(button.querySelector('.is-current'), null, 'the original: just "Translate"');
   button.click(); await new Promise(r => setTimeout(r, 0)); await new Promise(r => setTimeout(r, 0));
   assert.deepEqual(seen, [true, '25%'], 'progress bar while making');
   assert.ok(!button.classList.contains('is-busy'), 'bar gone when done');
   assert.deepEqual(made, ['en-US'], 'not ready: made first'); assert.deepEqual(applied, ['en-US']);
-  assert.equal(button.textContent, '🌐 Translate · EN'); assert.ok(button.classList.contains('is-translated'));
+  assert.match(button.textContent, /^🌐 (Translate|Terjemahkan) · EN$/); assert.ok(button.classList.contains('is-translated'));
   button.click(); await new Promise(r => setTimeout(r, 0));
   assert.deepEqual(applied, ['en-US', 'id-ID'], 'back to the original'); assert.equal(made.length, 1, 'no second translation');
   // Reader: no maker, nothing ready → no button; a book without a language → no button.
@@ -93,7 +93,7 @@ const line = (text, x, y, w, size = 10, extra = {}) => ({ text, x, y, w, h: size
   ED.bind({ button: b3, original: 'en-US', offer: ['id-ID'], ready: () => [], confirm: async () => true,
     make: async () => { throw new Error('Budget has been exceeded'); }, onError: m => { said = m; } });
   b3.click(); await new Promise(r => setTimeout(r, 0)); await new Promise(r => setTimeout(r, 0));
-  assert.equal(said, 'Budget has been exceeded'); assert.equal(b3.textContent, '🌐 Translate', 'still the original');
+  assert.equal(said, 'Budget has been exceeded'); assert.match(b3.textContent, /^🌐 (Translate|Terjemahkan)$/, 'still the original');
 
   // Book format: lang + versions (sorted, unique, not the book's own language), picture order.
   const model = { version: 1, title: 'Buku', pageCount: 5, ratio: 0.7, overlays: {}, lang: 'id-ID', versions: { 'en-US': [3, 1, 1], 'ms-MY': [0] } };

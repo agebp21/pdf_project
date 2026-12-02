@@ -41,6 +41,7 @@
   const paintFullscreen=()=>{const on=$('.preview').classList.contains('reading-fullscreen');
     $('#fullscreen').textContent=on?L('✕ Exit full screen','✕ Keluar layar penuh'):L('⛶ Full screen','⛶ Layar penuh');
     $('#fullscreen').setAttribute('aria-pressed',String(on));$('#fullscreen').title=$('#fullscreen').textContent.slice(2);};
+  document.addEventListener('langchange',()=>paintFullscreen());
   // Esc / the browser leaving full screen: the preview goes back too.
   document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)$('.preview').classList.remove('reading-fullscreen');paintFullscreen();});paintFullscreen();
   // A phone turned sideways with a book open reads in full screen (the window is too low for the
@@ -384,7 +385,7 @@
           pageElements.forEach(page => { const b = page.getBoundingClientRect(); if (b.width < 2 || b.right <= 0 || b.left >= innerWidth) return;
             r = r ? {left: Math.min(r.left, b.left), top: Math.min(r.top, b.top), right: Math.max(r.right, b.right), bottom: Math.max(r.bottom, b.bottom)} : {left: b.left, top: b.top, right: b.right, bottom: b.bottom}; });
           return r && r.right - r.left > 280 ? r : null; },
-        labels: {view: L('📋 Summary', '📋 Ringkasan'), make: L('✨ Summarize book', '✨ Ringkas buku'), making: L('⏳ Summarizing…', '⏳ Meringkas…')}});
+        labels: {view: () => L('📋 Summary', '📋 Ringkasan'), make: () => L('✨ Summarize book', '✨ Ringkas buku'), making: () => L('⏳ Summarizing…', '⏳ Meringkas…')}});
       speech?.close();
       speech = FlipbookSpeech.bind({text: bookText, words: bookWords, pages: newElements, visible: visiblePages, button: $('#speak'), engine: readerVoice(),
         busy: () => highlights.active(), onStart: () => podcastView?.stop(), notice: message => { $('#load-status').textContent = message; },

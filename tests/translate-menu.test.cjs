@@ -48,7 +48,7 @@ const chip = text => [...w.document.querySelectorAll('.book-sum-chip')].find(c =
   $('.book-sum-go').click(); await tick(); await tick();
   assert.deepEqual(made[0], ['ja-JP', { pages: [4, 5], engine: 'ai' }]);
   assert.equal(shown[shown.length - 1], 'ja-JP', 'the edition shows when done');
-  assert.match(button.textContent, /Translate · JA/);
+  assert.match(button.textContent, /(Translate|Terjemahkan) · JA/);
 
   // A made edition can be shown from the menu; the free machine for English costs nothing
   button.click();

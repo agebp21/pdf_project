@@ -738,6 +738,7 @@
       ribbons();
       if (panel) render();
     }
+    if (typeof document !== 'undefined') document.addEventListener('langchange', () => refresh());       // the labels follow the language at once
     function persist() { marks.sort((a, b) => a - b); self.save(options.key, marks); refresh(); }
     function flip(index) {
       marks = marks.indexOf(index) >= 0 ? marks.filter(i => i !== index) : marks.concat([index]);
@@ -2889,7 +2890,7 @@
       button.style.setProperty('--edition-progress', count && +count[2] ? Math.min(100, Math.round(+count[1] / +count[2] * 1000) / 10) + '%' : '0%');
       if (text) { button.textContent = text; return; }
       // "🌐 Translate"; on a translated edition it also says which ("🌐 Translate · ID").
-      button.appendChild(document.createTextNode('\ud83c\udf10 Translate'));
+      button.appendChild(document.createTextNode('\ud83c\udf10 ' + (/^en/i.test(document.documentElement.lang || '') ? 'Translate' : 'Terjemahkan')));
       if (current !== options.original) {
         const code = document.createElement('span'); code.className = 'is-current'; code.textContent = ' \u00b7 ' + self.CODES[current];
         button.appendChild(code);
@@ -2901,6 +2902,8 @@
       button.classList.toggle('is-translated', current !== options.original);
     }
     function show(lang) { current = lang; if (options.apply) options.apply(lang); paint(); }
+    // the button follows the language at once (not while a translation is running: its progress text stays)
+    if (typeof document !== 'undefined' && button) document.addEventListener('langchange', () => { if (!button.classList.contains('is-busy')) paint(); });
     // ── the menu (owner, 1 Dec 2026): which language, which pages, AI or the free machine, then a credit check ──
     const LABEL = {'id-ID': ['Indonesian', 'Indonesia'], 'en-US': ['English', 'Inggris'], 'ms-MY': ['Malay', 'Melayu'],
       'ar-SA': ['Arabic', 'Arab'],
@@ -3087,7 +3090,7 @@
     function paint() {
       if (!button) return;
       button.hidden = !live && !langs().length;
-      button.textContent = '🌐 Translate';
+      button.textContent = '🌐 ' + (/^en/i.test(document.documentElement.lang || '') ? 'Translate' : 'Terjemahkan');
       button.title = live ? 'Translate the pages on screen' : 'Translation of the pages on screen';
       button.classList.toggle('is-on', !!panel);
       button.setAttribute('aria-expanded', String(!!panel));
@@ -3208,7 +3211,10 @@
     const engine = () => { if (voice === undefined) voice = options.voice || (scope.FlipbookSpeech && scope.FlipbookSpeech.engine()) || null; return voice; };
     const idLang = () => { const root = typeof document !== 'undefined' && document.documentElement; return !/^en/i.test((root && root.lang) || ''); };
     const t = (en, id) => (idLang() ? id : en);
-    const labels = Object.assign({view: '📋 Summary', make: '✨ Summarize book', making: '⏳ Summarizing…'}, options.labels);
+    const defaults = {view: '📋 Summary', make: '✨ Summarize book', making: '⏳ Summarizing…'};
+    const labels = {};                       // a label may be a function: it follows the language when it changes
+    Object.keys(defaults).forEach(key => Object.defineProperty(labels, key, {get: () => {
+      const v = options.labels && options.labels[key]; return typeof v === 'function' ? v() : v != null ? v : defaults[key]; }}));
     const has = () => { const s = get(); return !!(s && s.text && s.text.trim()); };
     const LENGTHS = [['singkat', 'Short', 'Pendek'], ['sedang', 'Medium', 'Sedang'], ['detail', 'Long', 'Panjang']];
     const STYLES = [['formal', 'Formal', 'Formal', 'Standard, academic wording', 'Bahasa baku, seperti ringkasan akademik'],
@@ -3228,6 +3234,7 @@
       button.classList.toggle('is-on', !!panel || !!picker);
       button.setAttribute('aria-expanded', String(!!panel || !!picker));
     }
+    if (typeof document !== 'undefined') document.addEventListener('langchange', () => { paint(); if (typeof paintListen === 'function') paintListen(); });
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     // mode: null, 'read' (🔊 one voice, paragraph by paragraph) or 'duo' (🎙 two hosts talk it through)
     let mode = null, duoButton = null, caption = null;
