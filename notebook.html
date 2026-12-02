@@ -658,7 +658,7 @@
             <button id="sc-close" class="sc-close" type="button" aria-label="Tutup" data-en-aria="Close">×</button>
             <h2 data-en="Summarize which part?">Ringkas bagian mana?</h2>
             <label class="sc-opt"><input type="radio" name="sc-scope" value="pages" checked><span data-en="Chosen pages">Halaman pilihan</span></label>
-            <div class="sc-pages"><input id="sc-pages" type="text" inputmode="numeric" autocomplete="off" placeholder="Contoh: 1-3, 7" data-en-ph="Example: 1-3, 7" aria-label="Halaman" data-en-aria="Pages"><small data-en="Click pages in the Pages list on the left (shift+click for a range), or type their numbers here.">Klik halaman di daftar Halaman di sebelah kiri (shift+klik untuk rentang), atau ketik nomornya di sini.</small></div>
+            <div class="sc-pages"><input id="sc-pages" type="text" inputmode="numeric" autocomplete="off" placeholder="Contoh: 1-3, 7" data-en-ph="Example: 1-3, 7" aria-label="Halaman" data-en-aria="Pages"><small data-en="Click a page in the Pages list on the left (Ctrl+click adds more, Shift+click picks a range), or type their numbers here.">Klik halaman di daftar Halaman di sebelah kiri (Ctrl+klik untuk menambah, Shift+klik untuk rentang), atau ketik nomornya di sini.</small></div>
             <label class="sc-opt"><input type="radio" name="sc-scope" value="all"><span data-en="Whole document (all selected sources)">Seluruh dokumen (semua sumber terpilih)</span></label>
             <label class="sc-row"><span data-en="Length">Panjang</span><select id="sc-length"><option value="singkat" data-en="Short">Pendek</option><option value="sedang" selected data-en="Medium">Sedang</option><option value="detail" data-en="Long">Panjang</option></select></label>
             <button id="sc-go" class="clay-btn clay-btn-primary" type="button" data-en="Make summary">Buat ringkasan</button>
@@ -1716,9 +1716,13 @@ window.addEventListener('DOMContentLoaded', () => {
       // a click picks (or un-picks) the page for the summary, no tick box: shift+click picks a range, double-click opens the page
       button.setAttribute('aria-pressed', chosenPages.has(page) ? 'true' : 'false');
       button.classList.toggle('is-picked', chosenPages.has(page));
-      button.title = L('Click to pick this page for the summary · double-click to open it', 'Klik untuk memilih halaman ini untuk ringkasan · klik dua kali untuk membukanya');
+      button.title = L('Click to pick this page for the summary · Ctrl+click adds more · Shift+click picks a range', 'Klik untuk memilih halaman ini untuk ringkasan · Ctrl+klik menambah · Shift+klik untuk rentang');
       button.addEventListener('click', e => {
-        if (e.shiftKey && lastPicked) { const [a, b] = [Math.min(lastPicked, page), Math.max(lastPicked, page)]; for (let n = a; n <= b; n++) chosenPages.add(n); }
+        // wide screens (the document beside the chat shows one page): a click picks only this page, the one before is let go;
+        // Ctrl/Cmd+click adds or removes one, Shift+click picks a range. Narrow screens (no keys): every tap adds or removes.
+        const wide = !!(window.notebookSplit && window.notebookSplit());
+        if (e.shiftKey && lastPicked) { const [a, b] = [Math.min(lastPicked, page), Math.max(lastPicked, page)]; if (wide) chosenPages.clear(); for (let n = a; n <= b; n++) chosenPages.add(n); }
+        else if (wide && !(e.ctrlKey || e.metaKey)) { chosenPages.clear(); chosenPages.add(page); }
         else if (chosenPages.has(page)) chosenPages.delete(page); else chosenPages.add(page);
         lastPicked = page;
         $('#sc-pages').value = formatPages([...chosenPages].sort((x, y) => x - y));
