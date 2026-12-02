@@ -7,6 +7,8 @@
 
 ## Log terbaru
 
+- **2 Des 2026 — LIVE (terjemah ringkasan):** kartu ringkasan Flipbook punya tombol Terjemahkan (8 bahasa, AI lewat /api/translate, kembali ke Asli); layout.js/book-effects.css/flipbook.js ?v=sum-translate1. Dengarkan/Duo masih membaca ringkasan asli.
+
 - **2 Des 2026 — LIVE (sidebar tanpa scroll):** side-account.js ?v=12: aturan khusus aside.side.sources (bawah -16px) agar sidebar AI Ringkasan tidak meluber 4px; scrollbar hanya muncul bila isi sampai bawah. Server di-restart bersama paket.
 
 - **2 Des 2026 — LIVE (loading per bab):** notebook.html: status per baris bab E-book/Artikel/Jurnal (Menulis… N dtk, Menunggu giliran, Selesai, Gagal) dan tombol "Tulis semua bagian dengan AI" (berurutan, konfirmasi kredit, bisa dihentikan). Server tidak berubah, hanya di-restart bersama paket.
