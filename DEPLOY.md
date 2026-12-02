@@ -6,6 +6,8 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **2 Des 2026 — LIVE (jatah 7 dina, b36403c):** jatah kredit panjang jadi 7 dina bergulir (accounts.AI_WEEK Medium 5.800 / Pro 17.400, QUOTA_*_AI_WEEK) ngganteni jatah sasi; kartu Akun, sidebar, Flipbook lan Notebook nuduhake persen wae; /harga "Kredit per minggu"; admin kuota AI per 7 dina (kunci *_month lawas diabaikan); label kartu pemakaian (Kredit, Text-to-speech). Cadangan kode ing VPS, myflipbook + myflipbook-admin direstart.
+
 
 - **2 Des 2026 — LIVE (HP & tutorial, 7b6812e):** flipbook-chat.css ?v=2: di HP (<=600px) halaman tepi ke tepi, hanya toolbar punya jarak 8px; flipbook-guide.css ?v=7: kartu tutorial lebih kecil (280px, di HP 250px). Terjemahan ringkasan (945f9f6) dan pitakon saran (5a35486) juga sudah tercatat di log atas.
 
