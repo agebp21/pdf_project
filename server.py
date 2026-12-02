@@ -656,6 +656,43 @@ SUMMARY_PARAGRAPHS = {'singkat': '1', 'sedang': '2-3', 'detail': '4-6'}   # pros
 PAGE_WORD = {'en-US': 'p.'}   # page reference in the summary's language ("hlm." otherwise)
 
 
+# The same text, language, length, focus and style asked again is answered from memory, not from Gemini
+# (owner, 2 Dec 2026: busy hours). Only successes are kept; the key holds a hash of the text and the model, so
+# nobody can read another member's document from it. SUMMARY_CACHE_HOURS=0 turns it off.
+SUMMARY_CACHE = {}
+SUMMARY_CACHE_LOCK = threading.Lock()
+SUMMARY_CACHE_MAX = 300
+
+
+def summary_cache_hours():
+    try:
+        return max(0.0, float(os.environ.get('SUMMARY_CACHE_HOURS', '') or 24))
+    except ValueError:
+        return 24.0
+
+
+def summarize_cached(title, text, lang='id-ID', length='sedang', focus='', chapters=None, style='', prose=False):
+    hours = summary_cache_hours()
+    if not hours:
+        return summarize_book(title, text, lang, length, focus, chapters, style, prose)
+    model = os.environ.get('SUMMARY_MODEL', '').strip() or os.environ.get('PODCAST_MODEL', 'claude-sonnet-5').strip()
+    key = hashlib.sha256(json.dumps([model, title, text, lang, length, focus, chapters, style, bool(prose)],
+                                    ensure_ascii=False, default=str).encode('utf-8')).hexdigest()
+    now = time.time()
+    with SUMMARY_CACHE_LOCK:
+        hit = SUMMARY_CACHE.get(key)
+        if hit and now - hit[0] < hours * 3600:
+            return dict(hit[1])
+    result = summarize_book(title, text, lang, length, focus, chapters, style, prose)
+    if isinstance(result, dict) and result.get('text'):
+        with SUMMARY_CACHE_LOCK:
+            if len(SUMMARY_CACHE) >= SUMMARY_CACHE_MAX:
+                for old in sorted(SUMMARY_CACHE, key=lambda k: SUMMARY_CACHE[k][0])[:SUMMARY_CACHE_MAX // 4]:
+                    SUMMARY_CACHE.pop(old, None)
+            SUMMARY_CACHE[key] = (now, dict(result))
+    return result
+
+
 def summarize_book(title, text, lang='id-ID', length='sedang', focus='', chapters=None, style='', prose=False):
     """A faithful summary: an overview paragraph and key points (how many: `length`),
     each point with its source page (`prose`: flowing paragraphs only, no headings or points,
@@ -4895,7 +4932,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json(400, {'error': 'Permintaan tidak valid.' if isinstance(cause, (json.JSONDecodeError, UnicodeDecodeError)) else str(cause)})
             return
         try:
-            result = summarize_book(title, text, lang, length, focus, chapters, style, data.get('form') == 'prose')
+            result = summarize_cached(title, text, lang, length, focus, chapters, style, data.get('form') == 'prose')
         except RuntimeError as cause:
             self.send_json(502, {'error': str(cause)})
             return

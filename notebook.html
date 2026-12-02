@@ -1783,7 +1783,9 @@ window.addEventListener('DOMContentLoaded', () => {
   // A status line that counts the seconds while the AI works (and the viewer's moving sheet).
   function working(id, text, sheet) {
     const start = Date.now();
-    const tick = () => { const sec = Math.round((Date.now() - start) / 1000); status(id, `⏱ ${sec} ${L('s', 'dtk')} · ${text}`); if (sheet) viewer.busy(`${sheet} · ${sec} ${L('s', 'dtk')}`); };
+    // past 25 s the request is most likely waiting in the server's queue for Gemini (busy hours): say so
+    const wait = sec => sec >= 25 ? ' · ' + L('Still working. At busy times requests wait in line, so please keep this page open.', 'Masih diproses. Saat ramai, permintaan antre; biarkan halaman ini tetap terbuka.') : '';
+    const tick = () => { const sec = Math.round((Date.now() - start) / 1000); status(id, `⏱ ${sec} ${L('s', 'dtk')} · ${text}${wait(sec)}`); if (sheet) viewer.busy(`${sheet} · ${sec} ${L('s', 'dtk')}`); };
     tick();
     const timer = setInterval(tick, 1000);
     return () => { clearInterval(timer); if (sheet) viewer.busy(null); };
