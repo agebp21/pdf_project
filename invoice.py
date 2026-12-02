@@ -13,7 +13,7 @@ INK, MUTED, ACCENT, LINE = (0.11, 0.10, 0.09), (0.47, 0.44, 0.42), (0.10, 0.24, 
 PROVIDERS = {'duitku': 'Duitku', 'tripay': 'Tripay', 'midtrans': 'Midtrans', 'lemonsqueezy': 'Lemon Squeezy', 'mock': 'Local simulation'}
 CYCLES = {'monthly': 'Monthly subscription (30 days)', 'yearly': 'Yearly subscription (365 days)',
           'credit': 'One-time pack, no expiry'}
-PACKS = {'ai100': 'AI credits: 10,000', 'ai300': 'AI credits: 30,000',
+PACKS = {'ai50': 'Credits: 5,000', 'ai100': 'Credits: 10,000', 'ai300': 'Credits: 30,000', 'ai600': 'Credits: 60,000',
          'disk5': 'My Library space: +5 GB', 'disk20': 'My Library space: +20 GB'}
 
 

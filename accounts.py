@@ -155,8 +155,11 @@ def ai_limit(plan, period='month'):
 # member who used up the month's allowance (AI_MONTH). Rupiah only; credits never expire but are spent
 # only while the plan is active. ~Rp125 of Gemini per 100 credits, so a pack keeps about half as margin.
 # ('questions' is the number of credits; the name stays for the orders and the account page.)
-AI_PACKS = {'ai100': dict(name='Kredit AI 10.000', questions=10_000, amount=25_000),
-            'ai300': dict(name='Kredit AI 30.000', questions=30_000, amount=65_000)}
+# Four sizes (owner, 2 Dec 2026); a bigger pack costs less per 1.000 credits (Rp3.000 down to Rp2.083).
+AI_PACKS = {'ai50': dict(name='Kredit 5.000', questions=5_000, amount=15_000),
+            'ai100': dict(name='Kredit 10.000', questions=10_000, amount=25_000),
+            'ai300': dict(name='Kredit 30.000', questions=30_000, amount=65_000),
+            'ai600': dict(name='Kredit 60.000', questions=60_000, amount=125_000)}
 
 
 # Extra My Library space (owner, 2 Dec 2026): a Medium/Pro member whose plan space is full buys more, once, in
@@ -168,7 +171,7 @@ PACKS = {**AI_PACKS, **STORAGE_PACKS}
 
 
 def order_name(order):
-    """What an order bought, for gateways and invoices: "Medium (monthly)" or "Kredit AI 100"."""
+    """What an order bought, for gateways and invoices: "Medium (monthly)" or "Kredit 10.000"."""
     pack = PACKS.get(order['plan'])
     if pack:
         return pack['name']
@@ -957,7 +960,7 @@ class Accounts:
 
     def checkout(self, user, plan, cycle, base_url='', method=None, currency='IDR', promo_code=''):
         if plan in PACKS:
-            what = 'Kredit AI' if plan in AI_PACKS else 'Ruang Library'
+            what = 'Kredit' if plan in AI_PACKS else 'Ruang Library'
             if currency != 'IDR':
                 raise AccountError(400, f'{what} hanya bisa dibeli dalam Rupiah.')
             if user['plan'] not in PAID:

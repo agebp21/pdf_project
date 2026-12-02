@@ -37,7 +37,7 @@ html.embedded .ss-side{display:none}html.embedded .ss-shell{display:block}`;
     shell.append(side, main);
     // the account at the bottom: assets/side-account.js mounts into .ss-side
     if (!document.querySelector('script[src*="side-account.js"]')) {
-      const s = document.createElement('script'); s.src = '/assets/side-account.js?v=10'; s.defer = true; document.head.append(s);
+      const s = document.createElement('script'); s.src = '/assets/side-account.js?v=11'; s.defer = true; document.head.append(s);
     } else if (window.MFSideAccount) window.MFSideAccount.mount();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();

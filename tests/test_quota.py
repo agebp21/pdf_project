@@ -151,7 +151,7 @@ class Quota(unittest.TestCase):
         # A Medium/Pro member buys an AI credit pack (Rupiah, once); paid, its questions are added and
         # spent only after the month's run out. Basic cannot buy one; dollars are refused.
         self.assertEqual({k: (p['questions'], p['amount']) for k, p in server.accounts.AI_PACKS.items()},
-                         {'ai100': (10_000, 25_000), 'ai300': (30_000, 65_000)})
+                         {'ai50': (5_000, 15_000), 'ai100': (10_000, 25_000), 'ai300': (30_000, 65_000), 'ai600': (60_000, 125_000)})
         mocked = mock.patch.dict(os.environ, {'MYFLIPBOOK_MOCK_PAYMENTS': '1'}); mocked.start(); self.addCleanup(mocked.stop)
         self.assertEqual(self.call('POST', '/api/auth/register', {'email': 'c@example.com', 'password': 'secret-pass-1'})[0], 201)
         buy = lambda pack, currency='IDR': self.call('POST', '/api/billing/checkout', {'plan': pack, 'cycle': 'credit', 'currency': currency})
@@ -161,7 +161,7 @@ class Quota(unittest.TestCase):
         self.assertEqual(buy('ai100', 'USD')[0], 400, 'Rupiah only')
         self.assertEqual(buy('nope')[0], 400)
         packs = self.call('GET', '/api/billing/plans')[1]['aiPacks']
-        self.assertEqual([(p['id'], p['questions'], p['amount']) for p in packs], [('ai100', 10_000, 25_000), ('ai300', 30_000, 65_000)])
+        self.assertEqual([(p['id'], p['questions'], p['amount']) for p in packs], [('ai50', 5_000, 15_000), ('ai100', 10_000, 25_000), ('ai300', 30_000, 65_000), ('ai600', 60_000, 125_000)])
         self.assertNotIn('ai100', [p['id'] for p in self.call('GET', '/api/billing/plans')[1]['plans']], 'not a plan on the price list')
         status, order = buy('ai100')
         self.assertEqual((status, order['amount']), (200, 25_000))
@@ -174,7 +174,7 @@ class Quota(unittest.TestCase):
         self.assertEqual(store.ai_credits(user['id']), 10_000)
         [row] = self.call('GET', '/api/billing/orders')[1]['orders']
         self.assertEqual((row['plan'], row['cycle'], row['status']), ('ai100', 'credit', 'paid'))
-        self.assertEqual(server.accounts.order_name(row), 'Kredit AI 10.000')
+        self.assertEqual(server.accounts.order_name(row), 'Kredit 10.000')
         import invoice
         self.assertTrue(invoice.build(dict(row, user_id=user['id'], reference=None), {'email': 'c@example.com', 'name': ''}, []).startswith(b'%PDF'))
         token = self.call('GET', '/api/capabilities')[1]['token']

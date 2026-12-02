@@ -335,7 +335,7 @@
             <label>Nama promo<input id="promo-name" maxlength="60" required placeholder="Contoh: Promo akhir tahun"></label>
             <label>Kode promo (opsional)<input id="promo-code" maxlength="24" placeholder="Contoh: HEMAT20"></label>
             <label>Diskon (%)<input id="promo-percent" type="number" min="1" max="80" required></label>
-            <label>Paket<select id="promo-plan"><option value="all">Semua paket</option><option value="medium">Medium</option><option value="pro">Pro</option><option value="ai100">Kredit AI 10.000</option><option value="ai300">Kredit AI 30.000</option><option value="disk5">Ruang Library +5 GB</option><option value="disk20">Ruang Library +20 GB</option></select></label>
+            <label>Paket<select id="promo-plan"><option value="all">Semua paket</option><option value="medium">Medium</option><option value="pro">Pro</option><option value="ai50">Kredit 5.000</option><option value="ai100">Kredit 10.000</option><option value="ai300">Kredit 30.000</option><option value="ai600">Kredit 60.000</option><option value="disk5">Ruang Library +5 GB</option><option value="disk20">Ruang Library +20 GB</option></select></label>
             <label>Periode<select id="promo-cycle"><option value="all">Semua periode</option><option value="monthly">Bulanan</option><option value="yearly">Tahunan</option><option value="credit">Kredit AI</option></select></label>
             <label>Mulai (opsional)<input id="promo-starts" type="date"></label>
             <label>Berakhir (opsional)<input id="promo-ends" type="date"></label>
@@ -543,7 +543,7 @@ $('#weekly-send').onclick = async () => {
   } catch(error) { message.textContent = error.message; await loadWeekly().catch(() => {}); }
   finally { button.disabled = false; }
 };
-const PRICE_LABELS = {medium_monthly:'Medium bulanan',medium_yearly:'Medium tahunan',pro_monthly:'Pro bulanan',pro_yearly:'Pro tahunan',ai100_credit:'Kredit AI 10.000',ai300_credit:"Kredit AI 30.000",disk5_credit:"Ruang Library +5 GB",disk20_credit:"Ruang Library +20 GB"};
+const PRICE_LABELS = {medium_monthly:'Medium bulanan',medium_yearly:'Medium tahunan',pro_monthly:'Pro bulanan',pro_yearly:'Pro tahunan',ai50_credit:'Kredit 5.000',ai100_credit:'Kredit 10.000',ai300_credit:'Kredit 30.000',ai600_credit:'Kredit 60.000',disk5_credit:"Ruang Library +5 GB",disk20_credit:"Ruang Library +20 GB"};
 async function loadPricing() {
   const data = await api('/api/pricing');
   $('#pricing-fields').innerHTML = Object.entries(PRICE_LABELS).map(([key,label]) => `<label>${esc(label)} (Rp)<input type="number" name="${key}" min="10000" max="100000000" step="1" required value="${Number(data.prices[key])}"></label>`).join('');

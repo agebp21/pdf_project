@@ -100,15 +100,15 @@ body.fb-chat aside .side-acct-usage a.u-more,.side-acct-menu .side-acct-usage a.
     const q = u.quotas || {}, hours = u.windowHours || 5;
     const refill = x => x && x.resetAt ? L('Refills at ', 'Terisi lagi pukul ') + when(x.resetAt) : L('Full', 'Penuh');
     if (q.ai) {
-      meter(panel, L(`AI credits (per ${hours} hours)`, `Kredit AI (per ${hours} jam)`), q.ai.used, q.ai.limit, refill(q.ai));
-      if (q.ai.month) meter(panel, L('AI credits this month', 'Kredit AI bulan ini'), q.ai.month.used, q.ai.month.limit, L('Resets on ', 'Reset ') + when(q.ai.month.resetAt, true));
-      if (q.ai.credits) meter(panel, L('Extra AI credits', 'Kredit AI tambahan'), q.ai.credits, null, L('Used once the month runs out', 'Dipakai bila jatah bulan ini habis'), L(num(q.ai.credits) + ' left', 'sisa ' + num(q.ai.credits)));
+      meter(panel, L(`Credits (per ${hours} hours)`, `Kredit (per ${hours} jam)`), q.ai.used, q.ai.limit, refill(q.ai));
+      if (q.ai.month) meter(panel, L('Credits this month', 'Kredit bulan ini'), q.ai.month.used, q.ai.month.limit, L('Resets on ', 'Reset ') + when(q.ai.month.resetAt, true));
+      if (q.ai.credits) meter(panel, L('Extra credits', 'Kredit tambahan'), q.ai.credits, null, L('Used once the month runs out', 'Dipakai bila jatah bulan ini habis'), L(num(q.ai.credits) + ' left', 'sisa ' + num(q.ai.credits)));
     }
-    if (q.voice) meter(panel, L('AI voice this month', 'Suara AI bulan ini'), q.voice.used, q.voice.limit, (q.voice.resetAt ? L('Resets on ', 'Reset ') + when(q.voice.resetAt, true) + ' · ' : '') + L('then the device voice', 'lalu suara perangkat'));
+    if (q.voice) meter(panel, L('Text-to-speech this month', 'Text-to-speech bulan ini'), q.voice.used, q.voice.limit, (q.voice.resetAt ? L('Resets on ', 'Reset ') + when(q.voice.resetAt, true) + ' · ' : '') + L('then the device voice', 'lalu suara perangkat'));
     if (q.office) meter(panel, L(`Conversions (per ${hours} hours)`, `Konversi (per ${hours} jam)`), q.office.used, q.office.limit, q.office.limit == null ? '' : refill(q.office));
     if (q.translate) meter(panel, L(`Translation (per ${hours} hours)`, `Terjemahan (per ${hours} jam)`), q.translate.used, q.translate.limit, L('characters · ', 'karakter · ') + (q.translate.limit == null ? L('no limit', 'tanpa batas') : refill(q.translate)));
-    if (!paid) panel.appendChild(el('div', 'u-note', L('AI, summaries and translation come with Medium and Pro.', 'AI, ringkasan, dan terjemahan tersedia di paket Medium dan Pro.')));
-    const more = el('a', 'u-more', paid ? L('Buy AI credits →', 'Beli kredit AI →') : L('See plans →', 'Lihat paket →'));
+    if (!paid) panel.appendChild(el('div', 'u-note', L('Summaries and translation come with Medium and Pro.', 'Ringkasan dan terjemahan tersedia di paket Medium dan Pro.')));
+    const more = el('a', 'u-more', paid ? L('Buy credits →', 'Beli kredit →') : L('See plans →', 'Lihat paket →'));
     more.href = paid ? 'account.html#ai-credits' : 'account.html#plansSection';
     panel.appendChild(more);
   }
@@ -164,6 +164,7 @@ body.fb-chat aside .side-acct-usage a.u-more,.side-acct-menu .side-acct-usage a.
     if (!paid) menu.appendChild(item('⭐', L('Upgrade plan', 'Upgrade paket'), 'account.html#plansSection', 'up'));
     menu.append(item('⚙️', L('Account settings', 'Pengaturan akun'), 'account.html'),
       item('💳', L('Plan & billing', 'Paket & tagihan'), 'account.html#plansSection', '', user.planName || ''),
+      item('🪙', L('Buy credits', 'Beli kredit'), paid ? 'account.html#ai-credits' : 'account.html#plansSection'),
       use, panel,
       item('📚', L('My Library', 'Perpustakaan Saya'), 'library.html'),
       lang, item('❓', L('Help & tutorials', 'Bantuan & tutorial'), '/artikel'), el('hr'), out);

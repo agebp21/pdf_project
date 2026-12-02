@@ -6,7 +6,7 @@
 <link rel="icon" type="image/png" href="assets/img/favicon.png?v=pro">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=pro">
 <title>Account — MyFlipbook</title>
-<script src="assets/i18n.js?v=ai-credits1"></script>
+<script src="assets/i18n.js?v=credit-menu1"></script>
 <link rel="stylesheet" href="assets/ui-clay.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -92,6 +92,12 @@
   .credits .packs{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
   .credits .pack{display:grid;gap:2px;text-align:left;padding:10px 16px}
   .credits .pack small{font-weight:400;opacity:.85}
+  .credits .packs.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .credits .packs.menu .pack{position:relative;padding:16px 16px 14px;gap:4px;border-radius:16px;align-content:start}
+  .credits .packs.menu .pack .amt{font-size:20px;line-height:1.2}
+  .credits .packs.menu .pack .price{font-size:15px;font-weight:700}
+  .credits .packs.menu .pack .tag{position:absolute;top:-9px;right:12px;background:#C0392B;color:#fff;font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px}
+  .credits .packs.menu .pack .buy{margin-top:8px;font-size:13px;font-weight:700}
   .referral{padding:18px 22px;margin:18px 0}
   .referral h2{margin:0 0 4px;font-size:18px}
   .referral .ref-link{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
@@ -127,7 +133,7 @@
     <div id="usageRows"></div>
   </div>
   <div class="clay-panel credits" id="ai-credits" hidden>
-    <h2 class="clay-h" data-i18n="cred.title">AI credits</h2>
+    <h2 class="clay-h" data-i18n="cred.title">Buy credits</h2>
     <p class="clay-muted" id="creditsNote"></p>
     <div class="packs" id="creditPacks"></div>
   </div>
@@ -455,9 +461,17 @@
     if(!state.aiPacks||!state.aiPacks.length||state.paymentsEnabled.IDR===false){box.hidden=true;return;}
     $('creditsNote').textContent=t('cred.balance','Balance: {n} questions.').replace('{n}',credits.toLocaleString())+' '
       +(monthLeft?t('cred.note','Used only after this month\'s AI quota runs out; credits never expire.'):t('cred.now','This month\'s AI quota is used up: buy credits to go on now.'));
+    packs.className='packs menu';
+    const id=lang()==='id-ID',n=x=>Number(x).toLocaleString('id-ID');
+    const best=state.aiPacks.reduce((a,p)=>!a||p.amount/p.questions<a.amount/a.questions?p:a,null);
     packs.replaceChildren(...state.aiPacks.map(p=>{
       const b=el('button',{className:'clay-btn clay-btn-dark pack',type:'button'},
-        el('b',{textContent:p.questions.toLocaleString('id-ID')+' '+t('cred.questions','questions')}),el('small',{textContent:money(p.amount,'IDR')}));
+        el('b',{className:'amt',textContent:n(p.questions)+' '+t('cred.questions','credits')}),
+        el('span',{className:'price',textContent:money(p.amount,'IDR')}),
+        el('small',{textContent:'± '+n(Math.round(p.questions/100))+(id?' pertanyaan':' questions')+' · '+money(Math.round(p.amount/p.questions*1000),'IDR')+(id?' / 1.000 kredit':' / 1,000 credits')}),
+        el('span',{className:'buy',textContent:id?'Beli sekarang':'Buy now'}));
+      if(p.id==='ai300')b.append(el('span',{className:'tag',textContent:id?'Populer':'Popular'}));
+      else if(best&&p.id===best.id)b.append(el('span',{className:'tag',textContent:id?'Paling hemat':'Best value'}));
       b.addEventListener('click',()=>checkout(p.id,b,'credit'));
       return b;
     }));
