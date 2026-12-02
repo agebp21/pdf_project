@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **2 Des 2026 — LIVE (dokumen kanan satu halaman, 87e1a07):** notebook.html: dokumen asli di tampilan dua kolom menampilkan satu halaman (awal halaman 1, klik halaman di sidebar atau tombol ← → untuk pindah, penanda n / total); layar sempit tetap daftar yang digulir. Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (panel Penggunaan kembali persen, 49cab9b):** side-account.js ?v=22 dan i18n ?v=usage-pct4: panel Penggunaan (sidebar) dan kartu Jatah pemakaian (Akun) hanya menampilkan persen terpakai + waktu isi ulang; angka kredit hanya di baris nama paket. Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (paket terpakai/total + hapus keterangan pertanyaan, 713da57):** side-account.js ?v=21: baris akun Paket Pro · 6.150 / 75.000 terpakai; baris Kredit (bulanan) dihapus dari panel & kartu Akun (i18n ?v=usage-month2); keterangan ± N pertanyaan dihapus dari kartu Beli kredit dan tabel /harga. Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (kredit paket per bulan, 5d0d2be):** server.py usage_report: ai.month {used,limit,resetAt} (informasi, batas yang menahan tetap 5 jam + 7 hari); side-account.js ?v=19: baris akun Paket Pro · sisa/total bulan (74.050 / 75.000); panel Penggunaan dan kartu Akun punya baris Kredit (bulanan). Cadangan kode di VPS, service direstart.
