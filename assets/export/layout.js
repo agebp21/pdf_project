@@ -3256,7 +3256,7 @@
     // 🌐 Translate the summary (owner, 2 Dec 2026): a language menu; the card then shows the translation until "Original"
     const TR_LANGS = [['id-ID', 'Indonesian', 'Indonesia'], ['en-US', 'English', 'Inggris'], ['ms-MY', 'Malay', 'Melayu'], ['es-ES', 'Spanish', 'Spanyol'],
       ['ar-SA', 'Arabic', 'Arab'], ['zh-CN', 'Chinese', 'Mandarin'], ['ja-JP', 'Japanese', 'Jepang'], ['ko-KR', 'Korean', 'Korea']];
-    let tr = null, trButton = null, trMenu = null, trBusy = false, trNote = null;      // tr = {lang, text} while a translation is shown
+    let tr = null, trButton = null, trMenu = null, trBusy = false, trNote = null, repaintChips = null;      // tr = {lang, text, questions} while a translation is shown
     function closeTrMenu() { if (trMenu) { trMenu.remove(); trMenu = null; document.removeEventListener('pointerdown', trOutside, true); } }
     function trOutside(e) { if (trMenu && !trMenu.contains(e.target) && e.target !== trButton) closeTrMenu(); }
     function paintTr() {
@@ -3284,10 +3284,14 @@
       const s = get(); if (!s || !s.text || trBusy || !options.translate) return;
       trBusy = true; say(''); paintTr();
       try {
-        const out = await options.translate(s.text, code);
+        // the suggested questions under the summary are translated with it (the callback may answer a string or {text, questions})
+        const own = (s.questions || []).filter(q => typeof q === 'string' && q.trim()).slice(0, 4);
+        const out = await options.translate(s.text, code, own);
         if (!panel) return;
-        if (!out || !String(out).trim()) throw new Error(t('No translation came back. Try again.', 'Terjemahan tidak keluar. Coba lagi.'));
-        tr = {lang: code, text: String(out)}; fill();
+        const text = out && typeof out === 'object' ? out.text : out;
+        if (!text || !String(text).trim()) throw new Error(t('No translation came back. Try again.', 'Terjemahan tidak keluar. Coba lagi.'));
+        const questions = out && typeof out === 'object' && Array.isArray(out.questions) ? out.questions.filter(q => typeof q === 'string' && q.trim()).slice(0, 4) : [];
+        tr = {lang: code, text: String(text), questions}; fill(); if (repaintChips) repaintChips();
         say(t('Translated into ', 'Diterjemahkan ke ') + t(TR_LANGS.find(x => x[0] === code)[1], TR_LANGS.find(x => x[0] === code)[2]) + '.');
       } catch (e) { say((e && e.message) || t('The translation failed.', 'Terjemahan gagal.')); }
       finally { trBusy = false; paintTr(); }
@@ -3521,7 +3525,7 @@
       const on = card.querySelector('.book-sum-chip.is-on') || go; on.focus();
     }
     // ── the summary card, with a chat like a highlight's note ──
-    function close() { stopListen(); closeTrMenu(); tr = null; trButton = trNote = null; if (panel) { panel.remove(); panel = body = null; document.removeEventListener('keydown', cardKey); } paint(); }
+    function close() { stopListen(); closeTrMenu(); tr = null; trButton = trNote = null; repaintChips = null; if (panel) { panel.remove(); panel = body = null; document.removeEventListener('keydown', cardKey); } paint(); }
     function cardKey(e) { if (e.key === 'Escape') close(); }
     function open() {
       close();
@@ -3551,7 +3555,7 @@
         }
         if (options.translate) {
           trButton = el('button', 'book-sum-listen book-sum-translate'); trButton.type = 'button';
-          trButton.onclick = () => { if (trBusy) return; if (tr) { tr = null; say(''); fill(); paintTr(); } else if (trMenu) closeTrMenu(); else openTrMenu(); };
+          trButton.onclick = () => { if (trBusy) return; if (tr) { tr = null; say(''); fill(); if (repaintChips) repaintChips(); paintTr(); } else if (trMenu) closeTrMenu(); else openTrMenu(); };
           actions.appendChild(trButton);
         }
         caption = el('p', 'book-sum-caption'); caption.hidden = true; caption.setAttribute('aria-live', 'polite');
@@ -3583,13 +3587,14 @@
       const send = el('button', 'book-note-chat-send', t('Send', 'Kirim')); send.type = 'submit';
       // questions about what this summary covers (the server writes them with it), else general ones
       const own = ((get() || {}).questions || []).filter(q => typeof q === 'string' && q.trim()).slice(0, 4);
-      const starters = own.length ? own : idLang() ? ['Jelaskan lebih sederhana', 'Apa poin terpentingnya?', 'Jadikan poin presentasi', 'Buat 5 pertanyaan kuis']
+      const baseStarters = own.length ? own : idLang() ? ['Jelaskan lebih sederhana', 'Apa poin terpentingnya?', 'Jadikan poin presentasi', 'Buat 5 pertanyaan kuis']
         : ['Explain it more simply', 'What matters most?', 'Turn it into slide points', 'Write 5 quiz questions'];
+      const startersNow = () => tr && tr.questions && tr.questions.length ? tr.questions : baseStarters;      // translated with the summary
       const chipRow = el('div', 'book-note-chat-chips');
       function paintChips() {
         while (chipRow.firstChild) chipRow.removeChild(chipRow.firstChild);
         const last = log[log.length - 1];
-        const offered = !log.length ? starters : last && last.role === 'assistant' && !last.pending ? (last.suggestions || []) : [];
+        const offered = !log.length ? startersNow() : last && last.role === 'assistant' && !last.pending ? (last.suggestions || []) : [];
         offered.forEach(text => { const b = el('button', 'book-note-chat-chip', text); b.type = 'button'; b.onclick = () => { input.value = text; ask(); }; chipRow.appendChild(b); });
         chipRow.hidden = !offered.length;
       }
@@ -3617,6 +3622,7 @@
           }, cause => { answer.text = (cause && cause.message) || t('The AI could not answer. Try again.', 'AI belum bisa menjawab. Coba lagi.'); answer.error = true; })
           .then(() => { answer.pending = false; if (wrap.isConnected) paintLog(); });
       }
+      repaintChips = paintChips;
       form.onsubmit = e => { e.preventDefault(); ask(); };
       form.appendChild(input); form.appendChild(send);
       wrap.appendChild(scroll); wrap.appendChild(chipRow); wrap.appendChild(form);

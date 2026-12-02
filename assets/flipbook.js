@@ -381,13 +381,17 @@
           return data.lines;
         },
         // 🌐 Translate the summary (owner, 2 Dec 2026): AI, like the Translate menu; long text goes in pieces of ~6,000 characters
-        translate: async (text, target) => {
+        translate: async (text, target, questions = []) => {
           aiAllowed();
           const chunks = []; let current = '';
           String(text).split('\n').forEach(line => { if (current && current.length + line.length > 6000) { chunks.push(current); current = ''; } current += (current ? '\n' : '') + line; });
           if (current) chunks.push(current);
-          const pages = await translatePages(Object.fromEntries(chunks.map((c, i) => [String(i), c])), target, '/api/translate');
-          return chunks.map((c, i) => pages[String(i)] || c).join('\n');
+          const asked = (questions || []).filter(q => typeof q === 'string' && q.trim()).map(q => q.replace(/\s+/g, ' ').trim());
+          const pieces = Object.fromEntries(chunks.map((c, i) => [String(i), c]));
+          if (asked.length) pieces[String(chunks.length)] = asked.join('\n');         // the suggested questions: one more piece, a line each
+          const pages = await translatePages(pieces, target, '/api/translate');
+          return {text: chunks.map((c, i) => pages[String(i)] || c).join('\n'),
+            questions: asked.length ? String(pages[String(chunks.length)] || '').split('\n').map(q => q.trim()).filter(Boolean).slice(0, asked.length) : []};
         },
         onAsk: askBook, area: () => {
           let r = null;
