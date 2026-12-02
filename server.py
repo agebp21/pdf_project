@@ -4378,6 +4378,11 @@ class Handler(SimpleHTTPRequestHandler):
                 used_week, first_week = get_accounts().usage_in(user['id'], 'ai', now - accounts.WEEK)
                 out[kind]['week'] = dict(used=used_week, limit=week, resetAt=(first_week + accounts.WEEK) if first_week else None)
                 out[kind]['credits'] = get_accounts().ai_credits(user['id'])
+                # the plan's credits per calendar month, for the member to see (owner, 2 Dec 2026); the 7 days is what limits
+                month_limit = accounts.ai_limit(user['plan'], 'month')
+                if month_limit:
+                    start, end = accounts.month_bounds(now)
+                    out[kind]['month'] = dict(used=get_accounts().usage_in(user['id'], 'ai', start - 1)[0], limit=month_limit, resetAt=end)
         if user['plan'] not in accounts.PAID and user.get('verified', True) and not user.get('trialExpired') and trial_credit_limit() > 0:
             out['trial'] = dict(used=get_accounts().usage_in(user['id'], 'ai_trial', 0)[0], limit=trial_credit_limit(),
                                 resetAt=now + (user.get('trialDaysLeft') or 0) * 86400)

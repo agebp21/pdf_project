@@ -6,7 +6,7 @@
 <link rel="icon" type="image/png" href="assets/img/favicon.png?v=pro">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=pro">
 <title>Account — MyFlipbook</title>
-<script src="assets/i18n.js?v=usage-amounts1"></script>
+<script src="assets/i18n.js?v=usage-month1"></script>
 <link rel="stylesheet" href="assets/ui-clay.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -461,6 +461,7 @@
       const w=q.week;
       if(w){
         pctRow(names.ai+' (7 '+t('use.day','days')+')',w.used,w.limit,w.resetAt?dayAt(w.resetAt):'',t('use.credits','credits'));
+        if(q.month)pctRow(names.ai+' ('+t('use.month','monthly')+')',q.month.used,q.month.limit,q.month.resetAt?dayAt(q.month.resetAt):'',t('use.credits','credits'));
         renderCredits(q.credits||0,Math.max(0,w.limit-w.used));
       }
     });

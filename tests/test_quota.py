@@ -132,6 +132,7 @@ class Quota(unittest.TestCase):
             self.assertNotEqual(ask()[0], 429, 'the third of the week')
             ai = self.call('GET', '/api/auth/usage')[1]['quotas']['ai']
             self.assertEqual(ai['week'], {'used': 300, 'limit': 300, 'resetAt': end})
+            self.assertEqual((ai['month']['limit'], ai['month']['used']), (server.accounts.AI_MONTH['medium'], 300), "the plan's credits per month, shown to the member")
             self.assertEqual(ai['used'], 100, 'the 5-hour window counts only its own')
             status, body = ask()
             self.assertEqual(status, 429)
