@@ -7,6 +7,8 @@
 
 ## Log terbaru
 
+- **2 Des 2026 — LIVE (telusur buku):** Open Library: filter ebook_access:public dipindah ke query dan hasil disaring ulang; buku pinjaman Internet Archive (access-restricted) ditolak dengan pesan jelas; 401/403 dari sumber link punya pesan sendiri. Server di-restart.
+
 - **2 Des 2026 — LIVE (menu Beli kredit):** 4 paket kredit (ai50 Rp15.000 / ai100 Rp25.000 / ai300 Rp65.000 / ai600 Rp125.000), kotak "Beli kredit" di Akun dengan kartu rinci, item "Beli kredit" di menu akun sidebar, label tanpa kata AI. Server di-restart; backup /root/pdf_project-code-backup-20261202-*.tgz.
 
 - **2 Des 2026 — LIVE (ruang Library + label):** paket ruang My Library tambahan (disk5 Rp15.000 / disk20 Rp49.000; kolom `users.storage_extra_mb` ditambah otomatis saat start), kotak "Ruang My Library" di Akun, label /harga dan kertu paket diringkas dengan istilah baku tanpa kata AI/Gemini. Server di-restart; backup /root/pdf_project-code-backup-20261202-*.tgz.
