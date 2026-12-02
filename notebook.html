@@ -2060,7 +2060,17 @@ window.addEventListener('DOMContentLoaded', () => {
     chosenPages.clear(); parsePages($('#sc-pages').value, doc?.pages || 0).forEach(p => chosenPages.add(p));
     paintPicked();
   });
-  $('#sc-open').addEventListener('click', () => { scOpen = true; updateChooser(); });
+  // "Summarize…" clears the screen first (owner, 2 Dec 2026): the summary on it goes, and the options come back in the middle
+  $('#sc-open').addEventListener('click', async () => {
+    if (summary) {
+      if (!await MFDialog.confirm({title: L('Start a new summary?', 'Mulai ringkasan baru?'), message: L('The summary on the screen (with your edits) will be cleared.', 'Ringkasan di layar (termasuk editan Anda) akan dihapus.'),
+        ok: L('Clear', 'Bersihkan'), cancel: L('Cancel', 'Batal'), icon: '🧹'})) return;
+      summary = null; $('#summary-out').replaceChildren(); $('#summary-out').hidden = true; $('#summary-tools').hidden = true; $('#chat-summary').hidden = true;
+      status('#sc-status', ''); remember();
+      const view = document.querySelector('.viewer-body'); if (view) view.scrollTop = 0;
+    }
+    scOpen = true; updateChooser();
+  });
   $('#sc-close').addEventListener('click', () => { scOpen = false; updateChooser(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && scOpen) { scOpen = false; updateChooser(); } });
   $('#sc-go').addEventListener('click', () => {
