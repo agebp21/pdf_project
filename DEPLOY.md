@@ -7,6 +7,8 @@
 
 ## Log terbaru
 
+- **2 Des 2026 — LIVE (terjemah pitakon saran):** tombol Terjemahkan di kartu ringkasan juga menerjemahkan pitakon saran (satu potongan tambahan di /api/translate) dan Asli mengembalikannya; ?v=sum-translate2.
+
 - **2 Des 2026 — LIVE (terjemah ringkasan):** kartu ringkasan Flipbook punya tombol Terjemahkan (8 bahasa, AI lewat /api/translate, kembali ke Asli); layout.js/book-effects.css/flipbook.js ?v=sum-translate1. Dengarkan/Duo masih membaca ringkasan asli.
 
 - **2 Des 2026 — LIVE (sidebar tanpa scroll):** side-account.js ?v=12: aturan khusus aside.side.sources (bawah -16px) agar sidebar AI Ringkasan tidak meluber 4px; scrollbar hanya muncul bila isi sampai bawah. Server di-restart bersama paket.
