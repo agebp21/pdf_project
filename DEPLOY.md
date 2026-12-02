@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **2 Des 2026 — LIVE (ringkasan + kuota realtime, e1734d6):** layout.js/flipbook.js: saran pertanyaan selalu muncul (followUps), tombol Unduh (.txt/.doc), progres Dengarkan/Duo, kartu ringkasan di tengah, Terjemahkan ikut menerjemahkan chat; side-account.js ?v=15: event mf-usage setelah pemakaian AI + muat ulang 20 dtk, bar kredit coba Basic di AI Ringkasan; account.html muat ulang saat tab aktif. Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (kredit coba untuk semua fitur kredit + arahkan ke paket, f9d63db):** accounts.TRIAL_AI_ROUTES diperluas (ask, summary, highlight-summary, research, write, duo, translate AI); suara/podcast/build tetap Medium/Pro; halaman melihat entitlement ai selama kredit coba ada; assets/trial-end.js: 402 'coba gratis' -> dialog Lihat paket -> /harga (notebook & flipbook). Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (Terjemahan biasa, cce2799):** layout.js ?v=std-translate1: label pilihan mesin di menu Terjemahkan kartu ringkasan dari Mesin cepat jadi Terjemahan biasa (EN Standard translation). Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (kredit coba gratis Basic, 60d632c):** akun Basic terverifikasi dalam trial 7 hari dapat 1.000 kredit sekali (tanya jawab 100, ringkasan 200); habis -> 402 Upgrade; .env QUOTA_TRIAL_CREDITS (0 = tutup); kartu Jatah pemakaian & sidebar tampil persen. Cadangan kode di VPS, service direstart.
