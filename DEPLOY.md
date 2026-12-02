@@ -7,6 +7,8 @@
 
 ## Log terbaru
 
+- **2 Des 2026 — LIVE (sidebar tanpa scroll):** side-account.js ?v=12: aturan khusus aside.side.sources (bawah -16px) agar sidebar AI Ringkasan tidak meluber 4px; scrollbar hanya muncul bila isi sampai bawah. Server di-restart bersama paket.
+
 - **2 Des 2026 — LIVE (loading per bab):** notebook.html: status per baris bab E-book/Artikel/Jurnal (Menulis… N dtk, Menunggu giliran, Selesai, Gagal) dan tombol "Tulis semua bagian dengan AI" (berurutan, konfirmasi kredit, bisa dihentikan). Server tidak berubah, hanya di-restart bersama paket.
 
 - **2 Des 2026 — LIVE (cache ringkasan):** summarize_cached di server.py (hash teks+model+opsi, 24 jam, maks 300, SUMMARY_CACHE_HOURS=0 untuk mati); pesan antre setelah 25 dtk di notebook.html. Server di-restart.
