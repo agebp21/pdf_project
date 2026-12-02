@@ -7,6 +7,8 @@
 
 ## Log terbaru
 
+- **2 Des 2026 — LIVE (cache ringkasan):** summarize_cached di server.py (hash teks+model+opsi, 24 jam, maks 300, SUMMARY_CACHE_HOURS=0 untuk mati); pesan antre setelah 25 dtk di notebook.html. Server di-restart.
+
 - **2 Des 2026 — LIVE (AI Ringkasan pilihan):** notebook.html tidak meringkas otomatis setelah tambah sumber; kotak "Ringkas bagian mana?" (halaman pilihan lewat centang di daftar Halaman / ketik, atau seluruh dokumen, + panjang) lalu tombol Buat ringkasan; daftar Halaman tanpa scroll sendiri (satu scrollbar). Server tidak berubah (hanya notebook.html).
 
 - **2 Des 2026 — LIVE (toolbar bahasa):** label tombol Flipbook (Penanda, Terjemahkan, Ringkas buku, Layar penuh, Dengarkan/Duo) ikut event langchange, jadi ganti EN/ID tanpa refresh; Translate -> Terjemahkan di mode Indonesia. layout.js/flipbook.js ?v=lang-live1.
