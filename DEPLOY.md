@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **2 Des 2026 — LIVE (Terjemahan biasa, cce2799):** layout.js ?v=std-translate1: label pilihan mesin di menu Terjemahkan kartu ringkasan dari Mesin cepat jadi Terjemahan biasa (EN Standard translation). Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (kredit coba gratis Basic, 60d632c):** akun Basic terverifikasi dalam trial 7 hari dapat 1.000 kredit sekali (tanya jawab 100, ringkasan 200); habis -> 402 Upgrade; .env QUOTA_TRIAL_CREDITS (0 = tutup); kartu Jatah pemakaian & sidebar tampil persen. Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (Edit PDF klik buka jendela baru, 57010a3):** converter.html: di Organize PDF mode Edit satu klik halaman membuka editor.html di jendela baru (Ctrl/Shift+klik tetap centang; fallback tab sama bila pop-up diblok). Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (pilihan ringkasan pop-up, b0750cf):** notebook.html: kartu Ringkas bagian mana? jadi pop-up yang muncul saat halaman di sidebar diklik (tutup × / Esc, tombol Ringkas… membukanya lagi, menutup sendiri setelah ringkasan jadi). Cadangan kode di VPS, service direstart.
