@@ -55,7 +55,7 @@ class SummaryOptionTests(unittest.TestCase):
         with mock.patch.dict(os.environ, ENV), mock.patch('urllib.request.urlopen', return_value=reply(GOOD)) as call:
             server.summarize_book('Buku', self.TEXT, 'id-ID', 'sedang', '', None, 'santai', True)
         system = sent(call)[0]
-        self.assertIn('2-3 paragraf', system); self.assertIn('tanpa butir', system); self.assertIn('(hlm. 12)', system)
+        self.assertIn('4-5 paragraf', system); self.assertIn('400-550 kata', system); self.assertIn('tanpa butir', system); self.assertIn('(hlm. 12)', system)
         self.assertNotIn('Poin penting', system); self.assertIn('Gaya bahasa santai', system)
         self.assertIn('4 pertanyaan pendek', system)
 

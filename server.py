@@ -675,7 +675,10 @@ SUMMARY_STYLES = {
     'pelajar': 'Untuk pelajar: bahasa sederhana, kalimat pendek, dan istilah sulit dijelaskan singkat.',
     'eksekutif': 'Gaya eksekutif: lugas dan padat, utamakan kesimpulan, angka penting, dan apa yang perlu dilakukan.'}
 QUESTIONS_MARK = '###PERTANYAAN###'   # where a prose summary's suggested questions start
-SUMMARY_PARAGRAPHS = {'singkat': '1', 'sedang': '2-3', 'detail': '4-6'}   # prose summaries (Flipbook reader)
+SUMMARY_PARAGRAPHS = {'singkat': '1', 'sedang': '2-3', 'detail': '4-6'}   # (old, kept for reference)
+# Prose summaries (Flipbook reader, AI Ringkasan): paragraphs and about how many words (owner, 2 Dec 2026: "kok dikit banget")
+SUMMARY_PROSE = {'singkat': ('2', '150-220'), 'sedang': ('4-5', '400-550'), 'detail': ('7-9', '800-1100')}
+SUMMARY_PROMPT_VERSION = 2          # part of the cache key: a changed prompt never answers from the old texts
 PAGE_WORD = {'en-US': 'p.'}   # page reference in the summary's language ("hlm." otherwise)
 
 
@@ -699,7 +702,7 @@ def summarize_cached(title, text, lang='id-ID', length='sedang', focus='', chapt
     if not hours:
         return summarize_book(title, text, lang, length, focus, chapters, style, prose)
     model = os.environ.get('SUMMARY_MODEL', '').strip() or os.environ.get('PODCAST_MODEL', 'claude-sonnet-5').strip()
-    key = hashlib.sha256(json.dumps([model, title, text, lang, length, focus, chapters, style, bool(prose)],
+    key = hashlib.sha256(json.dumps([SUMMARY_PROMPT_VERSION, model, title, text, lang, length, focus, chapters, style, bool(prose)],
                                     ensure_ascii=False, default=str).encode('utf-8')).hexdigest()
     now = time.time()
     with SUMMARY_CACHE_LOCK:
@@ -737,8 +740,10 @@ def summarize_book(title, text, lang='id-ID', length='sedang', focus='', chapter
     cited = 'Halaman ' in source or re.search(r'\(hlm\. \d', source)
     if prose:
         form = (f'Kamu editor buku. Tulis ringkasan buku dalam {language}, setia pada isi (jangan menambah fakta, angka, atau pendapat). '
-                f'Tulis {SUMMARY_PARAGRAPHS.get(length, "2-3")} paragraf yang runtut dan mengalir, dipisah satu baris kosong: '
-                'paragraf pertama inti buku, berikutnya hal-hal penting sesuai urutan isi. '
+                f'Tulis {SUMMARY_PROSE.get(length, SUMMARY_PROSE["sedang"])[0]} paragraf yang runtut dan mengalir, dipisah satu baris kosong, '
+                f'kira-kira {SUMMARY_PROSE.get(length, SUMMARY_PROSE["sedang"])[1]} kata, tiap paragraf 4-6 kalimat yang lengkap dan padat isi: '
+                'paragraf pertama inti buku, berikutnya hal-hal penting sesuai urutan isi, termasuk tokoh, istilah, angka, dan contoh yang ada di teks. '
+                'Jika teks sumber jauh lebih pendek dari itu, ringkas sepadan dengan isinya dan jangan menambah-nambah. '
                 'Tanpa judul bagian, tanpa butir atau daftar.\n'
                 + (f'Sebut halaman sumber dalam kurung di akhir kalimat penting, mis. ({page} 12); jangan menebak halaman.\n' if cited else '')
                 # questions a reader may ask next, for the chat's chips (owner, 1 Dec 2026)

@@ -1631,6 +1631,9 @@ window.addEventListener('DOMContentLoaded', () => {
   // starts reading; `source === doc` guards below skip UI writes once the reader has switched
   // to a different source while this one was still loading in the background.
   async function open(blob, name) {
+    // the same file twice would double the text sent to the AI (and what it costs): skip it
+    const twin = sources.find(s => s.name === name && s.blob && blob && s.blob.size === blob.size);
+    if (twin) { status('#load-status', L('This file is already added.', 'File ini sudah ditambahkan.'), true); return; }
     if (!notebookTitle) { notebookTitle = name.replace(/\.pdf$/i, ''); $('#notebook-title').value = notebookTitle; }
     const source = {id: nextId++, name, blob, pages: 0, text: {}, lang: 'id-ID', chapters: [], highlights: [], translations: {}, ocrDone: false, ocred: 0, active: true, status: L('Reading…', 'Membaca…')};
     const first = !sources.length;
@@ -1758,20 +1761,18 @@ window.addEventListener('DOMContentLoaded', () => {
     if (window.notebookSplit && window.notebookSplit() && doc && previewState?.source !== doc && doc.blob) showDocument(doc, 1);
   }
   let lastPicked = 0;
-  // "All pages" next to the Pages heading: picks every page (again: clears them)
+  // "All pages" next to the Pages heading: the whole document, with no row marked (owner, 2 Dec 2026); again: back to chosen pages
   $('#pages-all').addEventListener('click', () => {
     if (!doc?.pages) return;
-    const every = chosenPages.size === doc.pages;
-    chosenPages.clear();
-    if (!every) for (let n = 1; n <= doc.pages; n++) chosenPages.add(n);
-    lastPicked = 0;
-    $('#sc-pages').value = formatPages([...chosenPages].sort((x, y) => x - y));
-    document.querySelector('input[name=sc-scope][value=pages]').checked = true;
+    const every = document.querySelector('input[name=sc-scope][value=all]').checked;
+    chosenPages.clear(); lastPicked = 0; $('#sc-pages').value = '';
+    document.querySelector('input[name=sc-scope][value=' + (every ? 'pages' : 'all') + ']').checked = true;
     paintPicked();
   });
+  document.querySelectorAll('input[name=sc-scope]').forEach(r => r.addEventListener('change', () => paintPicked()));
   function paintPicked() {
-    const all = $('#pages-all'), every = !!doc?.pages && chosenPages.size === doc.pages;
-    all.classList.toggle('is-on', every); all.textContent = every ? L('Clear all', 'Hapus semua') : L('All pages', 'Semua halaman');
+    const all = $('#pages-all'), every = !!doc?.pages && document.querySelector('input[name=sc-scope][value=all]').checked;
+    all.classList.toggle('is-on', every); all.setAttribute('aria-pressed', String(every)); all.textContent = L('All pages', 'Semua halaman');
     document.querySelectorAll('#page-nav-list .page-row>button').forEach((b, i) => { const on = chosenPages.has(i + 1); b.classList.toggle('is-picked', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   }
   function updateSelectAll() { $('#select-all').checked = sources.length > 0 && sources.every(s => s.active); }
