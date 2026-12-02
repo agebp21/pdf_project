@@ -939,7 +939,9 @@ function orgMergeOcrLines(lines) {
 }
 // The full page editor (editor.html): the organized PDF goes over as it is now,
 // opening on the first ticked page (or the page shown in the reader).
-window.orgOpenEditor = async (startPos = null) => {
+window.orgOpenEditor = async (startPos = null, newTab = false) => {
+  // newTab: opened straight from the click (a pop-up blocker allows that), filled in once the PDF is handed over
+  const win = newTab ? window.open('', '_blank') : null;
   try {
     if (files.length === 0) throw new Error(L('Upload a PDF first', 'Upload PDF dulu'));
     const prog = $('#progress'); if (prog) { prog.classList.remove('hidden'); prog.textContent = L('Opening the editor…', 'Membuka editor…'); }
@@ -958,9 +960,10 @@ window.orgOpenEditor = async (startPos = null) => {
     }
     const suffix = singlePage ? '-page-' + (startPos + 1) : '';
     const id = await FlipbookTransfer.save(new Blob([bytes], { type: 'application/pdf' }), orgBaseName() + suffix + '.pdf');
-    location.href = 'editor.html?source=' + encodeURIComponent(id) + '&page=' + page + '&from=organize&mode=' + encodeURIComponent(orgMode)
+    const url = 'editor.html?source=' + encodeURIComponent(id) + '&page=' + page + '&from=organize&mode=' + encodeURIComponent(orgMode)
       + (originalId ? '&returnSource=' + encodeURIComponent(originalId) + '&returnPage=' + encodeURIComponent(startPos) : '');
-  } catch (e) { showError(e.message || String(e)); }
+    if (win) { win.location.href = url; if (prog) prog.classList.add('hidden'); } else location.href = url;
+  } catch (e) { if (win) win.close(); showError(e.message || String(e)); }
 };
 window.orgEditTextOcr = async () => {
   try {
@@ -1748,7 +1751,7 @@ function renderOrganizeGrid(){
     <div class="org-cell">
       <div draggable="true" data-pos="${pos}" data-orig="${origIdx}" ondragstart="orgDrag(event)" ondragend="orgFinishDrag()" ondragover="orgOver(event)" ondrop="orgDrop(event)" onclick="orgCardClick(event,${orgArg(origIdx)})"
         class="org-card group${sel?' sel':''}">
-        <div class="org-thumb" data-thumb="${origIdx}" onclick="${isBlank&&!goZoom?`event.stopPropagation();orgBlankAsk(${orgArg(origIdx)})`:''}" ondblclick="event.stopPropagation();${orgMode==='edit'?`orgOpenEditor(${pos})`:`openOrgViewer(${pos})`}" title="${isBlank&&!goZoom?L('Add an image to this blank page','Tambah gambar di halaman kosong iki'):orgMode==='edit'?L('Double-click to edit this page','Klik kaping pindho kanggo ngedit halaman iki'):L('Click to flip here, double-click to zoom','Klik kanggo flip ke sini, double-click untuk zoom')}" role="button" tabindex="0" onkeydown="if(event.key==='Enter'){orgCardClick(event,${orgArg(origIdx)})}">${thumb}</div>
+        <div class="org-thumb" data-thumb="${origIdx}" onclick="${isBlank&&!goZoom?`event.stopPropagation();orgBlankAsk(${orgArg(origIdx)})`:''}" ondblclick="event.stopPropagation();${orgMode==='edit'?'':`openOrgViewer(${pos})`}" title="${isBlank&&!goZoom?L('Add an image to this blank page','Tambah gambar di halaman kosong iki'):orgMode==='edit'?L('Click to edit this page in a new window (Ctrl+click to tick)','Klik kanggo ngedit halaman iki ing jendela anyar (Ctrl+klik kanggo centang)'):L('Click to flip here, double-click to zoom','Klik kanggo flip ke sini, double-click untuk zoom')}" role="button" tabindex="0" onkeydown="if(event.key==='Enter'){orgCardClick(event,${orgArg(origIdx)})}">${thumb}</div>
         <div class="org-hover">
           ${isBlank?'':`<button onclick="event.stopPropagation();orgRotateOne(${origIdx})" title="${L('Rotate this page 90°','Putar halaman ini 90°')}">${ORG_ICONS.rotate}</button>`}
           <button onclick="event.stopPropagation();orgDeleteOne(${pos})" title="${L('Delete this page','Hapus halaman ini')}">${ORG_ICONS.x}</button>
@@ -2224,7 +2227,7 @@ const orgPruneFills=()=>{ const alive=new Set(organizeOrder); Object.keys(orgBla
 window.orgDeleteOne=(pos)=>{ const idx=organizeOrder[pos]; organizeOrder.splice(pos,1); if(!organizeOrder.includes(idx)) organizeSelected.delete(idx); orgPruneFills(); renderOrganizeGrid(); log('Org delete left '+organizeOrder.length); };
 window.orgInsertDup=(idx)=>{ const at=organizeOrder.indexOf(idx); const fresh=(typeof idx==='string')?('blank-'+(++orgBlankSeq)):idx; organizeOrder.splice(at<0?organizeOrder.length:at+1,0,fresh); renderOrganizeGrid(); };
 window.orgInsertBlankAt=(at)=>{ at=Math.max(0,Math.min(organizeOrder.length,at)); organizeOrder.splice(at,0,'blank-'+(++orgBlankSeq)); renderOrganizeGrid(); log('Org blank page at '+(at+1)); };
-window.orgCardClick=(e,idx)=>{ if(orgDragged){ orgDragged=false; return; } if(Date.now()-orgDragEnd<350) return; if(e.target.closest('button,input')) return; if(orgMode!=='merge'){ orgCheck(idx,!organizeSelected.has(idx)); } else { orgCoverFocus=idx; orgCoverUpdate(); } if(!orgHand) orgFlipTo(organizeOrder.indexOf(idx)); };
+window.orgCardClick=(e,idx)=>{ if(orgDragged){ orgDragged=false; return; } if(Date.now()-orgDragEnd<350) return; if(e.target.closest('button,input')) return; if(orgMode==='edit' && !(e.ctrlKey||e.metaKey||e.shiftKey)){ const pos=organizeOrder.indexOf(idx); if(pos>=0) orgOpenEditor(pos,true); return; } if(orgMode!=='merge'){ orgCheck(idx,!organizeSelected.has(idx)); } else { orgCoverFocus=idx; orgCoverUpdate(); } if(!orgHand) orgFlipTo(organizeOrder.indexOf(idx)); };
 window.orgCheck=(idx, on)=>{ if(orgMode==='split') orgSplitView('pages'); const input=$('#orgSplitPages'); if(input) input.value=''; if(on){ organizeSelected.add(idx); orgCoverFocus=idx; } else { organizeSelected.delete(idx); if(orgCoverFocus===idx) orgCoverFocus=null; } renderOrganizeGrid(); }
 window.toggleAllOrg=(on)=>{ if(orgMode==='split') orgSplitView('pages'); const input=$('#orgSplitPages'); if(input) input.value=''; if(on) organizeSelected=new Set(organizeOrder); else organizeSelected.clear(); orgCoverFocus=null; renderOrganizeGrid(); }
 window.orgDelete=()=>{ if(organizeSelected.size===0) return showError(L('Tick the pages to delete first','Centang dulu halaman yang mau dihapus')); organizeOrder=organizeOrder.filter(i=>!organizeSelected.has(i)); organizeSelected.clear(); orgPruneFills(); renderOrganizeGrid(); log('Org delete left '+organizeOrder.length); }
