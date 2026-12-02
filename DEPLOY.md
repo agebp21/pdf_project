@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **2 Des 2026 — LIVE (pilihan ringkasan pop-up, b0750cf):** notebook.html: kartu Ringkas bagian mana? jadi pop-up yang muncul saat halaman di sidebar diklik (tutup × / Esc, tombol Ringkas… membukanya lagi, menutup sendiri setelah ringkasan jadi). Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (ringkasan paragraf, 64c553b):** notebook.html: Buat ringkasan di AI Ringkasan mengirim form=prose, hasil paragraf tanpa butir/daftar. Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (pilih halaman tanpa centang, db59693):** notebook.html: daftar Halaman AI Ringkasan tanpa kotak centang; klik = pilih/batal (oranye), shift+klik rentang, klik dua kali buka halaman. Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (tulis AI bareng + hapus Gas convert, 3bb28de):** notebook.html: tombol Tulis dengan AI per bab bisa jalan bareng, Tulis semua bagian sampai 3 bab sekaligus (WRITE_PARALLEL); site-header.js ?v=3: tombol Gas convert dihapus dari header. Cadangan kode di VPS, service direstart.
