@@ -23,7 +23,7 @@ class PlanBreakdownTests(unittest.TestCase):
         self.assertNotIn('Pemakaian kredit per fitur', page); self.assertNotIn('kredit tambahan', page)   # taken out (owner, 1 Dec 2026)
         self.assertNotIn('35.000', page); self.assertNotIn('60.000', page)   # summary words stay ours (owner, 2026-10-20)
         self.assertIn('50 buku · 1 GB', page); self.assertIn('200 buku · 5 GB', page)
-        self.assertIn('400.000 huruf', page)
+        self.assertIn('400.000 karakter', page); self.assertNotIn('tanpa AI', page)
         self.assertIn('150 bagian', page); self.assertIn('400 bagian', page)   # Gemini's voice per month
 
     def test_costs_match_the_server(self):

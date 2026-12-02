@@ -84,48 +84,46 @@ def month_bounds(now=None):
 # Plans v2 (owner, 2026-10-19): Basic (free) · Medium · Pro. Yearly is paid up front, 20% off.
 PLANS = {
     'basic': dict(name='Basic', monthly=0, yearly=0, usd_monthly=0, usd_yearly=0, entitlements=['office'],
-                  features=dict(id=['Tool PDF di browser: gabung, pisah, kompres, putar, tanda tangan',
+                  features=dict(id=['Tool PDF lengkap di browser',
                                     'PDF to Flipbook: baca & preview',
-                                    'Word, Excel, PPT, dan gambar ke PDF',
-                                    'Share link flipbook',
+                                    'Konversi dokumen & gambar ke PDF',
+                                    'Berbagi tautan flipbook',
                                     'Cari jurnal, e-book, dan majalah',
-                                    'Terjemahan mesin cepat: 10.000 huruf per 5 jam'],
-                                en=['In-browser PDF tools: merge, split, compress, rotate, sign',
+                                    'Terjemahan cepat 10.000 karakter per 5 jam'],
+                                en=['Every in-browser PDF tool',
                                     'PDF to Flipbook: read & preview',
-                                    'Word, Excel, PPT and pictures to PDF',
+                                    'Word/Excel/PPT/pictures to PDF',
                                     'Flipbook share links',
                                     'Search journals, e-books and magazines',
-                                    'Quick machine translation: 10,000 characters per 5 hours'])),
+                                    'Quick translation 10,000 characters / 5 hours'])),
     'medium': dict(name='Medium', monthly=89_500, yearly=859_200, usd_monthly=599, usd_yearly=5_749,
                    entitlements=['office', 'ai', 'export'],
-                   features=dict(id=['25.000 kredit AI per bulan (± 250 pertanyaan)',
-                                     'AI Summarizer: ringkasan, tanya buku, dan Duo',
-                                     'Terjemahan AI & terjemahan mesin cepat 400.000 huruf per 5 jam',
-                                     'Suara AI membacakan buku: 150 bagian per bulan',
-                                     'Buat karya dengan AI dan catatan di Notebook',
-                                     'Ekspor flipbook: HTML offline',
-                                     'My Library: 50 buku'],
-                                 en=['25,000 AI credits a month (about 250 questions)',
-                                     'AI Summarizer: summary, ask the book, and Duo',
-                                     'AI translation & quick machine translation, 400,000 characters per 5 hours',
-                                     'AI voice reading the book aloud: 150 parts a month',
-                                     'Write with AI and notes in Notebook',
+                   features=dict(id=['25.000 kredit per bulan',
+                                     'Ringkasan & tanya jawab buku',
+                                     'Terjemahan lanjutan & terjemahan cepat 400.000 karakter per 5 jam',
+                                     'Text-to-speech 150 bagian per bulan',
+                                     'Penulisan & Notebook',
+                                     'Ekspor HTML offline',
+                                     'Penyimpanan My Library: 50 buku'],
+                                 en=['25,000 credits per month',
+                                     'Book summary & Q&A',
+                                     'Advanced translation + quick translation 400,000 characters per 5 hours',
+                                     'Text-to-speech 150 parts per month',
+                                     'Writing & Notebook',
                                      'Flipbook export: offline HTML',
                                      'My Library: 50 books'])),
     'pro': dict(name='Pro', monthly=179_000, yearly=1_718_400, usd_monthly=1_199, usd_yearly=11_499,
                 entitlements=['office', 'ai', 'export', 'apk', 'exe'],     # the podcast was taken out (2026-10-20)
-                features=dict(id=['75.000 kredit AI per bulan (± 750 pertanyaan)',
-                                  'Semua AI Summarizer, terjemahan AI, dan Notebook',
-                                  'Terjemahan mesin cepat tanpa batas',
-                                  'Suara AI membacakan buku: 400 bagian per bulan',
-                                  'Ekspor flipbook: HTML offline',
+                features=dict(id=['75.000 kredit per bulan',
+                                  'Semua fitur Medium, kuota lebih besar',
+                                  'Terjemahan cepat tanpa batas',
+                                  'Text-to-speech 400 bagian per bulan',
                                   'Build aplikasi Android (APK) & Windows (EXE)',
-                                  'My Library: 200 buku'],
-                              en=['75,000 AI credits a month (about 750 questions)',
-                                  'All of AI Summarizer, AI translation and Notebook',
-                                  'Unlimited quick machine translation',
-                                  'AI voice reading the book aloud: 400 parts a month',
-                                  'Flipbook export: offline HTML',
+                                  'Penyimpanan My Library: 200 buku'],
+                              en=['75,000 credits per month',
+                                  'All Medium features, bigger allowance',
+                                  'Unlimited quick translation',
+                                  'Text-to-speech 400 parts per month',
                                   'Build Android (APK) & Windows (EXE) apps',
                                   'My Library: 200 books'])),
 }
@@ -161,9 +159,17 @@ AI_PACKS = {'ai100': dict(name='Kredit AI 10.000', questions=10_000, amount=25_0
             'ai300': dict(name='Kredit AI 30.000', questions=30_000, amount=65_000)}
 
 
+# Extra My Library space (owner, 2 Dec 2026): a Medium/Pro member whose plan space is full buys more, once, in
+# Rupiah. It adds to the plan's space (library.Library.usage) for as long as the plan is active; nothing is
+# deleted when a plan ends, uploads just stop. Disk costs about Rp1.000 per GB a month, so a pack keeps its margin.
+STORAGE_PACKS = {'disk5': dict(name='Ruang Library +5 GB', mb=5 * 1024, amount=15_000),
+                 'disk20': dict(name='Ruang Library +20 GB', mb=20 * 1024, amount=49_000)}
+PACKS = {**AI_PACKS, **STORAGE_PACKS}
+
+
 def order_name(order):
     """What an order bought, for gateways and invoices: "Medium (monthly)" or "Kredit AI 100"."""
-    pack = AI_PACKS.get(order['plan'])
+    pack = PACKS.get(order['plan'])
     if pack:
         return pack['name']
     return f'{PLANS[order["plan"]]["name"]} ({order["cycle"]})'
@@ -389,7 +395,7 @@ class DuitkuProvider:
         if method and method not in {m['code'] for m in self.methods()}:
             raise AccountError(400, 'Pilih metode pembayaran.')
         # What the buyer reads on Duitku's page and receipt, in Indonesian.
-        item = (f'MyFlipbook Pro - {AI_PACKS[order["plan"]]["name"]}' if order['plan'] in AI_PACKS else
+        item = (f'MyFlipbook Pro - {PACKS[order["plan"]]["name"]}' if order['plan'] in PACKS else
                 f'MyFlipbook Pro - paket {PLANS[order["plan"]]["name"]} ({"tahunan" if order["cycle"] == "yearly" else "bulanan"})')
         body = {
             'paymentAmount': order['amount'], 'merchantOrderId': order['id'], 'productDetails': item,
@@ -627,6 +633,8 @@ class Accounts:
                 db.execute('ALTER TABLE users ADD COLUMN referred_by INTEGER')
             if 'ai_credits' not in columns:
                 db.execute('ALTER TABLE users ADD COLUMN ai_credits INTEGER NOT NULL DEFAULT 0')
+            if 'storage_extra_mb' not in columns:
+                db.execute('ALTER TABLE users ADD COLUMN storage_extra_mb INTEGER NOT NULL DEFAULT 0')
             db.executescript('''
                 CREATE UNIQUE INDEX IF NOT EXISTS users_ref_code ON users(ref_code) WHERE ref_code IS NOT NULL;
                 CREATE INDEX IF NOT EXISTS users_referred_by ON users(referred_by);
@@ -948,11 +956,12 @@ class Accounts:
         return self.provider.methods() if hasattr(self.provider, 'methods') else []
 
     def checkout(self, user, plan, cycle, base_url='', method=None, currency='IDR', promo_code=''):
-        if plan in AI_PACKS:
+        if plan in PACKS:
+            what = 'Kredit AI' if plan in AI_PACKS else 'Ruang Library'
             if currency != 'IDR':
-                raise AccountError(400, 'Kredit AI hanya bisa dibeli dalam Rupiah.')
+                raise AccountError(400, f'{what} hanya bisa dibeli dalam Rupiah.')
             if user['plan'] not in PAID:
-                raise AccountError(403, 'Kredit AI hanya untuk member Medium atau Pro yang aktif.', upgrade=True)
+                raise AccountError(403, f'{what} hanya untuk member Medium atau Pro yang aktif.', upgrade=True)
             cycle = 'credit'
         elif plan not in PLANS or plan == FREE_PLAN or cycle not in CYCLE_SECONDS:
             raise AccountError(400, 'Paket atau periode tidak valid.')
@@ -962,7 +971,7 @@ class Accounts:
         if currency == 'USD':
             amount = PLANS[plan]['usd_' + cycle]
         else:
-            fallback = AI_PACKS[plan]['amount'] if plan in AI_PACKS else PLANS[plan][cycle]
+            fallback = PACKS[plan]['amount'] if plan in PACKS else PLANS[plan][cycle]
             try:
                 amount = pricing.quote(plan, cycle, fallback, promo_code)['amount']
             except ValueError as cause:
@@ -1003,8 +1012,11 @@ class Accounts:
             if order['status'] == 'paid':
                 return False
             user = db.execute('SELECT * FROM users WHERE id=?', (order['user_id'],)).fetchone()
-            if order['plan'] in AI_PACKS:
-                db.execute('UPDATE users SET ai_credits=ai_credits+? WHERE id=?', (AI_PACKS[order['plan']]['questions'], user['id']))
+            if order['plan'] in PACKS:
+                if order['plan'] in AI_PACKS:
+                    db.execute('UPDATE users SET ai_credits=ai_credits+? WHERE id=?', (AI_PACKS[order['plan']]['questions'], user['id']))
+                else:
+                    db.execute('UPDATE users SET storage_extra_mb=storage_extra_mb+? WHERE id=?', (STORAGE_PACKS[order['plan']]['mb'], user['id']))
                 db.execute("UPDATE orders SET status='paid', paid_at=? WHERE id=?", (now, order_id))
                 return True
             active = user['plan'] == order['plan'] and (user['plan_expires_at'] or 0) > now

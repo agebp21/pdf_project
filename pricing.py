@@ -10,8 +10,8 @@ import time
 
 ROOT = Path(__file__).resolve().parent
 LOCK = threading.RLock()
-KEYS = ('medium_monthly', 'medium_yearly', 'pro_monthly', 'pro_yearly', 'ai100_credit', 'ai300_credit')
-PLANS = ('medium', 'pro', 'ai100', 'ai300')
+KEYS = ('medium_monthly', 'medium_yearly', 'pro_monthly', 'pro_yearly', 'ai100_credit', 'ai300_credit', 'disk5_credit', 'disk20_credit')
+PLANS = ('medium', 'pro', 'ai100', 'ai300', 'disk5', 'disk20')
 CYCLES = ('monthly', 'yearly', 'credit')
 CODE = re.compile(r'^[A-Z0-9][A-Z0-9_-]{2,23}$')
 WIB = 7 * 3600
@@ -121,7 +121,7 @@ def add_promo(values, defaults):
         raise ValueError('Kode promo harus 3–24 huruf, angka, _ atau -.')
     if plan not in ('all',) + PLANS or cycle not in ('all',) + CYCLES:
         raise ValueError('Paket atau periode promo tidak valid.')
-    if (plan in ('ai100', 'ai300') and cycle not in ('all', 'credit')) or (plan in ('medium', 'pro') and cycle == 'credit'):
+    if (plan in ('ai100', 'ai300', 'disk5', 'disk20') and cycle not in ('all', 'credit')) or (plan in ('medium', 'pro') and cycle == 'credit'):
         raise ValueError('Periode tidak sesuai paket.')
     if not isinstance(percent, int) or isinstance(percent, bool) or not 1 <= percent <= 80:
         raise ValueError('Diskon harus 1–80%.')

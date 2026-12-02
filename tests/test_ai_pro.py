@@ -31,7 +31,7 @@ class AiIsPro(unittest.TestCase):
     def test_price_list(self):
         basic = ' '.join(accounts.PLANS['basic']['features']['id'])
         medium = ' '.join(accounts.PLANS['medium']['features']['id'])
-        self.assertNotIn('AI Summarizer', basic); self.assertIn('AI Summarizer', medium)
+        self.assertNotIn('AI Gemini', basic); self.assertIn('kredit', medium)
         self.assertFalse(any('podcast' in ' '.join(p['features']['id'] + p['features']['en']).lower() for p in accounts.PLANS.values()))
 
     def test_library_storage_on_the_price_list_matches_the_limits(self):

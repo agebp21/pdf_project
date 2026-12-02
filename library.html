@@ -127,7 +127,7 @@
   </div>
   <div id="usage" class="clay-panel usage" hidden data-move-to="usage-slot">
     <b id="usage-books"></b><div class="meter" id="meter"><span></span></div><small id="usage-bytes"></small>
-    <a class="clay-btn clay-btn-ghost" href="account.html" style="padding:7px 14px;font-size:12px" id="upgrade" hidden data-en="More space">Tambah ruang</a>
+    <a class="clay-btn clay-btn-ghost" href="account.html#storage" style="padding:7px 14px;font-size:12px" id="upgrade" hidden data-en="More space">Tambah ruang</a>
   </div>
   <div id="tools" class="tools" hidden>
     <input id="search" type="search" placeholder="Cari judul atau folder di Perpustakaan Saya…" data-en-ph="Search titles or folders in My Library…" aria-label="Cari di Perpustakaan Saya" data-en-aria="Search My Library" autocomplete="off">
@@ -307,7 +307,7 @@
     $('#meter').classList.toggle('full', fraction >= 0.9);
     const planName = u.planName || u.plan;   // the plan's name, as on the price list
     $('#usage-bytes').hidden = true;
-    $('#upgrade').hidden = u.plan === 'pro';      // the biggest plan
+    $('#upgrade').hidden = !u.maxBooks;      // every member with a library can buy more space (owner, 2 Dec 2026)
   }
   async function cover(book, box) {
     if (!book.hasCover) return;

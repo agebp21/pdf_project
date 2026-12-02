@@ -44,7 +44,7 @@ ROOT = Path(__file__).resolve().parent
 def price_defaults():
     return {f'{plan}_{cycle}': value[cycle]
             for plan, value in accounts.PLANS.items() if plan != 'basic' for cycle in ('monthly', 'yearly')} | {
-                f'{plan}_credit': value['amount'] for plan, value in accounts.AI_PACKS.items()}
+                f'{plan}_credit': value['amount'] for plan, value in accounts.PACKS.items()}
 COOKIE = 'mf_admin'
 SESSION_SECONDS = 12 * 3600
 MAX_FAILURES, FAILURE_WINDOW = 5, 15 * 60

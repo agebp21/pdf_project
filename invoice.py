@@ -12,8 +12,9 @@ PAGE_W, PAGE_H = 595, 842  # A4 in points
 INK, MUTED, ACCENT, LINE = (0.11, 0.10, 0.09), (0.47, 0.44, 0.42), (0.10, 0.24, 0.20), (0.90, 0.87, 0.82)
 PROVIDERS = {'duitku': 'Duitku', 'tripay': 'Tripay', 'midtrans': 'Midtrans', 'lemonsqueezy': 'Lemon Squeezy', 'mock': 'Local simulation'}
 CYCLES = {'monthly': 'Monthly subscription (30 days)', 'yearly': 'Yearly subscription (365 days)',
-          'credit': 'AI questions beyond the monthly allowance (no expiry)'}
-PACKS = {'ai100': 'AI credits: 100 questions', 'ai300': 'AI credits: 300 questions'}
+          'credit': 'One-time pack, no expiry'}
+PACKS = {'ai100': 'AI credits: 10,000', 'ai300': 'AI credits: 30,000',
+         'disk5': 'My Library space: +5 GB', 'disk20': 'My Library space: +20 GB'}
 
 
 def _text(value):

@@ -41,7 +41,7 @@ const chip = text => [...w.document.querySelectorAll('.book-sum-chip')].find(c =
 
   button.click(); assert.equal(chip('Jepang').getAttribute('aria-checked'), 'true', 'the choice is kept');
   $('.book-sum-go').click(); await tick(); await tick();
-  assert.match($('.book-sum-picked').textContent, /^Jepang · Halaman 4–5 \(2 hlm\. diproses\) · AI Gemini$/);
+  assert.match($('.book-sum-picked').textContent, /^Jepang · Halaman 4–5 \(2 hlm\. diproses\) · AI$/);
   assert.match($('.book-sum-cost').textContent, /Perkiraan ± 1 kredit AI\./);
   assert.equal($('.book-sum-hint').textContent, 'Penggunaan kuota AI: 10 dari 50');
   assert.equal(made.length, 0, 'nothing is translated before Ya');
@@ -76,7 +76,7 @@ const chip = text => [...w.document.querySelectorAll('.book-sum-chip')].find(c =
   ED.bind({ button: b2, original: 'id-ID', menu: true, ready: () => [], langs: ['id-ID', 'en-US', 'ja-JP'], free: ['id-ID', 'en-US'],
     pages: () => ({ total: 3, visible: [1] }), make: (lang, progress, how) => { made2.push([lang, how]); return Promise.resolve(); } });
   b2.click(); chip('Jepang').click();
-  assert.equal($('.book-sum-hint').textContent, 'Lebih natural dan rapi', 'no credit word under AI Gemini');
+  assert.equal($('.book-sum-hint').textContent, 'Lebih natural dan rapi', 'no credit word under AI');
   $('.book-sum-go').click(); await tick();
   assert.equal($('.book-sum-cost'), null); assert.equal($('.book-sum-picker'), null);
   assert.deepEqual(made2, [['ja-JP', { pages: null, engine: 'ai' }]]);

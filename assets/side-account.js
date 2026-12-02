@@ -104,7 +104,7 @@ body.fb-chat aside .side-acct-usage a.u-more,.side-acct-menu .side-acct-usage a.
       if (q.ai.month) meter(panel, L('AI credits this month', 'Kredit AI bulan ini'), q.ai.month.used, q.ai.month.limit, L('Resets on ', 'Reset ') + when(q.ai.month.resetAt, true));
       if (q.ai.credits) meter(panel, L('Extra AI credits', 'Kredit AI tambahan'), q.ai.credits, null, L('Used once the month runs out', 'Dipakai bila jatah bulan ini habis'), L(num(q.ai.credits) + ' left', 'sisa ' + num(q.ai.credits)));
     }
-    if (q.voice) meter(panel, L('Gemini voice this month', 'Suara AI bulan ini'), q.voice.used, q.voice.limit, (q.voice.resetAt ? L('Resets on ', 'Reset ') + when(q.voice.resetAt, true) + ' · ' : '') + L('then the device voice', 'lalu suara perangkat'));
+    if (q.voice) meter(panel, L('AI voice this month', 'Suara AI bulan ini'), q.voice.used, q.voice.limit, (q.voice.resetAt ? L('Resets on ', 'Reset ') + when(q.voice.resetAt, true) + ' · ' : '') + L('then the device voice', 'lalu suara perangkat'));
     if (q.office) meter(panel, L(`Conversions (per ${hours} hours)`, `Konversi (per ${hours} jam)`), q.office.used, q.office.limit, q.office.limit == null ? '' : refill(q.office));
     if (q.translate) meter(panel, L(`Translation (per ${hours} hours)`, `Terjemahan (per ${hours} jam)`), q.translate.used, q.translate.limit, L('characters · ', 'karakter · ') + (q.translate.limit == null ? L('no limit', 'tanpa batas') : refill(q.translate)));
     if (!paid) panel.appendChild(el('div', 'u-note', L('AI, summaries and translation come with Medium and Pro.', 'AI, ringkasan, dan terjemahan tersedia di paket Medium dan Pro.')));

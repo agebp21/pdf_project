@@ -4636,10 +4636,12 @@ class Handler(SimpleHTTPRequestHandler):
                 plans = store.plans(promo_code)
                 packs = [dict(id=k, name=p['name'], questions=p['questions'],
                               amount=pricing.quote(k, 'credit', p['amount'], promo_code)['amount']) for k, p in accounts.AI_PACKS.items()]
+                space = [dict(id=k, name=p['name'], gb=p['mb'] // 1024,
+                              amount=pricing.quote(k, 'credit', p['amount'], promo_code)['amount']) for k, p in accounts.STORAGE_PACKS.items()]
             except ValueError as cause:
                 raise accounts.AccountError(400, str(cause)) from cause
             self.send_json(200, {'plans': plans, 'provider': store.provider.name, 'providers': providers,
-                                 'aiPacks': packs,
+                                 'aiPacks': packs, 'storagePacks': space,
                                  'paymentsEnabled': {c: name != 'none' and not paused for c, name in providers.items()},
                                  'paymentsPaused': paused})
         elif re.fullmatch(r'/api/billing/orders/[A-Za-z0-9-]{1,64}/invoice\.pdf', path):

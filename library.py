@@ -169,8 +169,11 @@ class Library:
         with self.store.connect() as db:
             row = db.execute('SELECT COUNT(*) AS books, COALESCE(SUM(size), 0) AS bytes FROM library_books WHERE user_id=?',
                              (user['id'],)).fetchone()
+            extra = db.execute('SELECT storage_extra_mb FROM users WHERE id=?', (user['id'],)).fetchone()
         books, max_bytes = LIMITS.get(user['plan'], LIMITS['basic'])
-        return dict(books=row['books'], bytes=row['bytes'], maxBooks=books, maxBytes=max_bytes, plan=user['plan'])
+        extra_bytes = (extra['storage_extra_mb'] if extra else 0) * MB if books else 0     # bought space counts while a paid plan is active
+        return dict(books=row['books'], bytes=row['bytes'], maxBooks=books, maxBytes=max_bytes + extra_bytes,
+                    planBytes=max_bytes, extraBytes=extra_bytes, plan=user['plan'])
 
     def _check_room(self, user, new_book, extra_bytes):
         use = self.usage(user)
@@ -180,8 +183,8 @@ class Library:
             raise AccountError(402, f"Arsip penuh: paket {user['planName']} menyimpan {use['maxBooks']} buku. "
                                     'Hapus buku lama di My Library atau upgrade paket.')
         if use['bytes'] + max(0, extra_bytes) > use['maxBytes']:
-            raise AccountError(402, f"Ruang arsip paket {user['planName']} penuh ({use['maxBytes'] // MB} MB). "
-                                    'Hapus buku lama di My Library atau upgrade paket.')
+            raise AccountError(402, f"Ruang arsip penuh ({use['maxBytes'] // MB} MB). "
+                                    'Hapus buku lama di My Library, atau beli ruang tambahan di halaman Akun.')
 
     def _own(self, db, user, book_id):
         book = db.execute('SELECT * FROM library_books WHERE id=? AND user_id=?', (book_id, user['id'])).fetchone()

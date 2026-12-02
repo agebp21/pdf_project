@@ -1049,27 +1049,27 @@ def plan_breakdown():
         return main + (both(f'± {_num(ask)} pertanyaan', f'± {_num(ask)} questions', 'small') if sub else '')
 
     rows = [
-        (('Kredit AI', 'AI credits'), [
-            ('Kredit AI per bulan', 'AI credits per month', lambda k: credit(nums[k]['month']) if paid(k) else BK_DASH),
-            ('Batas pemakaian per 5 jam', 'Use per 5 hours', lambda k: credit(nums[k]['window'], False) if paid(k) else BK_DASH),
-            ('Suara AI Gemini per bulan', 'Gemini voice per month',
+        (('Penggunaan', 'Usage'), [
+            ('Kredit per bulan', 'Credits per month', lambda k: credit(nums[k]['month']) if paid(k) else BK_DASH),
+            ('Batas per 5 jam', 'Limit per 5 hours', lambda k: credit(nums[k]['window'], False) if paid(k) else BK_DASH),
+            ('Text-to-speech per bulan', 'Text-to-speech per month',
              lambda k: BK_DASH if not paid(k) else unlimited if nums[k]['voice'] is None
-             else both(f'{_num(nums[k]["voice"])} bagian', f'{_num(nums[k]["voice"])} pieces')),
+             else both(f'{_num(nums[k]["voice"])} bagian', f'{_num(nums[k]["voice"])} parts')),
         ]),
-        (('Fitur AI', 'AI features'), [
-            ('Ringkas buku &amp; tanya jawab', 'Book summary &amp; Q&amp;A', lambda k: yes_no(ent(k, 'ai'))),
-            ('Dengarkan &amp; Duo (obrolan dua suara)', 'Listen &amp; Duo (two-voice talk)', lambda k: yes_no(ent(k, 'ai'))),
-            ('Terjemahan AI Gemini', 'AI Gemini translation', lambda k: yes_no(ent(k, 'ai'))),
-            ('AI Ringkasan: ringkas, tanya, Buat karya', 'AI Summarizer: summarize, ask, write', lambda k: yes_no(ent(k, 'ai'))),
+        (('Fitur', 'Features'), [
+            ('Ringkasan &amp; tanya jawab', 'Summary &amp; Q&amp;A', lambda k: yes_no(ent(k, 'ai'))),
+            ('Audio overview (dua suara)', 'Audio overview (two voices)', lambda k: yes_no(ent(k, 'ai'))),
+            ('Terjemahan lanjutan', 'Advanced translation', lambda k: yes_no(ent(k, 'ai'))),
+            ('Penulisan &amp; Notebook', 'Writing &amp; Notebook', lambda k: yes_no(ent(k, 'ai'))),
         ]),
         (('Flipbook &amp; file', 'Flipbook &amp; files'), [
-            ('My Library', 'My Library', lambda k: both(f'{nums[k]["books"]} buku · {nums[k]["gb"]} GB', f'{nums[k]["books"]} books · {nums[k]["gb"]} GB') if nums[k]['books'] else BK_DASH),
+            ('Penyimpanan My Library', 'My Library storage', lambda k: both(f'{nums[k]["books"]} buku · {nums[k]["gb"]} GB', f'{nums[k]["books"]} books · {nums[k]["gb"]} GB') if nums[k]['books'] else BK_DASH),
             ('Ekspor HTML offline', 'Offline HTML export', lambda k: yes_no(ent(k, 'export'))),
-            ('Aplikasi Android (APK) &amp; Windows (EXE)', 'Android (APK) &amp; Windows (EXE) apps', lambda k: yes_no(ent(k, 'apk'))),
-            ('Konversi Word/Excel/PPT ke PDF', 'Word/Excel/PPT to PDF', lambda k: unlimited if paid(k) else both('10 per 5 jam', '10 per 5 hours')),
-            ('Terjemahan Mesin cepat, tanpa AI (per 5 jam)', 'Quick machine translation, no AI (per 5 hours)',
-             lambda k: unlimited if nums[k]['translate'] is None else both(f'{_num(nums[k]["translate"])} huruf', f'{_num(nums[k]["translate"])} characters')),
-            ('Share link flipbook', 'Flipbook share links', lambda k: BK_CHECK),
+            ('Build aplikasi Android &amp; Windows', 'Android &amp; Windows app builds', lambda k: yes_no(ent(k, 'apk'))),
+            ('Konversi dokumen ke PDF', 'Document to PDF conversion', lambda k: unlimited if paid(k) else both('10 per 5 jam', '10 per 5 hours')),
+            ('Terjemahan cepat (per 5 jam)', 'Quick translation (per 5 hours)',
+             lambda k: unlimited if nums[k]['translate'] is None else both(f'{_num(nums[k]["translate"])} karakter', f'{_num(nums[k]["translate"])} characters')),
+            ('Berbagi tautan flipbook', 'Flipbook link sharing', lambda k: BK_CHECK),
         ]),
     ]
     hot = lambda k: ' class="bk-hot"' if k == POPULAR else ''
@@ -1090,7 +1090,7 @@ def plan_breakdown():
              f'<tbody>{body}</tbody></table></div>')
 
     return (f'<section id="rincian" class="bk">{both("Bandingkan semua fitur", "Compare all features", "h2")}'
-            + both('Semua fitur AI memakai kredit. Ini jatah dan fitur tiap paket.',
+            + both('Jatah dan fitur tiap paket.',
                    'Every AI feature uses credits. Here is each plan\'s allowance and what each feature uses.', 'p', ' class="bk-lead"')
             + table + '</section>')
 

@@ -15,7 +15,7 @@ from test_accounts import AccountsBase, Client
 
 DEFAULTS = {f'{plan}_{cycle}': value[cycle]
             for plan, value in accounts.PLANS.items() if plan != 'basic' for cycle in ('monthly', 'yearly')} | {
-                f'{plan}_credit': value['amount'] for plan, value in accounts.AI_PACKS.items()}
+                f'{plan}_credit': value['amount'] for plan, value in accounts.PACKS.items()}
 
 
 class PricingHttpTests(AccountsBase):
