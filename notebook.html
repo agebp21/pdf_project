@@ -18,7 +18,7 @@
 <script defer src="assets/flipbook-transfer.js"></script>
 <script defer src="assets/ocr-engine.js"></script>
 <script src="assets/i18n.js"></script>
-<script defer src="/assets/site-header.js?v=2"></script>
+<script defer src="/assets/site-header.js?v=3"></script>
 <script defer src="assets/auth.js"></script>
 <script defer src="assets/side-account.js?v=13"></script>
 <script defer src="assets/mf-dialog.js"></script>
@@ -866,7 +866,7 @@ window.addEventListener('DOMContentLoaded', () => {
   $('#notebook-title').addEventListener('input', () => { notebookTitle = $('#notebook-title').value.trim(); remember(); });
   let summary = null, translating = false, trPage = 0;
   let summaryError = false, summaryChoice = null, pickedFor = null, scopeForced = false;
-  let chapterBusy = null, chapterTimer = null, writeAll = null; const chapterFail = new Set();     // per-section writing state (owner, 2 Dec 2026)      // summary chooser (owner, 2 Dec 2026)
+  let chapterBusy = new Map(), chapterTimer = null, writeAll = null; const WRITE_PARALLEL = 3; const chapterFail = new Set();     // per-section writing state (owner, 2 Dec 2026)      // summary chooser (owner, 2 Dec 2026)
   const chosenPages = new Set();                                              // 1-based pages ticked in the Pages list
   const activeSources = () => sources.filter(s => s.active);
   const sourceKey = () => activeSources().map(s => s.id).sort((a, b) => a - b).join(',');
@@ -1047,12 +1047,13 @@ window.addEventListener('DOMContentLoaded', () => {
     const d = currentDraft(), actives = d?.kind === 'buku' && !d.useSources ? [] : activeSources();
     if (!d || (!actives.length && !(d.prompt || '').trim())) { status('#draft-status', L('Add a source or write a prompt first.', 'Tambahkan sumber atau tulis prompt dulu.'), true); return; }
     if (actives.some(s => s.status || !allText(s).trim())) { status('#draft-status', L('Wait until the sources have been read.', 'Tunggu sampai sumber selesai dibaca.'), true); return; }
+    if (chapterBusy.has(d.id + ':' + i)) return false;
     const heading = chapterHeading(d, i), range = bookRange(d, i);
     const existing = range ? d.text.slice(range.start + heading.length, range.end).trim() : '';
     if (existing && !await MFDialog.confirm({title:L('Write this section again?', 'Tulis ulang bagian ini?'), message:L('The current section text will be replaced.', 'Isi bagian sekarang akan diganti.'), ok:L('Write again', 'Tulis ulang'), cancel:L('Cancel', 'Batal')})) return;
     button.disabled = true; status('#draft-status', L(`Writing chapter ${i + 1}…`, `Menulis bab ${i + 1}…`));
-    chapterBusy = {draftId: d.id, index: i, start: Date.now()}; chapterFail.delete(d.id + ':' + i);
-    clearInterval(chapterTimer); chapterTimer = setInterval(paintChapterRows, 1000); paintChapterRows();
+    const busyKey = d.id + ':' + i; chapterBusy.set(busyKey, Date.now()); chapterFail.delete(busyKey);
+    if (!chapterTimer) chapterTimer = setInterval(paintChapterRows, 1000); paintChapterRows();
     const draftId = d.id, scope = actives.length ? sourceKey() : '', usingSources = !!d.useSources;
     try {
       const c = await caps(); if (c.paywall && !c.entitlements?.includes('ai')) { location.href = '/harga'; return; }
@@ -1069,7 +1070,7 @@ window.addEventListener('DOMContentLoaded', () => {
       $('#draft-text').innerText = d.text; remember(); status('#draft-status', L(`Section ${i + 1} is ready. Review and edit it below.`, `Bagian ${i + 1} siap. Periksa dan edit isinya di bawah.`));
       return true;
     } catch (e) { chapterFail.add(d.id + ':' + i); failed('#draft-status', e); return false; }
-    finally { chapterBusy = null; clearInterval(chapterTimer); chapterTimer = null; button.disabled = false; paintChapterRows(); }
+    finally { chapterBusy.delete(busyKey); if (!chapterBusy.size) { clearInterval(chapterTimer); chapterTimer = null; } button.disabled = false; paintChapterRows(); }
   }
   function chapterHasText(d, i) {
     const range = bookRange(d, i);
@@ -1080,38 +1081,43 @@ window.addEventListener('DOMContentLoaded', () => {
     const d = currentDraft(); if (!d) return;
     document.querySelectorAll('#book-chapters .book-chapter').forEach((row, i) => {
       const state = row.querySelector('.chap-state'); if (!state) return;
-      const busy = !!chapterBusy && chapterBusy.draftId === d.id && chapterBusy.index === i;
+      const busy = chapterBusy.has(d.id + ':' + i);
       const queued = !busy && !!writeAll && writeAll.draftId === d.id && writeAll.queue.has(i);
       const failedRow = chapterFail.has(d.id + ':' + i);
-      const sec = busy ? Math.round((Date.now() - chapterBusy.start) / 1000) : 0;
+      const sec = busy ? Math.round((Date.now() - chapterBusy.get(d.id + ':' + i)) / 1000) : 0;
       row.classList.toggle('is-writing', busy);
       state.className = 'chap-state' + (busy ? ' working' : failedRow ? ' bad' : queued ? ' queued' : '');
       state.textContent = busy ? L(`Writing… ${sec}s`, `Menulis… ${sec} dtk`) + (sec >= 25 ? L(' · queued, keep this page open', ' · antre, biarkan halaman terbuka') : '')
         : failedRow ? L('Failed, try again', 'Gagal, coba lagi') : queued ? L('Waiting its turn', 'Menunggu giliran') : chapterHasText(d, i) ? L('✓ Done', '✓ Selesai') : '';
-      const gen = row.querySelector('.chap-gen'); if (gen) gen.disabled = !!chapterBusy;
+      const gen = row.querySelector('.chap-gen'); if (gen) gen.disabled = busy;
     });
   }
   // "Write all": the empty sections one after another (never over text already written), with progress and a stop
-  function paintWriteAll() { $('#book-write-all').textContent = writeAll ? L('Stop after this section', 'Berhenti setelah bagian ini') : L('Write all sections with AI', 'Tulis semua bagian dengan AI'); }
+  function paintWriteAll() { $('#book-write-all').textContent = writeAll ? L('Stop after the current sections', 'Berhenti setelah bagian yang berjalan') : L('Write all sections with AI', 'Tulis semua bagian dengan AI'); }
   $('#book-write-all').addEventListener('click', async () => {
-    const d = currentDraft(); if (!d || chapterBusy && !writeAll) return;
+    const d = currentDraft(); if (!d) return;
     if (writeAll) { writeAll.stop = true; $('#book-write-all').disabled = true; return; }
-    const todo = (d.bookChapters || []).map((_, i) => i).filter(i => !chapterHasText(d, i));
+    const todo = (d.bookChapters || []).map((_, i) => i).filter(i => !chapterHasText(d, i) && !chapterBusy.has(d.id + ':' + i));
     if (!todo.length) { status('#draft-status', L('Every section already has text.', 'Semua bagian sudah ada isinya.'), true); return; }
     if (!await MFDialog.confirm({title: L('Write all sections?', 'Tulis semua bagian?'),
-      message: L(`${todo.length} sections will be written one after another. Each uses about 100 credits.`, `${todo.length} bagian akan ditulis satu per satu. Tiap bagian memakai sekitar 100 kredit.`),
+      message: L(`${todo.length} sections will be written, up to ${WRITE_PARALLEL} at the same time. Each uses credits.`, `${todo.length} bagian akan ditulis, sampai ${WRITE_PARALLEL} sekaligus. Tiap bagian memakai kredit.`),
       ok: L('Write all', 'Tulis semua'), cancel: L('Cancel', 'Batal'), icon: '✍️'})) return;
     writeAll = {draftId: d.id, queue: new Set(todo), stop: false}; paintWriteAll();
-    let done = 0, broke = false;
-    for (const i of todo) {
-      if (writeAll.stop || currentDraftId !== d.id) break;
-      status('#draft-status', L(`Writing section ${done + 1} of ${todo.length}…`, `Menulis bagian ${done + 1} dari ${todo.length}…`));
-      const row = document.querySelectorAll('#book-chapters .book-chapter')[i];
-      const ok = await generateBookChapter(i, row?.querySelector('.chap-gen') || document.createElement('button'));
-      writeAll.queue.delete(i);
-      if (!ok) { broke = true; break; }
-      done++;
-    }
+    let done = 0, broke = false, next = 0;
+    // up to WRITE_PARALLEL sections at once (the server queues the rest); one failure stops handing out new ones
+    const worker = async () => {
+      while (!broke && next < todo.length) {
+        if (writeAll.stop || currentDraftId !== d.id) return;
+        const i = todo[next++];
+        status('#draft-status', L(`Writing sections… ${done} of ${todo.length} ready`, `Menulis bagian… ${done} dari ${todo.length} siap`));
+        const row = document.querySelectorAll('#book-chapters .book-chapter')[i];
+        const ok = await generateBookChapter(i, row?.querySelector('.chap-gen') || document.createElement('button'));
+        writeAll.queue.delete(i);
+        if (!ok) { broke = true; return; }
+        done++;
+      }
+    };
+    await Promise.all(Array.from({length: Math.min(WRITE_PARALLEL, todo.length)}, worker));
     writeAll = null; paintWriteAll(); $('#book-write-all').disabled = false; paintChapterRows();
     if (!broke) status('#draft-status', done === todo.length ? L(`All ${done} sections are ready. Review and edit them below.`, `Semua ${done} bagian siap. Periksa dan edit isinya di bawah.`)
       : L(`Stopped: ${done} of ${todo.length} sections written.`, `Berhenti: ${done} dari ${todo.length} bagian sudah ditulis.`));

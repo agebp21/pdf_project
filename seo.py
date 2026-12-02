@@ -451,7 +451,7 @@ def head(title, description, path, extra=''):
 <style>{STYLE}</style>
 <script>try{{if(!localStorage.getItem('pdf-tools-lang'))localStorage.setItem('pdf-tools-lang','id')}}catch(e){{}}</script>
 <script src="/assets/i18n.js"></script>
-<script defer src="/assets/site-header.js?v=2"></script>
+<script defer src="/assets/site-header.js?v=3"></script>
 <script src="/assets/auth.js" defer></script>
 {extra}
 </head>'''

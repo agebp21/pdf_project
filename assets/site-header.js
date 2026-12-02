@@ -95,7 +95,6 @@
     <span class="sh-free" data-i18n="nav.free">TOOL GRATIS</span>
     <span data-auth-slot></span>
     <button type="button" class="sh-burger" aria-expanded="false" aria-controls="sh-drop" title="Menu" aria-label="Menu">☰</button>
-    <a href="/converter.html?tool=merge-pdf" class="sh-cta" data-i18n="nav.cta">Gas convert →</a>
   </div>
 </nav>`;
     const spot = slot.querySelector('.sh-extra');
