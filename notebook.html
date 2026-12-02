@@ -179,7 +179,14 @@
   .overview h2{margin:0 0 14px;font:800 22px 'Plus Jakarta Sans',system-ui,sans-serif;color:#1C1917}
   .overview .result{font-size:15px;line-height:1.75}
   .overview-wait{color:#78716C;font-size:13px;line-height:1.6}
-  .summary-choose{display:grid;gap:10px;max-width:640px;margin:18px auto 6px;padding:16px 18px;border:1px solid #E8E2D6;border-radius:16px;background:#FFFDF6}
+  /* The summary chooser is a pop-up (owner, 2 Dec 2026): it opens when a page is clicked in the Pages list and stays while more pages are picked. */
+  .summary-choose{display:grid;gap:10px;position:fixed;z-index:60;left:296px;top:118px;width:min(420px,calc(100vw - 320px));box-sizing:border-box;margin:0;padding:16px 18px;border:1px solid #E8E2D6;border-radius:16px;background:#FFFDF6;box-shadow:0 18px 44px rgba(28,25,23,.2)}
+  .summary-choose .sc-close{position:absolute;top:8px;right:10px;width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:#78716C;font-size:20px;line-height:1;cursor:pointer}
+  .summary-choose .sc-close:hover{background:#F3EFE6;color:#1C1917}
+  .summary-choose h2{padding-right:30px}
+  .sc-open{display:inline-flex;align-items:center;margin:14px 0 6px;padding:9px 16px;border:1px solid #E8E2D6;border-radius:999px;background:#fff;color:#1C1917;font:700 13px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}
+  .sc-open:hover{border-color:#FF5C28;color:#C2410C}
+  @media(max-width:900px){.summary-choose{left:12px;right:12px;top:auto;bottom:84px;width:auto}}
   .summary-choose h2{margin:0;font-size:17px}
   .summary-choose .sc-opt{display:flex;align-items:center;gap:8px;font:700 14px 'Plus Jakarta Sans',system-ui,sans-serif;color:#1C1917;cursor:pointer}
   .summary-choose .sc-pages{display:grid;gap:5px;margin:-2px 0 2px 26px}
@@ -628,6 +635,7 @@
             <div id="summary-sources" class="summary-sources" hidden><strong data-en="Sources">Sumber</strong><div id="summary-source-list"></div></div>
           </section>
           <section id="summary-choose" class="summary-choose" hidden aria-label="Pilihan ringkasan" data-en-aria="Summary options">
+            <button id="sc-close" class="sc-close" type="button" aria-label="Tutup" data-en-aria="Close">×</button>
             <h2 data-en="Summarize which part?">Ringkas bagian mana?</h2>
             <label class="sc-opt"><input type="radio" name="sc-scope" value="pages" checked><span data-en="Chosen pages">Halaman pilihan</span></label>
             <div class="sc-pages"><input id="sc-pages" type="text" inputmode="numeric" autocomplete="off" placeholder="Contoh: 1-3, 7" data-en-ph="Example: 1-3, 7" aria-label="Halaman" data-en-aria="Pages"><small data-en="Click pages in the Pages list on the left (shift+click for a range), or type their numbers here.">Klik halaman di daftar Halaman di sebelah kiri (shift+klik untuk rentang), atau ketik nomornya di sini.</small></div>
@@ -636,6 +644,7 @@
             <button id="sc-go" class="clay-btn clay-btn-primary" type="button" data-en="Make summary">Buat ringkasan</button>
             <p id="sc-status" class="status" role="status"></p>
           </section>
+          <button id="sc-open" class="sc-open" type="button" hidden data-en="Summarize…">Ringkas…</button>
           <p id="overview-wait" class="overview-wait" data-en="Reading your source and preparing key points…">Membaca sumber dan menyiapkan intisari…</p>
           <button id="overview-retry" class="clay-btn clay-btn-ghost" type="button" hidden data-en="Try again">Coba lagi</button>
         </div>
@@ -866,7 +875,7 @@ window.addEventListener('DOMContentLoaded', () => {
   let notebookTitle = '';
   $('#notebook-title').addEventListener('input', () => { notebookTitle = $('#notebook-title').value.trim(); remember(); });
   let summary = null, translating = false, trPage = 0;
-  let summaryError = false, summaryChoice = null, pickedFor = null, scopeForced = false;
+  let summaryError = false, summaryChoice = null, pickedFor = null, scopeForced = false, scOpen = false;
   let chapterBusy = new Map(), chapterTimer = null, writeAll = null; const WRITE_PARALLEL = 3; const chapterFail = new Set();     // per-section writing state (owner, 2 Dec 2026)      // summary chooser (owner, 2 Dec 2026)
   const chosenPages = new Set();                                              // 1-based pages ticked in the Pages list
   const activeSources = () => sources.filter(s => s.active);
@@ -1657,6 +1666,7 @@ window.addEventListener('DOMContentLoaded', () => {
         $('#sc-pages').value = formatPages([...chosenPages].sort((x, y) => x - y));
         document.querySelector('input[name=sc-scope][value=pages]').checked = true;
         paintPicked();
+        scOpen = true; updateChooser();
       });
       button.addEventListener('dblclick', () => showDocument(doc, page));
       const row = document.createElement('div'); row.className = 'page-row'; row.append(button);
@@ -1917,8 +1927,10 @@ window.addEventListener('DOMContentLoaded', () => {
     return parts.join(', ');
   }
   function updateChooser() {
-    $('#summary-choose').hidden = !activeSources().length && !doc;
-    if (!$('#summary-choose').hidden && !summaryError) $('#overview-wait').hidden = true;
+    const available = !!activeSources().length || !!doc;
+    $('#summary-choose').hidden = !(scOpen && available);
+    $('#sc-open').hidden = !available || (scOpen && available);
+    if (available && !summaryError) $('#overview-wait').hidden = true;
     const pagesOption = document.querySelector('input[name=sc-scope][value=pages]');
     pagesOption.disabled = $('#sc-pages').disabled = !doc?.pages;
     // no source open (no page list yet): only "whole document" can work; the pages option comes back with the list
@@ -1930,6 +1942,9 @@ window.addEventListener('DOMContentLoaded', () => {
     chosenPages.clear(); parsePages($('#sc-pages').value, doc?.pages || 0).forEach(p => chosenPages.add(p));
     paintPicked();
   });
+  $('#sc-open').addEventListener('click', () => { scOpen = true; updateChooser(); });
+  $('#sc-close').addEventListener('click', () => { scOpen = false; updateChooser(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && scOpen) { scOpen = false; updateChooser(); } });
   $('#sc-go').addEventListener('click', () => {
     const all = document.querySelector('input[name=sc-scope]:checked').value === 'all';
     let pages = null;
@@ -1959,7 +1974,7 @@ window.addEventListener('DOMContentLoaded', () => {
     try {
       const r = await post('/api/summary', {title: notebookTitle || title(), sources: payload, lang: (doc && doc.lang) || 'id-ID', length, focus: '', chapters: [], form: 'prose'});
       if (sourceKey() !== requestScope) return;
-      done(); summary = {lang: r.lang, text: r.text, forSources: sourceKey()}; showSummary(); remember();
+      done(); summary = {lang: r.lang, text: r.text, forSources: sourceKey()}; scOpen = false; showSummary(); remember();
       status('#sc-status', choice.pages ? L(`Summary of pages ${formatPages(choice.pages)} ready.`, `Ringkasan halaman ${formatPages(choice.pages)} siap.`)
         : actives.length > 1 ? L(`Summary of ${actives.length} sources ready.`, `Ringkasan ${actives.length} sumber siap.`) : L('Summary ready.', 'Ringkasan siap.'));
     } catch (cause) {
