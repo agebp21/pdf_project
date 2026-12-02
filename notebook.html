@@ -1746,8 +1746,7 @@ window.addEventListener('DOMContentLoaded', () => {
         lastPicked = page;
         $('#sc-pages').value = formatPages([...chosenPages].sort((x, y) => x - y));
         document.querySelector('input[name=sc-scope][value=pages]').checked = true;
-        paintPicked();
-        scOpen = true; updateChooser();
+        paintPicked();      // no pop-up: the options open with the Summarize… button (owner, 2 Dec 2026)
         if (window.notebookSplit && window.notebookSplit()) { if (previewState?.source === doc) scrollDocTo(page); else showDocument(doc, page); }
       });
       button.addEventListener('dblclick', () => showDocument(doc, page));
@@ -1768,7 +1767,7 @@ window.addEventListener('DOMContentLoaded', () => {
     lastPicked = 0;
     $('#sc-pages').value = formatPages([...chosenPages].sort((x, y) => x - y));
     document.querySelector('input[name=sc-scope][value=pages]').checked = true;
-    paintPicked(); scOpen = true; updateChooser();
+    paintPicked();
   });
   function paintPicked() {
     const all = $('#pages-all'), every = !!doc?.pages && chosenPages.size === doc.pages;
