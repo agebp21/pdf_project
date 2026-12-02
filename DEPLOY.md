@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **2 Des 2026 — LIVE (AI Ringkasan kolom tengah, 4f8bcb2):** notebook.html: di layar >=901px toolbar, isi, kolom tanya dan layar kosong ada di kolom tengah 760px; kartu pilihan bagian max 640px di tengah. Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (tata letak kartu jatah, 7d71b12):** kartu Jatah pemakaian di Akun: label + persen sebaris, bar tipis, "terisi lagi" kecil; judul tanpa "setiap 5 jam"; i18n.js ?v=usage-pct3. Cadangan kode di VPS, kedua service direstart.
 
 - **2 Des 2026 — LIVE (jatah 7 dina, b36403c):** jatah kredit panjang jadi 7 dina bergulir (accounts.AI_WEEK Medium 5.800 / Pro 17.400, QUOTA_*_AI_WEEK) ngganteni jatah sasi; kartu Akun, sidebar, Flipbook lan Notebook nuduhake persen wae; /harga "Kredit per minggu"; admin kuota AI per 7 dina (kunci *_month lawas diabaikan); label kartu pemakaian (Kredit, Text-to-speech). Cadangan kode ing VPS, myflipbook + myflipbook-admin direstart.
