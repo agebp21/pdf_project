@@ -48,8 +48,13 @@ class TrialCredits(unittest.TestCase):
         token = self.call('GET', '/api/capabilities')[1]['token']
         headers = {'X-Build-Token': token}
         ask = lambda: self.call('POST', '/api/ask', {'text': {}, 'question': 'apa?'}, headers)
-        # Duo, writing and AI translation stay Medium / Pro
-        self.assertEqual(self.call('POST', '/api/write', {'kind': 'quiz'}, headers)[0], 402)
+        # the voice, the podcast and the builds stay Medium / Pro
+        for path in ('/api/summary/speak', '/api/podcast/script', '/api/video-overview'):
+            self.assertIn(self.call('POST', path, {'text': 'x'}, headers)[0], (402, 503), path)
+        self.assertIn('ai', self.call('GET', '/api/capabilities')[1]['entitlements'], 'the pages let a trial member try it')
+        # writing costs 300: more than the 250 left in this test, so it is refused as used up, not as a paid feature
+        status, body = self.call('POST', '/api/write', {'kind': 'quiz', 'title': 't', 'text': 'x'}, headers)
+        self.assertEqual(status, 402); self.assertIn('Kredit coba gratis', body['error'])
         with mock.patch.object(server, 'payments_live', return_value=True):
             for _ in range(2):
                 self.assertNotIn(ask()[0], (402, 429, 503), 'inside the trial credits')
@@ -70,7 +75,8 @@ class TrialCredits(unittest.TestCase):
             self.assertNotIn('trial', self.call('GET', '/api/auth/usage')[1]['quotas'])
         with server.get_accounts().connect() as db:
             db.execute('UPDATE users SET created_at=created_at-?', (9 * 86400,))
-        self.assertEqual(self.call('POST', '/api/ask', {'text': {}, 'question': 'apa?'}, headers)[0], 402, 'after the 7 days')
+        status, body = self.call('POST', '/api/ask', {'text': {}, 'question': 'apa?'}, headers)
+        self.assertEqual(status, 402, 'after the 7 days'); self.assertEqual(body.get('upgrade'), '/harga', 'the way out is the price list')
         self.assertNotIn('trial', self.call('GET', '/api/auth/usage')[1]['quotas'])
 
 

@@ -285,6 +285,16 @@ def trial_ai_ok(user, path):
                 and user.get('verified', True) and not user.get('trialExpired') and trial_credit_limit() > 0)
 
 
+def trial_entitlements(user):
+    """The member's entitlements for the pages: a Basic member inside the trial with credits left also sees 'ai', so the
+    pages let them try it (the server still lets only the credit-paid routes through, see trial_ai_ok)."""
+    ents = list(user['entitlements'])
+    if (user['plan'] not in accounts.PAID and 'ai' not in ents and user.get('verified', True) and not user.get('trialExpired')
+            and get_accounts().usage_in(user['id'], 'ai_trial', 0)[0] < trial_credit_limit()):
+        ents.append('ai')
+    return ents
+
+
 def summary_words_limit(user):
     """The member's summary words per month (accounts.SUMMARY_WORDS; .env SUMMARY_WORDS_MEDIUM /
     SUMMARY_WORDS_PRO may change them)."""
@@ -5304,6 +5314,8 @@ class Handler(SimpleHTTPRequestHandler):
         # The one-off trial credits: a Basic member (verified, inside the 7 days) may ask and summarise until they are used up.
         if trial_ai_ok(user, self.path):
             return None
+        if user['plan'] not in accounts.PAID and user.get('trialExpired') and self.path in accounts.TRIAL_AI_ROUTES:
+            return 402, 'Masa coba gratis 7 hari Anda sudah habis. Upgrade ke Medium atau Pro untuk memakai fitur ini.'
         # Ringkasan AI hanya untuk paket berbayar, termasuk saat Basic masih trial.
         if self.path in SUMMARY_ROUTES and user['plan'] not in accounts.PAID:
             return 402, 'Ringkasan AI hanya tersedia untuk paket Medium atau Pro.'
@@ -5474,7 +5486,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json(200, dict(apk=flutter or remote, exe=(flutter and os.name == 'nt') or remote, office=office, html=html, token=token,
                                      buildWorker=('online' if worker_online() else 'offline') if remote else None,
                                      loginRequired=hosted(), paywall=CONFIG['paywall'],
-                                     entitlements=user['entitlements'] if user else None, drive=drive_picker_config()))
+                                     entitlements=trial_entitlements(user) if user else None, drive=drive_picker_config()))
             return
         match = re.fullmatch(r'/api/jobs/([a-f0-9]{32})(?:/(download|log))?', path)
         if match:
@@ -5737,7 +5749,8 @@ class Handler(SimpleHTTPRequestHandler):
                    else match[1] if match else None)
         denied = feature and self.entitlement_error(feature)
         if denied:
-            self.send_json(denied[0], {'error': denied[1]})
+            # the trial over: the way out is the price list (assets/trial-end.js opens it)
+            self.send_json(denied[0], {'error': denied[1], **({'upgrade': '/harga'} if 'coba gratis' in denied[1] else {})})
             return
         if not secrets.compare_digest(self.headers.get('X-Build-Token', ''), TOKEN):
             self.send_json(403, {'error': 'Sesi build tidak valid. Refresh halaman.'})

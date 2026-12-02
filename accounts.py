@@ -62,9 +62,9 @@ EMAIL_RE = re.compile(r'^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,}$')
 # the first SHARE_FREE publishes.
 TRIAL_DAYS = 7
 # A Basic member with a verified email may try the AI once (owner, 2 Dec 2026): this many credits in all, for questions and
-# summaries only, inside the 7-day trial. About Rp1.000 of Gemini per account at worst; never renews. QUOTA_TRIAL_CREDITS overrides.
+# every AI feature that is paid in credits (not the voice, the podcast or the builds), inside the 7-day trial. About Rp1.000 of Gemini per account at worst; never renews. QUOTA_TRIAL_CREDITS overrides.
 TRIAL_CREDITS = 1_000
-TRIAL_AI_ROUTES = ('/api/ask', '/api/summary')
+TRIAL_AI_ROUTES = ('/api/ask', '/api/summary', '/api/highlight-summary', '/api/research', '/api/write', '/api/summary/duo', '/api/translate')
 SHARE_FREE = 3
 # Words of AI summaries a member may get per calendar month (Jakarta time) — our own usage
 # guide, not shown to members (owner, 2026-10-20); used up, the member is told to upgrade.

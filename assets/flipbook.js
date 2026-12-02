@@ -838,7 +838,7 @@
     try { data = await response.json(); } catch (e) {}
     loginNeeded(response);
     // the month's summary allowance used up: say so, and offer the price list
-    if (!response.ok && data.upgrade && window.MFDialog) {
+    if (!response.ok && data.upgrade && window.MFDialog && !/coba gratis|free trial/i.test(data.error || '')) {
       MFDialog.confirm({title: L('Summary allowance used up', 'Kuota ringkasan habis'), message: data.error,
         ok: L('Upgrade to Pro', 'Upgrade ke Pro'), cancel: L('Later', 'Nanti'), icon: '👑'}).then(go => { if (go) location.href = data.upgrade; });
     }
@@ -864,7 +864,7 @@
     let data = {};
     try { data = await response.json(); } catch (e) {}
     loginNeeded(response);
-    if (!response.ok && data.upgrade && window.MFDialog) {
+    if (!response.ok && data.upgrade && window.MFDialog && !/coba gratis|free trial/i.test(data.error || '')) {
       MFDialog.confirm({title: L('Summary allowance used up', 'Kuota ringkasan habis'), message: data.error,
         ok: L('Upgrade to Pro', 'Upgrade ke Pro'), cancel: L('Later', 'Nanti'), icon: '👑'}).then(go => { if (go) location.href = data.upgrade; });
     }
