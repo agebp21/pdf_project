@@ -1402,8 +1402,20 @@ window.addEventListener('DOMContentLoaded', () => {
     if (wide) pane.scrollTop = 0;
     else pane.scrollTop = target.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - 8;
   }
-  $('#dp-prev').addEventListener('click', () => scrollDocTo(docPage - 1));
-  $('#dp-next').addEventListener('click', () => scrollDocTo(docPage + 1));
+  // turning the page moves the selection in the Pages list with it: the new page is picked, the one before is not (owner, 2 Dec 2026)
+  function turnPage(to) {
+    const before = docPage;
+    scrollDocTo(to);
+    if (docPage === before) return;
+    chosenPages.clear(); chosenPages.add(docPage); lastPicked = docPage;
+    $('#sc-pages').value = formatPages([docPage]);
+    document.querySelector('input[name=sc-scope][value=pages]').checked = true;
+    paintPicked();
+    const row = document.querySelectorAll('#page-nav-list .page-row>button')[docPage - 1];
+    if (row && row.scrollIntoView) row.scrollIntoView({block: 'nearest'});
+  }
+  $('#dp-prev').addEventListener('click', () => turnPage(docPage - 1));
+  $('#dp-next').addEventListener('click', () => turnPage(docPage + 1));
   async function showDocument(source = doc, pageNumber = 1) {
     if (!source) return;
     viewer.show('document');
