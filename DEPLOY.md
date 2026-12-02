@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **2 Des 2026 — LIVE (ringkasan lebih panjang + file ganda + Semua halaman, 462a1de):** server.py SUMMARY_PROSE (Pendek 2 paragraf ±150-220 kata, Sedang 4-5 ±400-550, Panjang 7-9 ±800-1100), SUMMARY_PROMPT_VERSION di kunci cache; notebook.html menolak file ganda (nama+ukuran sama) dan Semua halaman memilih seluruh dokumen tanpa menandai baris. Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (Ringkas... bersihkan dulu, c3a74ed):** notebook.html: tombol Ringkas... bertanya Mulai ringkasan baru?, lalu menghapus ringkasan dan menampilkan kartu awal di tengah (Batal tidak mengubah apa pun). Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (klik halaman tanpa pop-up, 27f0722):** notebook.html: mengklik halaman atau Semua halaman di sidebar tidak lagi membuka pop-up Ringkas bagian mana?; pilihan dibuka lewat tombol Ringkas... (tampilan awal memakai kartu di tengah). Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (tampilan awal bersih, 180af7b):** notebook.html: sebelum ada ringkasan/obrolan layar kiri kosong dengan kartu di tengah (halaman/seluruh dokumen, tombol Panjang, tombol Gaya bahasa, Buat ringkasan; gaya dikirim ke AI), tombol Semua halaman di sidebar, dan perbaikan tumpang tindih kolom kiri (wadah viewer-main). Cadangan kode di VPS, service direstart.
