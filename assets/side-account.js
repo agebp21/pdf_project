@@ -136,6 +136,22 @@ body.fb-chat aside .side-acct-usage a.u-more,.side-acct-menu .side-acct-usage a.
     const who = el('span', 'side-acct-who');
     const plan = el('span', 'side-acct-plan', L('Plan: ', 'Paket ') + (user.planName || (paid ? user.plan : 'Basic')));
     who.append(el('span', 'side-acct-name', name), plan);
+    // the credits used next to the plan (owner, 2 Dec 2026): "Paket Pro · 21% terpakai", live like the Usage panel
+    const planBase = plan.textContent;
+    async function paintPlanCredit() {
+      if (!plan.isConnected) return;
+      let u = null;
+      try { const r = await fetch('/api/auth/usage', {cache: 'no-store', credentials: 'same-origin'}); if (r.ok) u = await r.json(); } catch (e) {}
+      const q = (u && u.limited && u.quotas) || {};
+      const w = (q.ai && q.ai.week) || (q.ai && q.ai.limit ? q.ai : null) || q.trial;
+      if (!w || !w.limit) { plan.textContent = planBase; plan.removeAttribute('title'); return; }
+      const pct = Math.min(100, Math.round(w.used / w.limit * 100));
+      plan.textContent = planBase + ' · ' + L(`${pct}% used`, `${pct}% terpakai`);
+      plan.title = q.trial && !q.ai ? L('Free trial credits used', 'Kredit coba gratis terpakai') : L('Credits used this week', 'Kredit terpakai minggu ini');
+    }
+    setTimeout(paintPlanCredit, 400);      // once the row is in the page
+    document.addEventListener('mf-usage', paintPlanCredit);
+    setInterval(paintPlanCredit, 60000);
     row.append(av, who, el('span', 'side-acct-dots', '⋯'));
     row.title = user.email || name;
 
