@@ -7,6 +7,8 @@
 
 ## Log terbaru
 
+- **2 Des 2026 — LIVE (HP & tutorial, 7b6812e):** flipbook-chat.css ?v=2: di HP (<=600px) halaman tepi ke tepi, hanya toolbar punya jarak 8px; flipbook-guide.css ?v=7: kartu tutorial lebih kecil (280px, di HP 250px). Terjemahan ringkasan (945f9f6) dan pitakon saran (5a35486) juga sudah tercatat di log atas.
+
 - **2 Des 2026 — LIVE (terjemah pitakon saran):** tombol Terjemahkan di kartu ringkasan juga menerjemahkan pitakon saran (satu potongan tambahan di /api/translate) dan Asli mengembalikannya; ?v=sum-translate2.
 
 - **2 Des 2026 — LIVE (terjemah ringkasan):** kartu ringkasan Flipbook punya tombol Terjemahkan (8 bahasa, AI lewat /api/translate, kembali ke Asli); layout.js/book-effects.css/flipbook.js ?v=sum-translate1. Dengarkan/Duo masih membaca ringkasan asli.
