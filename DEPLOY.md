@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **2 Des 2026 — LIVE (tulis AI bareng + hapus Gas convert, 3bb28de):** notebook.html: tombol Tulis dengan AI per bab bisa jalan bareng, Tulis semua bagian sampai 3 bab sekaligus (WRITE_PARALLEL); site-header.js ?v=3: tombol Gas convert dihapus dari header. Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (Buat karya di sidebar, b4f024d):** notebook.html: menu Buat karya (buku/artikel/jurnal) pindah dari toolbar ke sidebar, di atas Buka My Library. Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (AI Ringkasan kolom tengah, 4f8bcb2):** notebook.html: di layar >=901px toolbar, isi, kolom tanya dan layar kosong ada di kolom tengah 760px; kartu pilihan bagian max 640px di tengah. Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (tata letak kartu jatah, 7d71b12):** kartu Jatah pemakaian di Akun: label + persen sebaris, bar tipis, "terisi lagi" kecil; judul tanpa "setiap 5 jam"; i18n.js ?v=usage-pct3. Cadangan kode di VPS, kedua service direstart.
