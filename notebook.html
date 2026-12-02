@@ -1957,7 +1957,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const done = working('#sc-status', long ? L('Long document: read chapter by chapter, about 1-5 minutes.', 'Dokumen tebal: dibaca per bab, sekitar 1-5 menit.')
                                                  : L('Making the summary… usually 15-60 seconds.', 'Membuat ringkasan… biasanya 15-60 detik.'), L('Reading the sources and writing the summary', 'Membaca sumber dan menulis ringkasan'));
     try {
-      const r = await post('/api/summary', {title: notebookTitle || title(), sources: payload, lang: (doc && doc.lang) || 'id-ID', length, focus: '', chapters: []});
+      const r = await post('/api/summary', {title: notebookTitle || title(), sources: payload, lang: (doc && doc.lang) || 'id-ID', length, focus: '', chapters: [], form: 'prose'});
       if (sourceKey() !== requestScope) return;
       done(); summary = {lang: r.lang, text: r.text, forSources: sourceKey()}; showSummary(); remember();
       status('#sc-status', choice.pages ? L(`Summary of pages ${formatPages(choice.pages)} ready.`, `Ringkasan halaman ${formatPages(choice.pages)} siap.`)
