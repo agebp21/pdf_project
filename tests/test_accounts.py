@@ -432,8 +432,8 @@ class PaywallTests(AccountsBase):
             with self.subTest(route=route):
                 self.assertNotIn(free.call('POST', route, {}, headers=headers)[0], (401, 402))
         self.assertIn('ai', free.call('GET', '/api/capabilities')[1]['entitlements'])
-        # Translating a whole book is Premium (owner, 1 Dec 2026).
-        self.assertEqual(free.call('POST', '/api/translate-free', {}, headers=headers)[0], 402)
+        # The quick machine translation: Basic too, with a small allowance (owner, 1 Dec 2026).
+        self.assertNotIn(free.call('POST', '/api/translate-free', {}, headers=headers)[0], (401, 402))
         self.assertEqual(free.call('POST', '/api/podcast/script', {}, headers=headers)[0], 402, 'the podcast was taken out')
         # Logged out still needs login.
         self.assertEqual(guest.call('POST', '/api/summary', {}, headers=headers)[0], 401)

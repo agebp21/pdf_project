@@ -102,8 +102,13 @@ PLANS = {
                                   'My Library: 200 books'])),
 }
 PAID = ('medium', 'pro')
-AI_WINDOW = {'medium': 50, 'pro': 150}
-AI_MONTH = {'medium': 300, 'pro': 700}
+# AI credits (owner, 1 Dec 2026, "skema aman"): every AI feature costs credits by how much Gemini it
+# uses (server.CREDIT_COST: a question 100, a summary 200, ...). 25.000 / 75.000 a month is about
+# the 300 / 700 questions of before, so the margin stays where it was. Old balances were counted in
+# questions; the 'ai_credits_v2' step below multiplies them by CREDIT_SCALE once.
+CREDIT_SCALE = 100
+AI_WINDOW = {'medium': 5_000, 'pro': 15_000}
+AI_MONTH = {'medium': 25_000, 'pro': 75_000}
 
 
 def ai_limit(plan, period='month'):
@@ -120,11 +125,12 @@ def ai_limit(plan, period='month'):
     return (AI_MONTH if period == 'month' else AI_WINDOW)[plan]
 
 
-# AI credit packs (owner, 2026-11-02): more AI questions for a Medium/Pro member who used up the
-# month's allowance (server.AI_MONTH). Rupiah only; credits never expire but are spent only while
-# the plan is active. ~Rp125 of Gemini per question, so a pack keeps about half as margin.
-AI_PACKS = {'ai100': dict(name='Kredit AI 100', questions=100, amount=25_000),
-            'ai300': dict(name='Kredit AI 300', questions=300, amount=65_000)}
+# AI credit packs (owner, 2026-11-02; in credits since 1 Dec 2026): more AI credits for a Medium/Pro
+# member who used up the month's allowance (AI_MONTH). Rupiah only; credits never expire but are spent
+# only while the plan is active. ~Rp125 of Gemini per 100 credits, so a pack keeps about half as margin.
+# ('questions' is the number of credits; the name stays for the orders and the account page.)
+AI_PACKS = {'ai100': dict(name='Kredit AI 10.000', questions=10_000, amount=25_000),
+            'ai300': dict(name='Kredit AI 30.000', questions=30_000, amount=65_000)}
 
 
 def order_name(order):
@@ -622,11 +628,21 @@ class Accounts:
             # Plans v2, once (marked in meta, so the new 'pro' is never moved again): the old
             # Free / Pro / Business members, orders and subscriptions become Basic / Medium / Pro.
             db.execute('CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT NOT NULL)')
+            fresh = not db.execute("SELECT 1 FROM users LIMIT 1").fetchone()     # a new database has nothing to convert
             if not db.execute("SELECT 1 FROM meta WHERE key='plans_v2'").fetchone():
                 case = "CASE plan WHEN 'free' THEN 'basic' WHEN 'pro' THEN 'medium' WHEN 'business' THEN 'pro' ELSE plan END"
                 for table in ('users', 'orders', 'subscriptions'):
                     db.execute(f'UPDATE {table} SET plan = {case}')
                 db.execute("INSERT INTO meta(key, value) VALUES('plans_v2', ?)", (str(int(time.time())),))
+            # AI credits (1 Dec 2026), once: the balances and this month's AI use were counted in
+            # questions; one question is CREDIT_SCALE credits now.
+            # The marker goes in first (it takes the write lock), so two services starting together never
+            # multiply twice: only the one whose insert landed converts.
+            first = db.execute("INSERT OR IGNORE INTO meta(key, value) VALUES('ai_credits_v2', ?)", (str(int(time.time())),)).rowcount == 1
+            if first and not fresh:
+                db.execute('UPDATE users SET ai_credits = ai_credits * ?', (CREDIT_SCALE,))
+                db.execute("UPDATE usage SET amount = amount * ? WHERE kind = 'ai'", (CREDIT_SCALE,))
+                ai_quota_settings.scale_once(CREDIT_SCALE)
 
     @contextlib.contextmanager
     def connect(self):

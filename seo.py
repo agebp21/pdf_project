@@ -451,7 +451,7 @@ def head(title, description, path, extra=''):
 <style>{STYLE}</style>
 <script>try{{if(!localStorage.getItem('pdf-tools-lang'))localStorage.setItem('pdf-tools-lang','id')}}catch(e){{}}</script>
 <script src="/assets/i18n.js"></script>
-<script defer src="/assets/site-header.js"></script>
+<script defer src="/assets/site-header.js?v=2"></script>
 <script src="/assets/auth.js" defer></script>
 {extra}
 </head>'''
@@ -653,6 +653,8 @@ def harga_html():
 <main>
 <style>{PRICE_STYLE}</style>
 <div class="hero">{plan_section('h1')}</div>
+<style>{BREAKDOWN_STYLE}</style>
+{plan_breakdown()}
 <section>{both('Pertanyaan yang sering diajukan', 'Frequently asked questions', 'h2')}<div class="card">{''.join(f'<details>{both(esc(q), HARGA_FAQ_EN.get(q, ("", ""))[0] or q, "summary")}{both(esc(a), HARGA_FAQ_EN.get(q, ("", ""))[1] or a, "p")}</details>' for q, a in faq)}</div></section>
 </main>
 {FOOT}
@@ -994,6 +996,129 @@ PRICE_STYLE = """.prices{display:flex;flex-direction:column;gap:28px;color:#1C1A
 #cyc-y:checked~.plans3 a.pyr{display:flex}
 .prices .pfoot{margin:0;font-size:13px;line-height:1.5;color:#5F5A52}
 @media (max-width:900px){.plans3{grid-template-columns:1fr}.plans3 .plan{min-height:0}.prices .ptitle{font-size:32px}}"""
+
+
+# ---------- /harga: Medium and Pro broken down in AI credits (owner, 1 Dec 2026).
+# The numbers come from the same settings the server enforces (accounts.ai_limit reads the admin's
+# AI quota and .env overrides; QUOTA_*_TRANSLATE as server.py reads it). The month's summary words
+# stay ours and are not listed (owner, 2026-10-20; tests/test_summary_words.py).
+def _env_limit(name, default):
+    value = os.environ.get(name, '').strip()
+    if not value:
+        return default
+    return None if value.lower() in ('0', 'none', 'unlimited') else int(value)
+
+
+def plan_numbers(plan):
+    import library
+    books, size = library.LIMITS[plan]
+    translate_default = {'basic': 10_000, 'medium': 400_000, 'pro': None}[plan]          # server.QUOTAS
+    voice = _env_limit(f'SPEAK_MONTH_{plan.upper()}', {'medium': 150, 'pro': 400}[plan]) if plan in accounts.PAID else 0   # server.SPEAK_MONTH
+    return dict(window=accounts.ai_limit(plan, 'window'), month=accounts.ai_limit(plan, 'month'), voice=voice,
+                translate=_env_limit(f'QUOTA_{plan.upper()}_TRANSLATE', translate_default),
+                books=books, gb=size // (1024 * 1024 * 1024))
+
+
+def _num(n):
+    return f'{n:,}'.replace(',', '.')
+
+
+# What each AI feature costs (server.CREDIT_COST / CREDIT_PER_PAGE; tests/test_plan_breakdown.py keeps them equal).
+CREDIT_COST = {'/api/ask': 100, '/api/summary': 200, '/api/summary/duo': 100, '/api/write': 300}
+CREDIT_PER_PAGE = 50
+ASK_COST = CREDIT_COST['/api/ask']
+BK_CHECK = '<span class="bk-y" role="img" aria-label="Termasuk" data-en-aria="Included">✓</span>'
+BK_DASH = '<span class="bk-n" role="img" aria-label="Tidak termasuk" data-en-aria="Not included">—</span>'
+
+
+def plan_breakdown():
+    """/harga "Bandingkan semua fitur": one table, a column per plan (as on edukazo.com/#pricing,
+    owner 1 Dec 2026; the per-feature credits and top-up list under it were taken out the same day)."""
+    unlimited = both('Tanpa batas', 'Unlimited')
+    keys = list(accounts.PLANS)
+    nums = {k: plan_numbers(k) for k in keys}
+    paid = lambda k: k in accounts.PAID
+    ent = lambda k, e: e in accounts.PLANS[k]['entitlements']
+    yes_no = lambda ok: BK_CHECK if ok else BK_DASH
+
+    def credit(v, sub=True):
+        if v is None:
+            return unlimited
+        main = both(f'{_num(v)} kredit', f'{_num(v)} credits')
+        ask = v // ASK_COST
+        return main + (both(f'± {_num(ask)} pertanyaan', f'± {_num(ask)} questions', 'small') if sub else '')
+
+    rows = [
+        (('Kredit AI', 'AI credits'), [
+            ('Kredit AI per bulan', 'AI credits per month', lambda k: credit(nums[k]['month']) if paid(k) else BK_DASH),
+            ('Batas pemakaian per 5 jam', 'Use per 5 hours', lambda k: credit(nums[k]['window'], False) if paid(k) else BK_DASH),
+            ('Suara AI Gemini per bulan', 'Gemini voice per month',
+             lambda k: BK_DASH if not paid(k) else unlimited if nums[k]['voice'] is None
+             else both(f'{_num(nums[k]["voice"])} bagian', f'{_num(nums[k]["voice"])} pieces')),
+        ]),
+        (('Fitur AI', 'AI features'), [
+            ('Ringkas buku &amp; tanya jawab', 'Book summary &amp; Q&amp;A', lambda k: yes_no(ent(k, 'ai'))),
+            ('Dengarkan &amp; Duo (obrolan dua suara)', 'Listen &amp; Duo (two-voice talk)', lambda k: yes_no(ent(k, 'ai'))),
+            ('Terjemahan AI Gemini', 'AI Gemini translation', lambda k: yes_no(ent(k, 'ai'))),
+            ('AI Ringkasan: ringkas, tanya, Buat karya', 'AI Summarizer: summarize, ask, write', lambda k: yes_no(ent(k, 'ai'))),
+        ]),
+        (('Flipbook &amp; file', 'Flipbook &amp; files'), [
+            ('My Library', 'My Library', lambda k: both(f'{nums[k]["books"]} buku · {nums[k]["gb"]} GB', f'{nums[k]["books"]} books · {nums[k]["gb"]} GB') if nums[k]['books'] else BK_DASH),
+            ('Ekspor HTML offline', 'Offline HTML export', lambda k: yes_no(ent(k, 'export'))),
+            ('Aplikasi Android (APK) &amp; Windows (EXE)', 'Android (APK) &amp; Windows (EXE) apps', lambda k: yes_no(ent(k, 'apk'))),
+            ('Konversi Word/Excel/PPT ke PDF', 'Word/Excel/PPT to PDF', lambda k: unlimited if paid(k) else both('10 per 5 jam', '10 per 5 hours')),
+            ('Terjemahan Mesin cepat, tanpa AI (per 5 jam)', 'Quick machine translation, no AI (per 5 hours)',
+             lambda k: unlimited if nums[k]['translate'] is None else both(f'{_num(nums[k]["translate"])} huruf', f'{_num(nums[k]["translate"])} characters')),
+            ('Share link flipbook', 'Flipbook share links', lambda k: BK_CHECK),
+        ]),
+    ]
+    hot = lambda k: ' class="bk-hot"' if k == POPULAR else ''
+    head = ''
+    for k in keys:
+        p = accounts.PLANS[k]
+        price = pricing.quote(k, 'monthly', p['monthly'])['amount'] if p['monthly'] else 0
+        cost = (both('Gratis', 'Free') if not price else rupiah(price) + both('/bulan', '/month', 'span', ' class="bk-per"'))
+        cta = (f'<a class="bk-cta" href="/account.html#plans">{both("Coba gratis", "Try free")}</a>' if not price
+               else f'<a class="bk-cta" href="/account.html?cycle=monthly#plans">{both("Pilih " + p["name"], "Choose " + p["name"])}</a>')
+        head += f'<th scope="col"{hot(k)}><span class="bk-name">{esc(p["name"])}</span><span class="bk-price">{cost}</span>{cta}</th>'
+    body = ''
+    for (g_id, g_en), items in rows:
+        body += f'<tr class="bk-g"><th scope="rowgroup" colspan="{len(keys) + 1}">{both(g_id, g_en)}</th></tr>'
+        for l_id, l_en, cell in items:
+            body += f'<tr><th scope="row">{both(l_id, l_en)}</th>' + ''.join(f'<td{hot(k)}>{cell(k)}</td>' for k in keys) + '</tr>'
+    table = (f'<div class="bk-scroll"><table class="bk-t"><thead><tr><th scope="col" class="bk-f">{both("Fitur", "Feature")}</th>{head}</tr></thead>'
+             f'<tbody>{body}</tbody></table></div>')
+
+    return (f'<section id="rincian" class="bk">{both("Bandingkan semua fitur", "Compare all features", "h2")}'
+            + both('Semua fitur AI memakai kredit. Ini jatah dan fitur tiap paket.',
+                   'Every AI feature uses credits. Here is each plan\'s allowance and what each feature uses.', 'p', ' class="bk-lead"')
+            + table + '</section>')
+
+
+BREAKDOWN_STYLE = """.bk{margin-top:8px;color:#1C1A17;font-family:'Plus Jakarta Sans',sans-serif}
+.bk h2{margin:0;text-align:center;font-size:32px;font-weight:800;letter-spacing:-.5px}
+.bk .bk-lead{margin:8px auto 28px;max-width:60ch;text-align:center;color:#5F5A52;font-size:15px}
+.bk-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.bk-t{width:100%;border-collapse:collapse;font-size:14px;line-height:1.4}
+.bk-t th,.bk-t td{padding:13px 12px;border-bottom:1px solid #EDE8DF;font-weight:400;text-align:center;vertical-align:middle}
+.bk-t tbody th[scope=row]{text-align:left;font-weight:500;padding-left:0}
+.bk-t thead th{vertical-align:bottom;padding:18px 12px 16px;border-bottom:1px solid #D9D3C8}
+.bk-t thead .bk-f{text-align:left;padding-left:0;color:#78716C;font-weight:500}
+.bk-name{display:block;font-size:16px;font-weight:800}
+.bk-price{display:block;margin-top:2px;font-size:13px;font-weight:600;color:#5F5A52}
+.bk-per{font-weight:400;color:#8A847A}
+.bk-cta{display:inline-flex;align-items:center;justify-content:center;min-height:36px;margin-top:12px;padding:0 16px;border:1px solid #1C1A17;border-radius:999px;font-size:13px;font-weight:700;color:#1C1A17;text-decoration:none;white-space:nowrap}
+.bk-cta:hover{background:#1C1A17;color:#fff}
+.bk-t .bk-hot{background:#FBF3F2}
+.bk-t thead .bk-hot{border-radius:16px 16px 0 0}
+.bk-t thead .bk-hot .bk-cta{background:#D40B0B;border-color:#D40B0B;color:#fff}
+.bk-t thead .bk-hot .bk-cta:hover{background:#B00808}
+.bk-t td small{display:block;margin-top:2px;font-size:12px;color:#8A847A}
+.bk-g th{padding:28px 0 8px !important;text-align:left !important;font-size:12px;font-weight:700 !important;letter-spacing:.12em;color:#8A847A;border-bottom:0 !important}
+.bk-y{font-size:16px;font-weight:700;color:#1C1A17}.bk-hot .bk-y{color:#D40B0B}
+.bk-n{color:#C9C2B6}
+@media (max-width:900px){.bk h2{font-size:26px}
+.bk-t{min-width:620px}.bk-t tbody th[scope=row],.bk-t thead .bk-f{position:sticky;left:0;z-index:1;background:var(--bg);min-width:150px;padding-right:12px}}"""
 
 
 def home_pricing():

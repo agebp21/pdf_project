@@ -2866,7 +2866,8 @@
      confirm(lang) → Promise<boolean> before making, onError(message);
      menu: true (the Flipbook): a press opens a menu instead — langs (targets), free (langs the free
      machine knows), pages() → {total, visible}, estimate(lang, range, engine) → {pages, credits},
-     cost() → allowance, status(lang) → 'done' | 'part' | null, guard() → false to stop;
+     cost() → allowance, status(lang) → 'done' | 'part' | null, guard() → false to stop,
+     freeOnly() → true when the plan has no AI (the quick machine is picked first);
      make(lang, progress, {pages: [first, last] | null, engine: 'ai' | 'free'})} */
   bind(options) {
     const self = this, button = options.button;
@@ -2948,7 +2949,10 @@
     }
     function openMenu() {
       const langs = targets();
-      if (!pick.lang || langs.indexOf(pick.lang) < 0) pick.lang = langs[0];
+      // freeOnly(): a plan without AI (Basic) starts on the quick machine and a language it knows
+      const basic = !!(options.freeOnly && options.freeOnly());
+      if (!pick.lang || langs.indexOf(pick.lang) < 0) pick.lang = (basic && langs.filter(freeFor)[0]) || langs[0];
+      if (basic && !pick.touched && freeFor(pick.lang)) pick.engine = 'free';
       if (!freeFor(pick.lang)) pick.engine = 'ai';
       const card = frame();
       // editions already made: show one (the original included)
@@ -2983,7 +2987,7 @@
       }
       card.appendChild(el('p', 'book-sum-label', t('Translator', 'Penerjemah')));
       card.appendChild(chipRow([['ai', t('✨ AI Gemini', '✨ AI Gemini')]].concat(freeFor(pick.lang) ? [['free', t('⚡ Quick machine', '⚡ Mesin cepat')]] : []), pick.engine,
-        engine => { pick.engine = engine; openMenu(); }));
+        engine => { pick.engine = engine; pick.touched = true; openMenu(); }));
       card.appendChild(el('p', 'book-sum-hint', pick.engine === 'ai'
         ? t('Natural, careful wording', 'Lebih natural dan rapi')
         : t('Faster and free · plainer wording', 'Lebih cepat dan gratis · bahasanya lebih kaku')));

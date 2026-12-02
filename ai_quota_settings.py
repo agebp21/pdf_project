@@ -8,6 +8,7 @@ import threading
 ROOT = Path(__file__).resolve().parent
 KEYS = ('medium_month', 'medium_window', 'pro_month', 'pro_window')
 LOCK = threading.RLock()
+MAX = 10_000_000          # credits (questions before 1 Dec 2026)
 
 
 def file_path():
@@ -20,7 +21,7 @@ def overrides():
         return {}
     data = json.loads(path.read_text(encoding='utf-8'))
     if not isinstance(data, dict) or set(data) - set(KEYS) or any(
-            not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= 100_000
+            not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= MAX
             for value in data.values()):
         raise ValueError('Konfigurasi kuota AI rusak.')
     return data
@@ -33,9 +34,9 @@ def limit(plan, period):
 def save(values):
     if not isinstance(values, dict) or set(values) != set(KEYS):
         raise ValueError('Daftar kuota AI tidak lengkap.')
-    if any(not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= 100_000
+    if any(not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= MAX
            for value in values.values()):
-        raise ValueError('Kuota AI harus 0–100.000 pertanyaan (0 = tanpa batas).')
+        raise ValueError('Kuota AI harus 0–10.000.000 kredit (0 = tanpa batas).')
     with LOCK:
         path = file_path()
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -47,3 +48,12 @@ def save(values):
         finally:
             temp.unlink(missing_ok=True)
     return values
+
+
+
+def scale_once(factor):
+    """The admin's limits were questions; credits since 1 Dec 2026 (accounts 'ai_credits_v2' runs this once)."""
+    with LOCK:
+        data = overrides()
+        if data:
+            file_path().write_text(json.dumps({key: min(MAX, value * factor) for key, value in data.items()}, indent=2), encoding='utf-8')

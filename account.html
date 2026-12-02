@@ -164,6 +164,7 @@
     </div>
     <div class="plans3" id="plans"></div>
     <p class="fine clay-muted" data-i18n="acct.draft">Rupiah (QRIS, bank transfer, e-wallet) for Indonesia; US dollars (card, PayPal) everywhere else.</p>
+    <p class="fine"><a href="/harga#rincian" style="color:#1A3C34;font-weight:700" data-en="See Medium &amp; Pro in detail: credits per feature →">Lihat rincian Medium &amp; Pro: kredit per fitur →</a></p>
   </section>
 
   <section id="ordersSection">
@@ -174,7 +175,7 @@
     </table></div>
   </section>
 </div>
-<script defer src="/assets/site-header.js"></script>
+<script defer src="/assets/site-header.js?v=2"></script>
 <script src="assets/auth.js"></script>
 <script>
 (function(){
@@ -305,7 +306,7 @@
       const plan=state.plans.find(p=>p.id===o.plan);
       body.append(el('tr',{},
         el('td',{textContent:date(o.created_at)}),
-        el('td',{textContent:o.cycle==='credit'?t('cred.order','AI credits')+' · '+((state.aiPacks.find(p=>p.id===o.plan)||{}).questions||'')+' '+t('cred.questions','questions'):(plan?plan.name:o.plan)+' · '+t('acct.'+o.cycle,o.cycle)}),
+        el('td',{textContent:o.cycle==='credit'?t('cred.order','AI credits')+' · '+((state.aiPacks.find(p=>p.id===o.plan)||{}).questions||'').toLocaleString('id-ID')+' '+t('cred.questions','questions'):(plan?plan.name:o.plan)+' · '+t('acct.'+o.cycle,o.cycle)}),
         el('td',{textContent:money(o.amount,o.currency)}),
         el('td',{textContent:t('status.'+o.status,o.status)}),
         el('td',{},o.status==='paid'?el('span',{className:'invoice-tools'},
@@ -451,7 +452,7 @@
       +(monthLeft?t('cred.note','Used only after this month\'s AI quota runs out; credits never expire.'):t('cred.now','This month\'s AI quota is used up: buy credits to go on now.'));
     packs.replaceChildren(...state.aiPacks.map(p=>{
       const b=el('button',{className:'clay-btn clay-btn-dark pack',type:'button'},
-        el('b',{textContent:p.questions+' '+t('cred.questions','questions')}),el('small',{textContent:money(p.amount,'IDR')}));
+        el('b',{textContent:p.questions.toLocaleString('id-ID')+' '+t('cred.questions','questions')}),el('small',{textContent:money(p.amount,'IDR')}));
       b.addEventListener('click',()=>checkout(p.id,b,'credit'));
       return b;
     }));

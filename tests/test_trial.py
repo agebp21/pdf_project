@@ -103,8 +103,8 @@ class TrialTests(unittest.TestCase):
         status, body = old.json('POST', '/api/summary', {}, headers=headers)
         self.assertEqual(status, 402); self.assertIn('Medium atau Pro', body['error'])
         self.assertEqual(old.call('POST', '/api/convert/word-to-pdf', {}, headers=headers)[0], 400, 'Office to PDF stays')
-        # The whole-book translator is Premium (owner, 1 Dec 2026): Medium or Pro only.
-        self.assertEqual(old.call('POST', '/api/translate-free', {}, headers=headers)[0], 402)
+        # The quick machine translation stays for Basic after the trial, with its small allowance (owner, 1 Dec 2026).
+        self.assertNotIn(old.call('POST', '/api/translate-free', {}, headers=headers)[0], (401, 402))
         self.assertEqual(Member(self.base).call('POST', '/api/translate-free', {}, headers=headers)[0], 401, 'members only')
         # Library: saving stops, reading your own books keeps working.
         self.assertEqual(old.call('POST', '/api/library/save', b'x', 'application/zip')[0], 402)

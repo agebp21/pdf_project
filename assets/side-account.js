@@ -2,13 +2,16 @@
 // The account at the foot of a tool page's sidebar, as in ChatGPT (owner, 1 Dec 2026): a row with the
 // member's initial, name and plan; it opens a menu upwards (account settings, plan & billing, My Library,
 // language, help, log out). A guest sees Masuk / Daftar there instead.
-// Mounted into the Flipbook's sidebar (#fb-aside) and the chat-layout sidebars (.cl-side); needs assets/auth.js.
+// Mounted at the bottom of every sidebar (owner, 1 Dec 2026): the Flipbook's (#fb-aside), the chat-layout
+// ones (.cl-side), AI Ringkasan's sources (.side.sources), the Animation editor's (.ae-sidebar) the PDF editor's pages (#pe-thumbs) and the site sidebar of every other page (.ss-side, assets/site-side.js); needs assets/auth.js.
 (() => {
   const L = (en, id) => (/^en/i.test(document.documentElement.lang || '') ? en : id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const CSS = `
 .side-acct{position:sticky;bottom:-20px;margin:auto -10px -20px;padding:8px 10px 12px;background:inherit;border-top:1px solid rgba(28,25,23,.08);z-index:5;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
 .cl-side .side-acct{bottom:-20px}
+.side-acct.pe-acct{position:fixed;left:0;bottom:28px;width:200px;box-sizing:border-box;margin:0;padding:8px 10px 10px;background:#FFFDF6;z-index:40}.pe-acct .side-acct-menu{right:auto;width:300px;max-height:calc(100dvh - 230px)}@media (min-width:761px){#pe-thumbs{padding-bottom:76px;align-content:start}}@media (max-width:760px){.side-acct.pe-acct{display:none}}   /* PDF editor: under the page column; on a phone the header has the account */
+@media (max-width:900px){aside.side.sources .side-acct{position:relative;bottom:auto;margin:8px -10px 0}aside.side.sources .side-acct-menu{bottom:auto;top:calc(100% - 4px);z-index:30}}   /* AI Ringkasan on a phone: the sources sit on top, the menu opens down */
 .cl-side:has(#usage:not([hidden])) .side-acct{margin-top:10px}   /* My Library's allowance sits above it */
 .side-acct-row{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0;padding:6px 8px;border:0;border-radius:12px;background:transparent;color:#1c1917;text-align:left;cursor:pointer;font:inherit;box-shadow:none}
 .side-acct-row:hover,.side-acct-row[aria-expanded="true"]{background:rgba(28,25,23,.06)}
@@ -97,13 +100,13 @@ body.fb-chat aside .side-acct-usage a.u-more,.side-acct-menu .side-acct-usage a.
     const q = u.quotas || {}, hours = u.windowHours || 5;
     const refill = x => x && x.resetAt ? L('Refills at ', 'Terisi lagi pukul ') + when(x.resetAt) : L('Full', 'Penuh');
     if (q.ai) {
-      meter(panel, L(`AI (per ${hours} hours)`, `AI (per ${hours} jam)`), q.ai.used, q.ai.limit, refill(q.ai));
-      if (q.ai.month) meter(panel, L('AI this month', 'AI bulan ini'), q.ai.month.used, q.ai.month.limit, L('Resets on ', 'Reset ') + when(q.ai.month.resetAt, true));
+      meter(panel, L(`AI credits (per ${hours} hours)`, `Kredit AI (per ${hours} jam)`), q.ai.used, q.ai.limit, refill(q.ai));
+      if (q.ai.month) meter(panel, L('AI credits this month', 'Kredit AI bulan ini'), q.ai.month.used, q.ai.month.limit, L('Resets on ', 'Reset ') + when(q.ai.month.resetAt, true));
       if (q.ai.credits) meter(panel, L('Extra AI credits', 'Kredit AI tambahan'), q.ai.credits, null, L('Used once the month runs out', 'Dipakai bila jatah bulan ini habis'), L(num(q.ai.credits) + ' left', 'sisa ' + num(q.ai.credits)));
     }
-    if (u.summaryWords) meter(panel, L('Summary words this month', 'Kata ringkasan bulan ini'), u.summaryWords.used, u.summaryWords.limit, L('Resets on ', 'Reset ') + when(u.summaryWords.resetAt, true));
+    if (q.voice) meter(panel, L('Gemini voice this month', 'Suara AI bulan ini'), q.voice.used, q.voice.limit, (q.voice.resetAt ? L('Resets on ', 'Reset ') + when(q.voice.resetAt, true) + ' · ' : '') + L('then the device voice', 'lalu suara perangkat'));
     if (q.office) meter(panel, L(`Conversions (per ${hours} hours)`, `Konversi (per ${hours} jam)`), q.office.used, q.office.limit, q.office.limit == null ? '' : refill(q.office));
-    if (q.translate && paid) meter(panel, L(`Translation (per ${hours} hours)`, `Terjemahan (per ${hours} jam)`), q.translate.used, q.translate.limit, L('characters · ', 'karakter · ') + (q.translate.limit == null ? L('no limit', 'tanpa batas') : refill(q.translate)));
+    if (q.translate) meter(panel, L(`Translation (per ${hours} hours)`, `Terjemahan (per ${hours} jam)`), q.translate.used, q.translate.limit, L('characters · ', 'karakter · ') + (q.translate.limit == null ? L('no limit', 'tanpa batas') : refill(q.translate)));
     if (!paid) panel.appendChild(el('div', 'u-note', L('AI, summaries and translation come with Medium and Pro.', 'AI, ringkasan, dan terjemahan tersedia di paket Medium dan Pro.')));
     const more = el('a', 'u-more', paid ? L('Buy AI credits →', 'Beli kredit AI →') : L('See plans →', 'Lihat paket →'));
     more.href = paid ? 'account.html#ai-credits' : 'account.html#plansSection';
@@ -176,7 +179,7 @@ body.fb-chat aside .side-acct-usage a.u-more,.side-acct-menu .side-acct-usage a.
   }
 
   function mount() {
-    const sides = document.querySelectorAll('#fb-aside, .cl-side');
+    const sides = document.querySelectorAll('#fb-aside, .cl-side, aside.side.sources, .ae-sidebar, #pe-thumbs, .ss-side');
     if (!sides.length || !window.MFAuth) return;
     style();
     MFAuth.me().then(data => {
@@ -184,12 +187,15 @@ body.fb-chat aside .side-acct-usage a.u-more,.side-acct-menu .side-acct-usage a.
       const boxes = [];
       const fill = box => { box.replaceChildren(); if (data.user) member(box, data.user); else guest(box); };
       sides.forEach(side => {
-        if (side.querySelector('.side-acct')) return;
+        if (side.querySelector('.side-acct') || (side.id === 'pe-thumbs' && document.querySelector('.pe-acct'))) return;
         const box = el('div', 'side-acct');
-        fill(box); side.appendChild(box); boxes.push(box);
+        fill(box); boxes.push(box);
+        // the PDF editor redraws its page list (replaceChildren): its menu is pinned under that column instead
+        if (side.id === 'pe-thumbs') { box.classList.add('pe-acct'); document.body.appendChild(box); } else side.appendChild(box);
       });
       document.addEventListener('langchange', () => boxes.forEach(fill));      // labels follow ID | EN
     });
   }
+  window.MFSideAccount = {mount};
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();

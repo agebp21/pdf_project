@@ -339,7 +339,10 @@
         pages: () => ({total: pageElements.length, visible: visiblePages().map(i => i + 1)}),
         status: lang => bookComplete.has(lang) ? 'done' : (bookChecked[lang] && bookChecked[lang].size) || Object.keys(bookVersions[lang] || {}).length ? 'part' : null,
         estimate: translateEstimate,                          // no credit notice before translating (owner, 1 Dec 2026)
-        guard: () => { if (!lockedFor('ai', buildConfig)) return true; toPrices(); return false; },
+        // Basic members open it too: the quick machine translation is theirs (a small allowance);
+        // choosing AI there leads to the prices (aiAllowed). Guests go to the prices.
+        guard: () => { if (!lockedFor('ai', buildConfig) || member()) return true; toPrices(); return false; },
+        freeOnly: () => !!lockedFor('ai', buildConfig),
         apply: lang => {
           pageElements.forEach((page, index) => {
             const image = page.querySelector('img');
@@ -908,17 +911,18 @@
     // the month's questions (on top of the 5-hour window): used up, that is what the member sees
     const m = ai.month, day = m && new Date(m.resetAt * 1000).toLocaleDateString(L('en-GB', 'id-ID'), {day: 'numeric', month: 'long'});
     // past it, bought AI credits go on (accounts.AI_PACKS); none left: a link to buy them
+    const n = x => Number(x || 0).toLocaleString('id-ID');      // credits in thousands (1 Dec 2026)
     const credits = ai.credits || 0, monthOut = !!m && m.used >= m.limit;
     if (monthOut && !credits) return {out: true, used: m.limit, limit: m.limit,
-      text: L(`This month's AI quota is used up · refills on ${day}`, `Kuota AI bulan ini habis · terisi lagi ${day}`),
+      text: L(`This month's AI credits are used up · refill on ${day}`, `Kredit AI bulan ini habis · terisi lagi ${day}`),
       link: {text: L('Buy AI credits', 'Beli kredit AI'), href: 'account.html#ai-credits'}};
     const left = Math.max(0, ai.limit - ai.used);
     const at = ai.resetAt ? new Date(ai.resetAt * 1000).toLocaleTimeString(L('en-GB', 'id-ID'), {hour: '2-digit', minute: '2-digit'}) : '';
     return {out: !left, used: ai.used, limit: ai.limit, text: (left
-      ? L(`AI quota used: ${ai.used} of ${ai.limit}`, `Penggunaan kuota AI: ${ai.used} dari ${ai.limit}`) + (at ? L(` · refills at ${at}`, ` · terisi lagi pukul ${at}`) : '')
-      : L(`AI quota used up · refills at ${at}`, `Kuota AI habis · terisi lagi pukul ${at}`))
-      + (monthOut ? L(` · using AI credits: ${credits} left`, ` · memakai kredit AI: sisa ${credits}`)
-        : m && m.used >= m.limit * 0.8 ? L(` · this month ${m.used} of ${m.limit}`, ` · bulan ini ${m.used} dari ${m.limit}`) : '')};
+      ? L(`AI credits used: ${n(ai.used)} of ${n(ai.limit)}`, `Kredit AI terpakai: ${n(ai.used)} dari ${n(ai.limit)}`) + (at ? L(` · refills at ${at}`, ` · terisi lagi pukul ${at}`) : '')
+      : L(`AI credits used up · refill at ${at}`, `Kredit AI habis · terisi lagi pukul ${at}`))
+      + (monthOut ? L(` · using extra AI credits: ${n(credits)} left`, ` · memakai kredit AI tambahan: sisa ${n(credits)}`)
+        : m && m.used >= m.limit * 0.8 ? L(` · this month ${n(m.used)} of ${n(m.limit)}`, ` · bulan ini ${n(m.used)} dari ${n(m.limit)}`) : '')};
   }
   // Chat under a highlight's note: the question about that passage, answered by the server's
   // AI (ASK_MODEL, Gemini) from its page and the pages beside it; page citations stay as "hlm. N".
@@ -1192,6 +1196,8 @@
     if ((caps.entitlements || []).includes(need)) return null;
     return target === 'exe' || target === 'apk' ? 'Pro' : 'Medium';
   }
+  // A signed-in member (any plan): Basic has 'office'.
+  const member = () => !!(buildConfig && (buildConfig.entitlements || []).length);
   // A crowned (locked) feature clicked: straight to the price list.
   function toPrices() { location.href = '/harga'; }
   const CROWN = '<svg viewBox="0 0 24 20" width="17" height="14" aria-hidden="true"><path fill="currentColor" d="M2.2 6.2 7 10l5-6.6L17 10l4.8-3.8-1.9 9.6H4.1z"/>' +
@@ -1212,8 +1218,9 @@
     for (const id of ['#summary', '#edition']) {
       const button = $(id);
       if (!button) continue;
-      button.classList.toggle('plan-lock', !!ai);
-      if (ai) button.dataset.plan = ai; else delete button.dataset.plan;
+      const locked = ai && !(id === '#edition' && member());        // Basic translates with the quick machine
+      button.classList.toggle('plan-lock', !!locked);
+      if (locked) button.dataset.plan = ai; else delete button.dataset.plan;
     }
   }
   // Progress bar for every export: fraction 0..1, or null to hide.

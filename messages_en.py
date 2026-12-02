@@ -9,6 +9,14 @@ returned unchanged, so a missing entry shows Indonesian rather than nothing.
 import re
 
 EXACT = {
+    # the summary's voice and Duo (1 Dec 2026)
+    'AI tidak menghasilkan obrolan. Coba lagi.': 'The AI made no conversation. Try again.',
+    'Suara AI belum diatur di server (GEMINI_API_KEY di .env).': "The AI voice isn't set up on the server (GEMINI_API_KEY in .env).",
+    'Suara AI gagal dibuat.': 'The AI voice could not be made.',
+    'Ringkasan kosong atau terlalu panjang.': 'The summary is empty or too long.',
+    'Ringkasan terlalu pendek.': 'The summary is too short.',
+    'Teks kosong.': 'The text is empty.',
+    'Terlalu banyak permintaan suara. Coba lagi nanti.': 'Too many voice requests. Try again later.',
     'AI belum menghasilkan teks. Coba lagi.': 'AI did not produce text. Try again.',
     'Folder tidak dapat dipindahkan ke dalam dirinya atau subfoldernya.': 'A folder cannot be moved into itself or one of its subfolders.',
     # --- book data checks
@@ -248,15 +256,15 @@ MONTHS_EN = dict(zip(['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'J
 PATTERNS = [
     (r'Jatah konversi habis untuk sementara — terisi lagi pukul (\d\d:\d\d)\. Upgrade ke Medium atau Pro untuk jatah lebih besar\.',
      r'Your conversion allowance is used up for now — it refills at \1. Upgrade to Medium or Pro for a bigger allowance.'),
-    (r'Jatah AI habis untuk sementara — terisi lagi pukul (\d\d:\d\d)\. Upgrade ke Medium atau Pro untuk jatah lebih besar\.',
-     r'Your AI allowance is used up for now — it refills at \1. Upgrade to Medium or Pro for a bigger allowance.'),
+    (r'(?:Jatah AI|Kredit AI per 5 jam) habis untuk sementara — terisi lagi pukul (\d\d:\d\d)\. Upgrade ke Medium atau Pro untuk jatah lebih besar\.',
+     r'Your AI credits for these 5 hours are used up — they refill at \1. Upgrade to Medium or Pro for a bigger allowance.'),
     (r'Jatah terjemahan buku habis untuk sementara — terisi lagi pukul (\d\d:\d\d)\. Upgrade ke Medium atau Pro untuk jatah lebih besar\.',
      r'Your book translation allowance is used up for now — it refills at \1. Upgrade to Medium or Pro for a bigger allowance.'),
     (r'Kuota ringkasan bulan ini sudah habis — terisi lagi (\d+) (\w+) (\d{4})\.( Upgrade ke Pro untuk kuota yang lebih besar\.)?',
      lambda m: f'This month\'s summary allowance is used up — it refills on {MONTHS_EN.get(m[2], m[2])} {m[1]}, {m[3]}.'
                + (' Upgrade to Pro for a bigger allowance.' if m[4] else '')),
-    (r'Kuota AI bulan ini sudah habis — terisi lagi (\d+) (\w+) (\d{4})\. Beli kredit AI di halaman Akun(, atau upgrade ke Pro| untuk lanjut sekarang)\.',
-     lambda m: f'This month\'s AI allowance is used up — it refills on {MONTHS_EN.get(m[2], m[2])} {m[1]}, {m[3]}. '
+    (r'(?:Kuota|Kredit) AI bulan ini sudah habis — terisi lagi (\d+) (\w+) (\d{4})\. Beli kredit AI di halaman Akun(, atau upgrade ke Pro| untuk lanjut sekarang)\.',
+     lambda m: f'This month\'s AI credits are used up — it refills on {MONTHS_EN.get(m[2], m[2])} {m[1]}, {m[3]}. '
                + ('Buy AI credits on the Account page, or upgrade to Pro.' if 'Pro' in m[4] else 'Buy AI credits on the Account page to go on now.')),
     (r'AI tidak memproses dokumen ini \(([^)]*)\)\. Coba bagian lain atau ulangi\.', r'The AI did not process this document (\1). Try another part or again.'),
     (r'Layanan AI menolak permintaan \((\d+)\)\. ?(.*)', r'The AI service refused the request (\1). \2'),

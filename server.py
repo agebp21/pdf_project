@@ -249,7 +249,9 @@ def payments_paused(user=None):
 # Usage quotas per rolling window (hosted): None = no limit. Change with .env,
 # e.g. QUOTA_BASIC_AI=5, QUOTA_MEDIUM_TRANSLATE=400000, QUOTA_WINDOW_HOURS=5.
 QUOTAS = {
-    'basic': {'office': 10, 'ai': 5, 'translate': 40_000},
+    # Basic: a taste of the quick machine translation (10.000 letters ≈ 4 pages per 5 hours, owner
+    # 1 Dec 2026: "lebih kecil biar cepet subscribe"); ai in credits.
+    'basic': {'office': 10, 'ai': 5 * accounts.CREDIT_SCALE, 'translate': 10_000},
     'medium': {'office': None, 'ai': accounts.AI_WINDOW['medium'], 'translate': 400_000},
     'pro': {'office': None, 'ai': accounts.AI_WINDOW['pro'], 'translate': None},
 }
@@ -258,6 +260,15 @@ QUOTA_LABELS = {'office': 'konversi', 'ai': 'AI', 'translate': 'terjemahan buku'
 # round the clock still costs less in Gemini than it earns (owner, 2026-11-02: ~Rp100–215 per
 # question vs Rp89.500 / Rp179.000; 300/700 keeps it under ~half). Change with .env QUOTA_MEDIUM_AI_MONTH / QUOTA_PRO_AI_MONTH.
 AI_MONTH = accounts.AI_MONTH
+# What each AI feature costs in credits (owner, 1 Dec 2026, "skema aman": priced by the Gemini it
+# uses, ~Rp1 per credit, so 25.000 / 75.000 a month stays inside half of the plan's price).
+# /api/translate is charged per page in translate_route; the Gemini voice has its own allowance.
+CREDIT_COST = {
+    '/api/ask': 100, '/api/highlight-summary': 100, '/api/research': 100,
+    '/api/summary': 200, '/api/summary/duo': 100, '/api/write': 300,
+    '/api/podcast/script': 100, '/api/podcast/audio': 100, '/api/video-overview': 200,
+}
+CREDIT_PER_PAGE = 50          # AI translation, per page sent
 SUMMARY_ROUTES = ('/api/summary', '/api/highlight-summary')     # what counts against the monthly summary words
 
 
@@ -712,7 +723,21 @@ def summarize_book(title, text, lang='id-ID', length='sedang', focus='', chapter
 
 
 SPEAK_MAX_CHARS = 2500          # one paragraph (or a few) of a summary per request
-SPEAK_PER_HOUR = 300            # per member; summaries paragraph by paragraph, translated pages piece by piece
+SPEAK_PER_HOUR = int(os.environ.get('SPEAK_PER_HOUR', '60') or 60)   # per member: a burst guard (owner, 1 Dec 2026: 300 -> 60)
+# Gemini's voice is the dearest AI use (a summary paragraph read ~Rp60–170), so each plan has its own
+# pieces per calendar month (owner, 1 Dec 2026), kept in the usage table (kind 'voice'); used up, the
+# reader's device voice reads on. .env SPEAK_MONTH_MEDIUM / SPEAK_MONTH_PRO change them (0 = no limit).
+SPEAK_MONTH = {'medium': 150, 'pro': 400}
+
+
+def speak_month_limit(user):
+    plan = user['plan'] if user and user['plan'] in accounts.PAID else None
+    if not plan:
+        return 0
+    value = os.environ.get(f'SPEAK_MONTH_{plan.upper()}', '').strip()
+    if value:
+        return None if value.lower() in ('0', 'none', 'unlimited') else int(value)
+    return SPEAK_MONTH[plan]
 SPEAK_HITS = {}                 # user id -> recent request times
 SPEAK_VOICE = {'en-US': 'Kore'}
 DUO_HOSTS = ('Rina', 'Bima')    # 🎙 Duo: the same two hosts as the podcast
@@ -4221,7 +4246,7 @@ class Handler(SimpleHTTPRequestHandler):
         used, first = store.usage_in(user['id'], kind, now - window)
         if limit is not None and used + amount > limit:
             back = time.strftime('%H:%M', time.localtime((first or now) + window))
-            raise accounts.AccountError(429, f'Jatah {QUOTA_LABELS[kind]} habis untuk sementara — terisi lagi pukul {back}. '
+            raise accounts.AccountError(429, f'{"Kredit AI per 5 jam" if kind == "ai" else "Jatah " + QUOTA_LABELS[kind]} habis untuk sementara — terisi lagi pukul {back}. '
                                              'Upgrade ke Medium atau Pro untuk jatah lebih besar.')
         month = ai_month_limit(user) if kind == 'ai' else None
         if month is not None:
@@ -4229,7 +4254,7 @@ class Handler(SimpleHTTPRequestHandler):
             # past the month's questions, an AI credit pack (accounts.AI_PACKS) pays for them
             if store.usage_in(user['id'], 'ai', start - 1)[0] + amount > month and not store.use_ai_credits(user['id'], amount):
                 upgrade = user['plan'] != 'pro'
-                raise accounts.AccountError(429, f'Kuota AI bulan ini sudah habis — terisi lagi {month_label(end)}. '
+                raise accounts.AccountError(429, f'Kredit AI bulan ini sudah habis — terisi lagi {month_label(end)}. '
                                                  + ('Beli kredit AI di halaman Akun, atau upgrade ke Pro.' if upgrade else
                                                     'Beli kredit AI di halaman Akun untuk lanjut sekarang.'), upgrade=upgrade)
         store.spend(user['id'], kind, amount, now)
@@ -4274,9 +4299,13 @@ class Handler(SimpleHTTPRequestHandler):
                 start, end = accounts.month_bounds(now)
                 out[kind]['month'] = dict(used=get_accounts().usage_in(user['id'], 'ai', start - 1)[0], limit=month, resetAt=end)
                 out[kind]['credits'] = get_accounts().ai_credits(user['id'])
-        # the month's summary words too, for the account menu's 📊 Penggunaan (owner, 1 Dec 2026)
-        words = self.summary_words(user) if user['plan'] in accounts.PAID else None
-        return dict(windowHours=window / 3600, quotas=out, limited=hosted(), **({'summaryWords': words} if words else {}))
+        # Gemini's voice this month (the account menu's Penggunaan)
+        voice = speak_month_limit(user)
+        if user['plan'] in accounts.PAID:
+            start, end = accounts.month_bounds(now)
+            out['voice'] = dict(used=get_accounts().usage_in(user['id'], 'voice', start - 1)[0], limit=voice, resetAt=end)
+        # (the month's summary words stay ours: not shown to the member — owner, 2026-10-20)
+        return dict(windowHours=window / 3600, quotas=out, limited=hosted())
 
     def ref_cookie(self):
         """The referral code a visitor arrived with (cookie mf_ref, set by assets/auth.js)."""
@@ -5015,12 +5044,14 @@ class Handler(SimpleHTTPRequestHandler):
         except (ValueError, UnicodeDecodeError) as cause:
             self.send_json(400, {'error': 'Permintaan tidak valid.' if isinstance(cause, (json.JSONDecodeError, UnicodeDecodeError)) else str(cause)})
             return
-        if free:
-            try:
+        try:
+            if free:
                 self.quota('translate', sum(len(t) for t in clean.values()))
-            except accounts.AccountError as cause:
-                self.send_json(cause.status, {'error': str(cause)})
-                return
+            else:
+                self.quota('ai', CREDIT_PER_PAGE * len(clean))
+        except accounts.AccountError as cause:
+            self.send_json(cause.status, {'error': str(cause), **({'upgrade': '/harga'} if cause.upgrade else {})})
+            return
         try:
             if free:
                 if target not in free_translate.LANGS:
@@ -5130,11 +5161,19 @@ class Handler(SimpleHTTPRequestHandler):
         if not speak_allowed(user['id'] if user else self.client_ip()):
             self.send_json(429, {'error': 'Terlalu banyak permintaan suara. Coba lagi nanti.'})
             return
+        month = speak_month_limit(user) if hosted() and user else None
+        if month is not None:
+            start, end = accounts.month_bounds()
+            if get_accounts().usage_in(user['id'], 'voice', start - 1)[0] >= month:
+                self.send_json(429, {'error': f'Jatah suara AI bulan ini sudah habis — terisi lagi {month_label(end)}. Suara perangkat dipakai.'})
+                return
         try:
             audio = gemini_speech(text, lang, lines or None)
         except RuntimeError as cause:
             self.send_json(502, {'error': str(cause)})
             return
+        if hosted() and user:
+            get_accounts().spend(user['id'], 'voice', 1)            # one piece of the month's voice
         self.send_response(200)
         self.send_header('Content-Type', 'audio/wav')
         self.send_header('Content-Length', str(len(audio)))
@@ -5184,9 +5223,10 @@ class Handler(SimpleHTTPRequestHandler):
         user = self.current_user()
         if not user:
             return 401, 'Silakan masuk dulu untuk memakai fitur ini.'
-        # Translating a whole book is Premium (owner, 1 Dec 2026; was every member since 2026-10-19).
+        # The quick machine translation (no AI): every member, Basic with a small allowance (QUOTAS;
+        # owner 1 Dec 2026 — Premium only earlier that day). AI translation stays Medium / Pro.
         if feature == 'translate':
-            return None if user['plan'] in accounts.PAID else (402, 'Terjemahan buku hanya tersedia untuk paket Medium atau Pro.')
+            return None
         # Ringkasan AI hanya untuk paket berbayar, termasuk saat Basic masih trial.
         if self.path in SUMMARY_ROUTES and user['plan'] not in accounts.PAID:
             return 402, 'Ringkasan AI hanya tersedia untuk paket Medium atau Pro.'
@@ -5629,7 +5669,9 @@ class Handler(SimpleHTTPRequestHandler):
             try:
                 if self.path in SUMMARY_ROUTES:
                     self.summary_allowance()                                # the month's summary words first
-                self.quota('ai' if feature == 'podcast' else feature)      # the podcast spends the AI allowance too
+                if self.path != '/api/translate':                       # AI translation: per page, in translate_route
+                    self.quota('ai' if feature == 'podcast' else feature,  # the podcast spends the AI allowance too
+                               CREDIT_COST.get(self.path, 100) if feature in ('ai', 'podcast') else 1)
             except accounts.AccountError as cause:
                 self.send_json(cause.status, {'error': str(cause), **({'upgrade': '/harga'} if cause.upgrade else {})})
                 return

@@ -134,6 +134,10 @@
     // The header sits at the top of the page, whatever wraps the placeholder.
     if (slot.parentElement !== document.body) document.body.prepend(slot);
     if (window.I18N && document.readyState !== 'loading') window.I18N.apply();
+    // pages without a sidebar of their own get the site's (assets/site-side.js, owner 1 Dec 2026)
+    if (!document.querySelector('script[src*="site-side.js"]')) {
+      const side = document.createElement('script'); side.src = '/assets/site-side.js?v=3'; side.defer = true; document.head.append(side);
+    }
     // "My Library" only makes sense once signed in (it's the member's own saved books) — the
     // link and its clone in the ☰ menu both carry this class, so one fetch shows both.
     fetch('/api/auth/me', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
