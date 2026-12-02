@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **2 Des 2026 — LIVE (persen kredit di samping paket, d0c0bfb):** side-account.js ?v=16: baris akun sidebar menampilkan persen kredit terpakai (Pro/Medium minggu ini, Basic kredit coba), live lewat mf-usage dan tiap 60 dtk. Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (satu scrollbar, 8c6b8ae):** notebook.html: tampilan dua kolom hanya menampilkan scrollbar dokumen di tepi kanan; kolom chat tetap bisa digulir dengan roda. Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (layar terbagi dua, c478459):** notebook.html: di layar >=1100px AI Ringkasan dibagi dua, kiri ringkasan/chat, kanan dokumen asli selalu terbuka (tab Dokumen disembunyikan); klik halaman di sidebar menggulir dokumen; layar sempit tetap tab. Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (cache sum-chat1):** flipbook.html layout.js dan flipbook.js ?v=sum-chat1 supaya browser memuat fitur ringkasan baru. Cadangan kode di VPS, service direstart.
