@@ -179,6 +179,17 @@
   .overview h2{margin:0 0 14px;font:800 22px 'Plus Jakarta Sans',system-ui,sans-serif;color:#1C1917}
   .overview .result{font-size:15px;line-height:1.75}
   .overview-wait{color:#78716C;font-size:13px;line-height:1.6}
+  .summary-choose{display:grid;gap:10px;max-width:520px;margin:18px 0 6px;padding:16px 18px;border:1px solid #E8E2D6;border-radius:16px;background:#FFFDF6}
+  .summary-choose h2{margin:0;font-size:17px}
+  .summary-choose .sc-opt{display:flex;align-items:center;gap:8px;font:700 14px 'Plus Jakarta Sans',system-ui,sans-serif;color:#1C1917;cursor:pointer}
+  .summary-choose .sc-pages{display:grid;gap:5px;margin:-2px 0 2px 26px}
+  .summary-choose .sc-pages input{width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid #E8E2D6;border-radius:10px;font:600 14px 'Plus Jakarta Sans',system-ui,sans-serif;background:#fff}
+  .summary-choose .sc-pages small{color:#78716C;font-size:12px;line-height:1.5}
+  .summary-choose .sc-row{display:flex;align-items:center;gap:10px;font:600 13px 'Plus Jakarta Sans',system-ui,sans-serif;color:#44403C}
+  .summary-choose .sc-row select{padding:7px 10px;border:1px solid #E8E2D6;border-radius:10px;background:#fff;font:600 13px 'Plus Jakarta Sans',system-ui,sans-serif}
+  .page-row{display:flex;align-items:center;gap:4px}
+  .page-row>input{flex:none;width:16px;height:16px;margin:0 0 5px 8px;accent-color:#FF5C28;cursor:pointer}
+  .page-row>button{flex:1;min-width:0}
   .vtabs .draft-plus{padding:5px 11px;font-size:18px;line-height:1}
   .draft-controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
   .draft-controls input{flex:1 1 180px}.draft-controls select{flex:0 0 120px}
@@ -531,7 +542,7 @@
     color:#1C1917!important;font:500 14px/1.3 'Plus Jakarta Sans',system-ui,sans-serif!important;border-radius:10px!important;transform:none!important}
   .sources .clay-btn:hover{background:#FF5C28!important;color:#fff!important}
   .sources .clay-btn[hidden],.sources .drop[hidden]{display:none!important}
-  .sources .page-nav{border-top:0;padding-top:4px}
+  .sources .page-nav{border-top:0;padding-top:4px;max-height:none;overflow:visible}   /* one scrollbar: the sidebar scrolls, the page list does not */
   .sources .page-nav h3{font-size:12.5px;font-weight:600;color:#78716C;padding:0 10px}
   .sources .page-nav button{border:0;background:transparent;border-radius:10px;font-weight:500;font-size:13px;color:#1C1917}
   .sources .page-nav button:hover,.sources .page-nav button:focus-visible{background:#F3EFE6;border:0}
@@ -595,6 +606,15 @@
             <div id="summary-out" class="result" hidden title="Klik untuk mengedit" data-en-title="Click to edit" contenteditable="true" spellcheck="false" aria-label="Ringkasan (bisa diedit)" data-en-aria="Summary (editable)"></div>
             <div id="summary-tools" class="mini" hidden><button id="summary-copy" type="button" data-ico="copy" data-en="Copy">Salin</button><button id="summary-save" type="button" data-ico="download">.txt</button></div>
             <div id="summary-sources" class="summary-sources" hidden><strong data-en="Sources">Sumber</strong><div id="summary-source-list"></div></div>
+          </section>
+          <section id="summary-choose" class="summary-choose" hidden aria-label="Pilihan ringkasan" data-en-aria="Summary options">
+            <h2 data-en="Summarize which part?">Ringkas bagian mana?</h2>
+            <label class="sc-opt"><input type="radio" name="sc-scope" value="pages" checked><span data-en="Chosen pages">Halaman pilihan</span></label>
+            <div class="sc-pages"><input id="sc-pages" type="text" inputmode="numeric" autocomplete="off" placeholder="Contoh: 1-3, 7" data-en-ph="Example: 1-3, 7" aria-label="Halaman" data-en-aria="Pages"><small data-en="Tick pages in the Pages list on the left, or type their numbers here.">Centang halaman di daftar Halaman di sebelah kiri, atau ketik nomornya di sini.</small></div>
+            <label class="sc-opt"><input type="radio" name="sc-scope" value="all"><span data-en="Whole document (all selected sources)">Seluruh dokumen (semua sumber terpilih)</span></label>
+            <label class="sc-row"><span data-en="Length">Panjang</span><select id="sc-length"><option value="singkat" data-en="Short">Pendek</option><option value="sedang" selected data-en="Medium">Sedang</option><option value="detail" data-en="Long">Panjang</option></select></label>
+            <button id="sc-go" class="clay-btn clay-btn-primary" type="button" data-en="Make summary">Buat ringkasan</button>
+            <p id="sc-status" class="status" role="status"></p>
           </section>
           <p id="overview-wait" class="overview-wait" data-en="Reading your source and preparing key points…">Membaca sumber dan menyiapkan intisari…</p>
           <button id="overview-retry" class="clay-btn clay-btn-ghost" type="button" hidden data-en="Try again">Coba lagi</button>
@@ -826,6 +846,8 @@ window.addEventListener('DOMContentLoaded', () => {
   let notebookTitle = '';
   $('#notebook-title').addEventListener('input', () => { notebookTitle = $('#notebook-title').value.trim(); remember(); });
   let summary = null, translating = false, trPage = 0;
+  let summaryError = false, summaryChoice = null, pickedFor = null, scopeForced = false;      // summary chooser (owner, 2 Dec 2026)
+  const chosenPages = new Set();                                              // 1-based pages ticked in the Pages list
   const activeSources = () => sources.filter(s => s.active);
   const sourceKey = () => activeSources().map(s => s.id).sort((a, b) => a - b).join(',');
   let scopeKey = '', scopeStates = {};
@@ -1437,7 +1459,7 @@ window.addEventListener('DOMContentLoaded', () => {
           $('#overview-wait').textContent = L('AI key points are available on Medium and Pro.', 'Intisari AI tersedia untuk paket Medium dan Pro.');
           return;
         }
-        $('#summary-make').click();
+        updateChooser();         // no summary on its own: the choice (pages / whole document, length) comes first
       } catch (e) { $('#overview-wait').textContent = e.message; }
     }, 700);
   }
@@ -1538,7 +1560,8 @@ window.addEventListener('DOMContentLoaded', () => {
   function renderPageNav() {
     const nav = $('#page-nav'), list = $('#page-nav-list');
     nav.hidden = !doc?.pages;
-    if (nav.hidden) { list.replaceChildren(); return; }
+    if (pickedFor !== doc) { chosenPages.clear(); pickedFor = doc; $('#sc-pages').value = ''; }     // the ticks belong to one source
+    if (nav.hidden) { list.replaceChildren(); updateChooser(); return; }
     list.replaceChildren(...Array.from({length: doc.pages}, (_, i) => {
       const page = i + 1;
       const lines = doc.text?.[page - 1] || [];
@@ -1546,8 +1569,18 @@ window.addEventListener('DOMContentLoaded', () => {
       const button = Object.assign(document.createElement('button'), {type: 'button', textContent: L(`Page ${page}`, `Halaman ${page}`)});
       if (snippet.trim()) button.append(Object.assign(document.createElement('span'), {textContent: snippet.replace(/\s+/g, ' ').trim().slice(0, 90)}));
       button.addEventListener('click', () => showDocument(doc, page));
-      return button;
+      // the tick picks this page for the summary (the chooser in the Key points view lists the picked pages)
+      const box = Object.assign(document.createElement('input'), {type: 'checkbox', checked: chosenPages.has(page), title: L('Summarize this page', 'Ringkas halaman ini')});
+      box.setAttribute('aria-label', L(`Summarize page ${page}`, `Ringkas halaman ${page}`));
+      box.addEventListener('change', () => {
+        if (box.checked) chosenPages.add(page); else chosenPages.delete(page);
+        $('#sc-pages').value = formatPages([...chosenPages].sort((x, y) => x - y));
+        document.querySelector('input[name=sc-scope][value=pages]').checked = true;
+      });
+      const row = document.createElement('div'); row.className = 'page-row'; row.append(box, button);
+      return row;
     }));
+    updateChooser();
   }
   function updateSelectAll() { $('#select-all').checked = sources.length > 0 && sources.every(s => s.active); }
   $('#select-all').addEventListener('change', () => { sources.forEach(s => s.active = $('#select-all').checked); renderSources(); remember(); });
@@ -1769,36 +1802,89 @@ window.addEventListener('DOMContentLoaded', () => {
     $('#ask-hello').hidden = true;
     $('#overview-wait').hidden = true;
     $('#overview-retry').hidden = true;
+    summaryError = false; updateChooser();
     if (focus) { viewer.show('overview'); document.querySelector('.viewer-body').scrollTop = 0; }
   }
-  const length = 'sedang';
+  // Nothing is summarised on its own (owner, 2 Dec 2026): the member picks the pages (ticked in the Pages
+  // list or typed) or the whole document, and a length, then presses "Buat ringkasan".
+  function parsePages(text, max) {
+    const out = new Set();
+    for (const part of String(text).split(/[,;]+/)) {
+      const m = /^ *([0-9]+) *(?:- *([0-9]+))? *$/.exec(part);
+      if (!m) continue;
+      let a = +m[1], b = m[2] ? +m[2] : a;
+      if (a > b) [a, b] = [b, a];
+      for (let p = Math.max(1, a); p <= Math.min(max, b); p++) out.add(p);
+    }
+    return [...out].sort((x, y) => x - y);
+  }
+  function formatPages(list) {
+    const parts = [];
+    for (let i = 0; i < list.length; i++) {
+      let j = i;
+      while (j + 1 < list.length && list[j + 1] === list[j] + 1) j++;
+      parts.push(j > i ? `${list[i]}-${list[j]}` : String(list[i]));
+      i = j;
+    }
+    return parts.join(', ');
+  }
+  function updateChooser() {
+    $('#summary-choose').hidden = !activeSources().length && !doc;
+    if (!$('#summary-choose').hidden && !summaryError) $('#overview-wait').hidden = true;
+    const pagesOption = document.querySelector('input[name=sc-scope][value=pages]');
+    pagesOption.disabled = $('#sc-pages').disabled = !doc?.pages;
+    // no source open (no page list yet): only "whole document" can work; the pages option comes back with the list
+    if (!doc?.pages) { if (pagesOption.checked) { scopeForced = true; document.querySelector('input[name=sc-scope][value=all]').checked = true; } }
+    else if (scopeForced) { scopeForced = false; pagesOption.checked = true; }
+  }
+  $('#sc-pages').addEventListener('input', () => {
+    document.querySelector('input[name=sc-scope][value=pages]').checked = true;
+    chosenPages.clear(); parsePages($('#sc-pages').value, doc?.pages || 0).forEach(p => chosenPages.add(p));
+    document.querySelectorAll('#page-nav-list .page-row>input').forEach((box, i) => { box.checked = chosenPages.has(i + 1); });
+  });
+  $('#sc-go').addEventListener('click', () => {
+    const all = document.querySelector('input[name=sc-scope]:checked').value === 'all';
+    let pages = null;
+    if (!all) {
+      pages = doc?.pages ? parsePages($('#sc-pages').value, doc.pages) : [];
+      if (!pages.length) { status('#sc-status', L('Pick at least one page: tick it in the Pages list or type its number.', 'Pilih minimal satu halaman: centang di daftar Halaman atau ketik nomornya.'), true); return; }
+    }
+    status('#sc-status', '');
+    summaryChoice = {pages, length: $('#sc-length').value};
+    $('#summary-make').click();
+  });
   $('#summary-make').addEventListener('click', async () => {
+    const choice = summaryChoice || {pages: null, length: 'sedang'}, length = choice.length;
     const actives = activeSources();
-    if (!actives.length) { status('#summary-status', L('Select at least one source first.', 'Pilih minimal satu sumber dulu.'), true); return; }
+    if (!actives.length && !(choice.pages && doc)) { status('#sc-status', L('Select at least one source first.', 'Pilih minimal satu sumber dulu.'), true); return; }
     if (summary && !await MFDialog.confirm({title: L('Make the summary again?', 'Buat ulang ringkasan?'), message: L('The current summary (with your edits) will be replaced.', 'Ringkasan sekarang (termasuk editan Anda) akan diganti.'),
       ok: L('Make again', 'Buat ulang'), cancel: L('Cancel', 'Batal'), icon: '📝'})) return;
     const button = $('#summary-make');
-    button.disabled = true;
+    button.disabled = true; $('#sc-go').disabled = true; summaryError = false;
     const requestScope = sourceKey();
-    const payload = sourcesPayload();
+    // chosen pages: only those of the open source (text is {page index from 0: lines}); otherwise every selected source
+    const payload = choice.pages ? [{id: doc.id, name: doc.name.replace(/[.]pdf$/i, ''),
+      text: Object.fromEntries(choice.pages.map(p => [String(p - 1), doc.text?.[p - 1] || []]))}] : sourcesPayload();
     const long = payload.reduce((sum, s) => sum + Object.values(s.text).flat().join(' ').length, 0) > 72000;
-    const done = working('#summary-status', long ? L('Long document: read chapter by chapter, about 1-5 minutes.', 'Dokumen tebal: dibaca per bab, sekitar 1-5 menit.')
+    const done = working('#sc-status', long ? L('Long document: read chapter by chapter, about 1-5 minutes.', 'Dokumen tebal: dibaca per bab, sekitar 1-5 menit.')
                                                  : L('Making the summary… usually 15-60 seconds.', 'Membuat ringkasan… biasanya 15-60 detik.'), L('Reading the sources and writing the summary', 'Membaca sumber dan menulis ringkasan'));
     try {
       const r = await post('/api/summary', {title: notebookTitle || title(), sources: payload, lang: (doc && doc.lang) || 'id-ID', length, focus: '', chapters: []});
       if (sourceKey() !== requestScope) return;
       done(); summary = {lang: r.lang, text: r.text, forSources: sourceKey()}; showSummary(); remember();
-      status('#summary-status', actives.length > 1 ? L(`Summary of ${actives.length} sources ready.`, `Ringkasan ${actives.length} sumber siap.`) : L('Summary ready.', 'Ringkasan siap.'));
+      status('#sc-status', choice.pages ? L(`Summary of pages ${formatPages(choice.pages)} ready.`, `Ringkasan halaman ${formatPages(choice.pages)} siap.`)
+        : actives.length > 1 ? L(`Summary of ${actives.length} sources ready.`, `Ringkasan ${actives.length} sumber siap.`) : L('Summary ready.', 'Ringkasan siap.'));
     } catch (cause) {
-      failed('#summary-status', cause);
+      failed('#sc-status', cause);
       if (sourceKey() === requestScope) {
+        summaryError = true;
         $('#overview-wait').textContent = cause.message || L('Could not make the summary.', 'Ringkasan gagal dibuat.');
         $('#overview-wait').hidden = false;
         $('#overview-retry').hidden = false;
         viewer.show('overview');
       }
     }
-    finally { done(); button.disabled = false; }
+    finally { done(); button.disabled = false; $('#sc-go').disabled = false; }
   });
   $('#overview-retry').addEventListener('click', () => { $('#overview-retry').hidden = true; $('#overview-wait').textContent = L('Making the summary...', 'Membuat ringkasan...'); $('#summary-make').click(); });
   $('#summary-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary.text); status('#summary-status', L('Copied.', 'Disalin.')); } catch (e) { status('#summary-status', L('The browser did not allow copying.', 'Browser tidak mengizinkan menyalin.'), true); } });
