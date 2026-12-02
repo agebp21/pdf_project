@@ -3253,6 +3253,46 @@
       }
       if (caption && mode !== 'duo') { caption.hidden = true; caption.textContent = ''; }
     }
+    // 🌐 Translate the summary (owner, 2 Dec 2026): a language menu; the card then shows the translation until "Original"
+    const TR_LANGS = [['id-ID', 'Indonesian', 'Indonesia'], ['en-US', 'English', 'Inggris'], ['ms-MY', 'Malay', 'Melayu'], ['es-ES', 'Spanish', 'Spanyol'],
+      ['ar-SA', 'Arabic', 'Arab'], ['zh-CN', 'Chinese', 'Mandarin'], ['ja-JP', 'Japanese', 'Jepang'], ['ko-KR', 'Korean', 'Korea']];
+    let tr = null, trButton = null, trMenu = null, trBusy = false, trNote = null;      // tr = {lang, text} while a translation is shown
+    function closeTrMenu() { if (trMenu) { trMenu.remove(); trMenu = null; document.removeEventListener('pointerdown', trOutside, true); } }
+    function trOutside(e) { if (trMenu && !trMenu.contains(e.target) && e.target !== trButton) closeTrMenu(); }
+    function paintTr() {
+      if (!trButton) return;
+      trButton.disabled = trBusy;
+      trButton.textContent = trBusy ? t('⏳ Translating…', '⏳ Menerjemahkan…') : tr ? t('↩ Original', '↩ Asli') : t('🌐 Translate', '🌐 Terjemahkan');
+      trButton.title = tr ? t('Show the summary in its own language again', 'Tampilkan ringkasan dalam bahasa aslinya lagi') : t('Translate the summary', 'Terjemahkan ringkasan');
+      trButton.setAttribute('aria-expanded', String(!!trMenu));
+    }
+    function say(text) { if (trNote) { trNote.hidden = !text; trNote.textContent = text || ''; } }
+    function openTrMenu() {
+      closeTrMenu();
+      trMenu = el('div', 'book-sum-trmenu'); trMenu.setAttribute('role', 'menu');
+      TR_LANGS.forEach(([code, en, idName]) => {
+        const item = el('button', '', t(en, idName)); item.type = 'button'; item.setAttribute('role', 'menuitem');
+        item.onclick = () => { closeTrMenu(); runTranslate(code); };
+        trMenu.appendChild(item);
+      });
+      trButton.parentNode.appendChild(trMenu);
+      document.addEventListener('pointerdown', trOutside, true);
+      paintTr();
+      const first = trMenu.querySelector('button'); if (first) first.focus();
+    }
+    async function runTranslate(code) {
+      const s = get(); if (!s || !s.text || trBusy || !options.translate) return;
+      trBusy = true; say(''); paintTr();
+      try {
+        const out = await options.translate(s.text, code);
+        if (!panel) return;
+        if (!out || !String(out).trim()) throw new Error(t('No translation came back. Try again.', 'Terjemahan tidak keluar. Coba lagi.'));
+        tr = {lang: code, text: String(out)}; fill();
+        say(t('Translated into ', 'Diterjemahkan ke ') + t(TR_LANGS.find(x => x[0] === code)[1], TR_LANGS.find(x => x[0] === code)[2]) + '.');
+      } catch (e) { say((e && e.message) || t('The translation failed.', 'Terjemahan gagal.')); }
+      finally { trBusy = false; paintTr(); }
+    }
+    if (typeof document !== 'undefined') document.addEventListener('langchange', () => paintTr());
     let player = null;                       // the AI voice (options.audio), one piece at a time
     const clips = {};                        // key -> Promise<url>: hearing it again asks nothing
     const talks = {};                        // summary text -> Promise<lines> (🎙 Duo)
@@ -3366,7 +3406,7 @@
       if (!body) return;
       while (body.firstChild) body.removeChild(body.firstChild);
       if (!s) return;
-      self.blocks(s.text).forEach(block => {
+      self.blocks(tr ? tr.text : s.text).forEach(block => {
         if (block.kind === 'list') {
           const ul = el('ul');
           block.items.forEach(x => ul.appendChild(el('li', '', x)));
@@ -3481,7 +3521,7 @@
       const on = card.querySelector('.book-sum-chip.is-on') || go; on.focus();
     }
     // ── the summary card, with a chat like a highlight's note ──
-    function close() { stopListen(); if (panel) { panel.remove(); panel = body = null; document.removeEventListener('keydown', cardKey); } paint(); }
+    function close() { stopListen(); closeTrMenu(); tr = null; trButton = trNote = null; if (panel) { panel.remove(); panel = body = null; document.removeEventListener('keydown', cardKey); } paint(); }
     function cardKey(e) { if (e.key === 'Escape') close(); }
     function open() {
       close();
@@ -3496,8 +3536,8 @@
       if (options.onAsk) panel.appendChild(chat()); else { panel.classList.remove('is-chat'); body.style.maxHeight = 'none'; panel.appendChild(body); }
       const shut = el('button', 'book-note-card-close', '✕'); shut.type = 'button'; shut.title = t('Close', 'Tutup'); shut.setAttribute('aria-label', shut.title); shut.onclick = close;
       panel.appendChild(shut);
-      listenButton = duoButton = caption = null;
-      if (engine() || options.audio || options.duo) {
+      listenButton = duoButton = caption = null; trButton = trNote = null; tr = null;
+      if (engine() || options.audio || options.duo || options.translate) {
         const actions = el('div', 'book-sum-actions');
         if (engine() || options.audio) {
           listenButton = el('button', 'book-sum-listen'); listenButton.type = 'button';
@@ -3509,10 +3549,17 @@
           duoButton.onclick = () => { if (mode === 'duo') stopListen(); else duo(); };
           actions.appendChild(duoButton);
         }
+        if (options.translate) {
+          trButton = el('button', 'book-sum-listen book-sum-translate'); trButton.type = 'button';
+          trButton.onclick = () => { if (trBusy) return; if (tr) { tr = null; say(''); fill(); paintTr(); } else if (trMenu) closeTrMenu(); else openTrMenu(); };
+          actions.appendChild(trButton);
+        }
         caption = el('p', 'book-sum-caption'); caption.hidden = true; caption.setAttribute('aria-live', 'polite');
         panel.insertBefore(actions, panel.children[1] || null);
         panel.insertBefore(caption, actions.nextSibling);
-        paintListen();
+        trNote = el('p', 'book-sum-caption'); trNote.hidden = true; trNote.setAttribute('aria-live', 'polite');
+        panel.insertBefore(trNote, caption.nextSibling);
+        paintListen(); paintTr();
       }
       document.body.appendChild(panel);
       // over the book (as wide as the pages on screen), else centred

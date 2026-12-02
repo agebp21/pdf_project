@@ -380,6 +380,15 @@
           if (!response.ok || !Array.isArray(data.lines)) throw Error(data.error || L('The talk could not be made.', 'Obrolan gagal dibuat.'));
           return data.lines;
         },
+        // 🌐 Translate the summary (owner, 2 Dec 2026): AI, like the Translate menu; long text goes in pieces of ~6,000 characters
+        translate: async (text, target) => {
+          aiAllowed();
+          const chunks = []; let current = '';
+          String(text).split('\n').forEach(line => { if (current && current.length + line.length > 6000) { chunks.push(current); current = ''; } current += (current ? '\n' : '') + line; });
+          if (current) chunks.push(current);
+          const pages = await translatePages(Object.fromEntries(chunks.map((c, i) => [String(i), c])), target, '/api/translate');
+          return chunks.map((c, i) => pages[String(i)] || c).join('\n');
+        },
         onAsk: askBook, area: () => {
           let r = null;
           pageElements.forEach(page => { const b = page.getBoundingClientRect(); if (b.width < 2 || b.right <= 0 || b.left >= innerWidth) return;

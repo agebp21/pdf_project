@@ -270,6 +270,11 @@ body.is-erasing .page,body.is-erasing .pdf-page{cursor:crosshair;cursor:var(--hl
 .book-sum-listen{height:30px;padding:0 12px;border:0;border-radius:15px;background:#f3efe6;color:#1a3c34;font:700 12.5px/30px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 .book-sum-listen:hover,.book-sum-listen[aria-pressed="true"]{background:#1a3c34;color:#fff}
 .book-sum-listen:focus-visible{outline:2px solid #ff5c28;outline-offset:2px}
+.book-sum-actions{position:relative}
+.book-sum-translate[disabled]{opacity:.7;cursor:progress}
+.book-sum-trmenu{position:absolute;left:0;top:34px;z-index:5;display:grid;grid-template-columns:repeat(2,minmax(110px,1fr));gap:4px;padding:8px;border:1px solid rgba(28,25,23,.12);border-radius:14px;background:rgba(255,255,255,.96);box-shadow:0 12px 30px rgba(28,25,23,.16)}
+.book-sum-trmenu button{height:32px;padding:0 12px;border:0;border-radius:10px;background:#f3efe6;color:#1a3c34;font:700 12.5px 'Plus Jakarta Sans',system-ui,sans-serif;text-align:left;cursor:pointer}
+.book-sum-trmenu button:hover,.book-sum-trmenu button:focus-visible{background:#1a3c34;color:#fff;outline:0}
 .book-sum-caption{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#fff3c4;color:#44403c;font-size:12.5px;line-height:1.45;white-space:pre-line;max-height:7.5em;overflow:auto}
 .book-sum-caption[hidden]{display:none}
 .book-summary-text .is-reading{background:#fff3c4;border-radius:6px;box-shadow:0 0 0 4px #fff3c4}
