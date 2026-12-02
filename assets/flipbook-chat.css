@@ -112,6 +112,11 @@ body.clay.fb-chat .controls #fullscreen:hover{background:#e84516!important}
   body.fb-chat .preview{padding:0 12px 12px}
   body.fb-chat #empty-book h2{font-size:24px}
 }
+/* phones: the page runs edge to edge (and so does the full-screen reader), only the toolbar keeps a small margin (owner, 2 Dec 2026) */
+@media(max-width:600px){
+  body.fb-chat .preview{padding:0 0 8px}
+  body.fb-chat .preview .controls{margin-left:8px;margin-right:8px}
+}
 @media(prefers-reduced-motion:reduce){body.fb-chat .workspace>aside{transition:none}}
 
 /* no outlines anywhere on this page (owner, 30 Nov): the tutorial points with its popup only */

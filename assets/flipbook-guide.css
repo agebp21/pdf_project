@@ -1,15 +1,15 @@
 .fg-focus{position:fixed;pointer-events:none;border:2px solid #ff5c28;border-radius:14px;z-index:5000;box-shadow:0 0 0 5px #fff9,0 0 0 9px #ff5c2825;box-sizing:border-box}
-.fg-popup{position:fixed;z-index:5001;width:min(320px,calc(100vw - 24px));box-sizing:border-box;padding:20px;border:1px solid #ffffff;border-radius:20px;background:radial-gradient(ellipse at 100% 0%,#ffe1cb 0,transparent 55%),#fffdf8;color:#1c1917;box-shadow:0 24px 65px #392a172d,0 4px 12px #392a1710;font:14px/1.65 'Plus Jakarta Sans',system-ui,sans-serif;max-height:calc(100dvh - 24px);overflow:auto;animation:fg-enter .22s ease-out}
-.fg-popup h2{font:800 22px/1.2 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:-.5px;margin:15px 0 10px}
-.fg-popup p{margin:0 0 18px;color:#686058;font-size:12px;line-height:1.7}
+.fg-popup{position:fixed;z-index:5001;width:min(280px,calc(100vw - 24px));box-sizing:border-box;padding:14px 16px;border:1px solid #ffffff;border-radius:16px;background:radial-gradient(ellipse at 100% 0%,#ffe1cb 0,transparent 55%),#fffdf8;color:#1c1917;box-shadow:0 24px 65px #392a172d,0 4px 12px #392a1710;font:14px/1.65 'Plus Jakarta Sans',system-ui,sans-serif;max-height:calc(100dvh - 24px);overflow:auto;animation:fg-enter .22s ease-out}
+.fg-popup h2{font:800 18px/1.2 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:-.4px;margin:10px 0 6px}
+.fg-popup p{margin:0 0 12px;color:#686058;font-size:12px;line-height:1.55}
 .fg-progress{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:1.4px;color:#a14c27}
-.fg-progress::before{content:'✦';display:grid;place-items:center;width:27px;height:27px;border-radius:9px;color:#ff5c28;background:#ff5c2815;font-size:18px}
-.fg-track{display:flex;gap:5px;margin-top:12px}
+.fg-progress::before{content:'✦';display:grid;place-items:center;width:22px;height:22px;border-radius:8px;color:#ff5c28;background:#ff5c2815;font-size:14px}
+.fg-track{display:flex;gap:5px;margin-top:8px}
 .fg-track span{height:4px;flex:1;border-radius:4px;background:#e9e1d7}
 .fg-track span.fg-done{background:#ff723f}
-.fg-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.fg-actions{padding-top:14px;border-top:1px solid #e9e1d7}
-.fg-actions button{font:700 11px system-ui,sans-serif;padding:10px 12px;border-radius:999px;border:1px solid #e4dccb;background:transparent;color:#625a52;cursor:pointer;min-height:40px;transition:background .15s,transform .15s}
+.fg-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fg-actions{padding-top:10px;border-top:1px solid #e9e1d7}
+.fg-actions button{font:700 11px system-ui,sans-serif;padding:6px 11px;border-radius:999px;border:1px solid #e4dccb;background:transparent;color:#625a52;cursor:pointer;min-height:34px;transition:background .15s,transform .15s}
 .fg-actions button:nth-child(2){border-color:transparent}
 .fg-actions button:last-child{background:#ff5c28;border-color:#ff5c28;color:white;margin-left:auto;box-shadow:0 4px 0 #d64016,0 6px 15px #ff5c2825}
 .fg-actions button:last-child::after{content:' →';margin-left:5px}
@@ -17,7 +17,9 @@
 .fg-actions button:last-child:hover{background:#ed4c1a}
 .fg-actions button:disabled{opacity:.45;cursor:default}
 .fg-actions button:focus-visible{outline:2px solid #ff5c28;outline-offset:2px}
-.fg-preference{display:flex;align-items:flex-start;gap:9px;margin-top:16px;color:#78716c;font:11px/1.5 system-ui,sans-serif;cursor:pointer}
+.fg-preference{display:flex;align-items:flex-start;gap:8px;margin-top:10px;color:#78716c;font:10.5px/1.45 system-ui,sans-serif;cursor:pointer}
 .fg-preference input{width:16px;min-width:16px;height:16px;margin:1px 0 0;padding:0;accent-color:#ff5c28;cursor:pointer}
 @keyframes fg-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.fg-popup{animation:none}.fg-actions button{transition:none}}
+/* phones: the tutorial card is smaller still, so the page behind it stays in view (owner, 2 Dec 2026) */
+@media(max-width:600px){.fg-popup{width:min(250px,calc(100vw - 24px));padding:12px 14px}.fg-popup h2{font-size:16px;margin:8px 0 5px}.fg-popup p{font-size:11.5px;margin-bottom:10px}.fg-actions{gap:4px}.fg-actions button{min-height:30px;font-size:10.5px;padding:4px 8px}.fg-actions button:last-child::after{display:none}.fg-preference{margin-top:8px;font-size:10px}}
