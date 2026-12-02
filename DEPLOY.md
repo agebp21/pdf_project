@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **2 Des 2026 — LIVE (Ringkas... bersihkan dulu, c3a74ed):** notebook.html: tombol Ringkas... bertanya Mulai ringkasan baru?, lalu menghapus ringkasan dan menampilkan kartu awal di tengah (Batal tidak mengubah apa pun). Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (klik halaman tanpa pop-up, 27f0722):** notebook.html: mengklik halaman atau Semua halaman di sidebar tidak lagi membuka pop-up Ringkas bagian mana?; pilihan dibuka lewat tombol Ringkas... (tampilan awal memakai kartu di tengah). Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (tampilan awal bersih, 180af7b):** notebook.html: sebelum ada ringkasan/obrolan layar kiri kosong dengan kartu di tengah (halaman/seluruh dokumen, tombol Panjang, tombol Gaya bahasa, Buat ringkasan; gaya dikirim ke AI), tombol Semua halaman di sidebar, dan perbaikan tumpang tindih kolom kiri (wadah viewer-main). Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (klik halaman = satu seleksi, 99277f0):** notebook.html: di layar lebar klik halaman di sidebar hanya memilih halaman itu; Ctrl/Cmd+klik menambah/melepas, Shift+klik rentang; layar sempit tetap tambah/lepas per ketukan. Cadangan kode di VPS, service direstart.
