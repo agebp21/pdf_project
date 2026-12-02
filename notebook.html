@@ -188,7 +188,8 @@
   .summary-choose .sc-row{display:flex;align-items:center;gap:10px;font:600 13px 'Plus Jakarta Sans',system-ui,sans-serif;color:#44403C}
   .summary-choose .sc-row select{padding:7px 10px;border:1px solid #E8E2D6;border-radius:10px;background:#fff;font:600 13px 'Plus Jakarta Sans',system-ui,sans-serif}
   .page-row{display:flex;align-items:center;gap:4px}
-  .page-row>input{flex:none;width:16px;height:16px;margin:0 0 5px 8px;accent-color:#FF5C28;cursor:pointer}
+  .page-row>button.is-picked,.sources .page-nav .page-row>button.is-picked{background:#FFE9DC;color:#9A3412;box-shadow:inset 3px 0 0 #FF5C28}
+  .page-row>button.is-picked span,.sources .page-nav .page-row>button.is-picked span{color:#9A3412}
   .page-row>button{flex:1;min-width:0}
   .vtabs .draft-plus{padding:5px 11px;font-size:18px;line-height:1}
   .draft-controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
@@ -629,7 +630,7 @@
           <section id="summary-choose" class="summary-choose" hidden aria-label="Pilihan ringkasan" data-en-aria="Summary options">
             <h2 data-en="Summarize which part?">Ringkas bagian mana?</h2>
             <label class="sc-opt"><input type="radio" name="sc-scope" value="pages" checked><span data-en="Chosen pages">Halaman pilihan</span></label>
-            <div class="sc-pages"><input id="sc-pages" type="text" inputmode="numeric" autocomplete="off" placeholder="Contoh: 1-3, 7" data-en-ph="Example: 1-3, 7" aria-label="Halaman" data-en-aria="Pages"><small data-en="Tick pages in the Pages list on the left, or type their numbers here.">Centang halaman di daftar Halaman di sebelah kiri, atau ketik nomornya di sini.</small></div>
+            <div class="sc-pages"><input id="sc-pages" type="text" inputmode="numeric" autocomplete="off" placeholder="Contoh: 1-3, 7" data-en-ph="Example: 1-3, 7" aria-label="Halaman" data-en-aria="Pages"><small data-en="Click pages in the Pages list on the left (shift+click for a range), or type their numbers here.">Klik halaman di daftar Halaman di sebelah kiri (shift+klik untuk rentang), atau ketik nomornya di sini.</small></div>
             <label class="sc-opt"><input type="radio" name="sc-scope" value="all"><span data-en="Whole document (all selected sources)">Seluruh dokumen (semua sumber terpilih)</span></label>
             <label class="sc-row"><span data-en="Length">Panjang</span><select id="sc-length"><option value="singkat" data-en="Short">Pendek</option><option value="sedang" selected data-en="Medium">Sedang</option><option value="detail" data-en="Long">Panjang</option></select></label>
             <button id="sc-go" class="clay-btn clay-btn-primary" type="button" data-en="Make summary">Buat ringkasan</button>
@@ -1645,19 +1646,27 @@ window.addEventListener('DOMContentLoaded', () => {
       const snippet = Array.isArray(lines) ? lines.join(' ') : String(lines || '');
       const button = Object.assign(document.createElement('button'), {type: 'button', textContent: L(`Page ${page}`, `Halaman ${page}`)});
       if (snippet.trim()) button.append(Object.assign(document.createElement('span'), {textContent: snippet.replace(/\s+/g, ' ').trim().slice(0, 90)}));
-      button.addEventListener('click', () => showDocument(doc, page));
-      // the tick picks this page for the summary (the chooser in the Key points view lists the picked pages)
-      const box = Object.assign(document.createElement('input'), {type: 'checkbox', checked: chosenPages.has(page), title: L('Summarize this page', 'Ringkas halaman ini')});
-      box.setAttribute('aria-label', L(`Summarize page ${page}`, `Ringkas halaman ${page}`));
-      box.addEventListener('change', () => {
-        if (box.checked) chosenPages.add(page); else chosenPages.delete(page);
+      // a click picks (or un-picks) the page for the summary, no tick box: shift+click picks a range, double-click opens the page
+      button.setAttribute('aria-pressed', chosenPages.has(page) ? 'true' : 'false');
+      button.classList.toggle('is-picked', chosenPages.has(page));
+      button.title = L('Click to pick this page for the summary · double-click to open it', 'Klik untuk memilih halaman ini untuk ringkasan · klik dua kali untuk membukanya');
+      button.addEventListener('click', e => {
+        if (e.shiftKey && lastPicked) { const [a, b] = [Math.min(lastPicked, page), Math.max(lastPicked, page)]; for (let n = a; n <= b; n++) chosenPages.add(n); }
+        else if (chosenPages.has(page)) chosenPages.delete(page); else chosenPages.add(page);
+        lastPicked = page;
         $('#sc-pages').value = formatPages([...chosenPages].sort((x, y) => x - y));
         document.querySelector('input[name=sc-scope][value=pages]').checked = true;
+        paintPicked();
       });
-      const row = document.createElement('div'); row.className = 'page-row'; row.append(box, button);
+      button.addEventListener('dblclick', () => showDocument(doc, page));
+      const row = document.createElement('div'); row.className = 'page-row'; row.append(button);
       return row;
     }));
     updateChooser();
+  }
+  let lastPicked = 0;
+  function paintPicked() {
+    document.querySelectorAll('#page-nav-list .page-row>button').forEach((b, i) => { const on = chosenPages.has(i + 1); b.classList.toggle('is-picked', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   }
   function updateSelectAll() { $('#select-all').checked = sources.length > 0 && sources.every(s => s.active); }
   $('#select-all').addEventListener('change', () => { sources.forEach(s => s.active = $('#select-all').checked); renderSources(); remember(); });
@@ -1919,14 +1928,14 @@ window.addEventListener('DOMContentLoaded', () => {
   $('#sc-pages').addEventListener('input', () => {
     document.querySelector('input[name=sc-scope][value=pages]').checked = true;
     chosenPages.clear(); parsePages($('#sc-pages').value, doc?.pages || 0).forEach(p => chosenPages.add(p));
-    document.querySelectorAll('#page-nav-list .page-row>input').forEach((box, i) => { box.checked = chosenPages.has(i + 1); });
+    paintPicked();
   });
   $('#sc-go').addEventListener('click', () => {
     const all = document.querySelector('input[name=sc-scope]:checked').value === 'all';
     let pages = null;
     if (!all) {
       pages = doc?.pages ? parsePages($('#sc-pages').value, doc.pages) : [];
-      if (!pages.length) { status('#sc-status', L('Pick at least one page: tick it in the Pages list or type its number.', 'Pilih minimal satu halaman: centang di daftar Halaman atau ketik nomornya.'), true); return; }
+      if (!pages.length) { status('#sc-status', L('Pick at least one page: click it in the Pages list or type its number.', 'Pilih minimal satu halaman: klik di daftar Halaman atau ketik nomornya.'), true); return; }
     }
     status('#sc-status', '');
     summaryChoice = {pages, length: $('#sc-length').value};
