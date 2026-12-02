@@ -6,7 +6,7 @@
 <link rel="icon" type="image/png" href="assets/img/favicon.png?v=pro">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=pro">
 <title>Account — MyFlipbook</title>
-<script src="assets/i18n.js?v=credit-menu1"></script>
+<script src="assets/i18n.js?v=usage-pct1"></script>
 <link rel="stylesheet" href="assets/ui-clay.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -431,25 +431,28 @@
     let u;
     try{u=await MFAuth.api('GET','/api/auth/usage');}catch(e){return;}
     if(!u.limited)return;
-    const names={office:t('use.office','Conversions & links'),ai:t('use.ai','AI'),translate:t('use.translate','Book translation')};
+    const names={office:t('use.office','Conversions & links'),ai:t('use.ai','Credits'),translate:t('use.translate','Book translation'),voice:t('use.voice','Text-to-speech this month')};
     const rows=$('usageRows');rows.replaceChildren();
     let any=false;
+    // Percentages only (like Claude's limits): how much is used, and when it refills. No raw numbers.
+    const pctRow=(label,used,limit,refill)=>{
+      const pct=Math.min(100,Math.round(used/limit*100));
+      const bar=el('div',{className:'bar'},el('span',{className:pct>=90?'low':'',style:'width:'+pct+'%'}));
+      rows.append(el('div',{className:'row'},el('b',{textContent:label}),bar,el('span',{className:'clay-muted',textContent:pct+'% '+t('use.used','used')+(refill?' · '+refill:'')})));
+    };
+    const timeAt=ts=>t('use.refill','refills at')+' '+new Date(ts*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+    const dayAt=ts=>t('use.refill','refills at')+' '+new Date(ts*1000).toLocaleDateString([], {day:'numeric',month:'long'});
     Object.entries(u.quotas).forEach(([kind,q])=>{
+      if(!names[kind])return;
       if(q.limit===null){rows.append(el('div',{className:'row'},el('b',{textContent:names[kind]}),el('span',{className:'clay-muted',textContent:t('use.unlimited','Unlimited')}),el('span')));return;}
       any=true;
-      const left=Math.max(0,q.limit-q.used), pct=Math.min(100,left/q.limit*100);
-      const unit=kind==='translate'?t('use.chars','characters'):t('use.times','times');
-      const bar=el('div',{className:'bar'},el('span',{className:pct<20?'low':'',style:'width:'+pct+'%'}));
-      const when=q.resetAt?t('use.refill','refills at')+' '+new Date(q.resetAt*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):t('use.full','full');
-      rows.append(el('div',{className:'row'},el('b',{textContent:names[kind]}),bar,el('span',{className:'clay-muted',textContent:left.toLocaleString()+' / '+q.limit.toLocaleString()+' '+unit+' · '+when})));
-      // AI also has a monthly limit (Medium/Pro): its own row, refilling on the 1st
-      const m=q.month;
-      if(m){
-        const mLeft=Math.max(0,m.limit-m.used), mPct=Math.min(100,mLeft/m.limit*100);
-        const mBar=el('div',{className:'bar'},el('span',{className:mPct<20?'low':'',style:'width:'+mPct+'%'}));
-        const day=new Date(m.resetAt*1000).toLocaleDateString([], {day:'numeric',month:'long'});
-        rows.append(el('div',{className:'row'},el('b',{textContent:t('use.aiMonth','AI this month')}),mBar,el('span',{className:'clay-muted',textContent:mLeft.toLocaleString()+' / '+m.limit.toLocaleString()+' '+unit+' · '+t('use.refill','refills at')+' '+day})));
-        renderCredits(q.credits||0,mLeft);
+      if(kind==='voice'){pctRow(names[kind],q.used,q.limit,q.resetAt?dayAt(q.resetAt):'');return;}
+      pctRow(names[kind],q.used,q.limit,q.resetAt?timeAt(q.resetAt):'');
+      // credits also have a weekly (rolling 7 days) limit: its own row
+      const w=q.week;
+      if(w){
+        pctRow(t('use.aiWeek','Credits this week'),w.used,w.limit,w.resetAt?dayAt(w.resetAt):'');
+        renderCredits(q.credits||0,Math.max(0,w.limit-w.used));
       }
     });
     $('usageTitle').textContent=t('use.title','Your allowance (every {h} hours)').replace('{h}',Math.round(u.windowHours));

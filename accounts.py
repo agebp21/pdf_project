@@ -135,6 +135,10 @@ PAID = ('medium', 'pro')
 CREDIT_SCALE = 100
 AI_WINDOW = {'medium': 5_000, 'pro': 15_000}
 AI_MONTH = {'medium': 25_000, 'pro': 75_000}
+# Since 2 Dec 2026 the long allowance is rolling 7 days (like Claude): 4.3 weeks of it stay inside AI_MONTH,
+# so the cost guarantee of the month holds. Shown to members as a percentage only.
+AI_WEEK = {'medium': 5_800, 'pro': 17_400}
+WEEK = 7 * 86400
 
 
 def ai_limit(plan, period='month'):
@@ -144,11 +148,11 @@ def ai_limit(plan, period='month'):
     override = ai_quota_settings.limit(plan, period)
     if override is not None:
         return None if override == 0 else override
-    key = f'QUOTA_{plan.upper()}_AI' + ('_MONTH' if period == 'month' else '')
+    key = f'QUOTA_{plan.upper()}_AI' + {'month': '_MONTH', 'week': '_WEEK'}.get(period, '')
     value = os.environ.get(key, '').strip()
     if value:
         return None if value.lower() in ('0', 'none', 'unlimited') else int(value)
-    return (AI_MONTH if period == 'month' else AI_WINDOW)[plan]
+    return {'month': AI_MONTH, 'week': AI_WEEK}.get(period, AI_WINDOW)[plan]
 
 
 # AI credit packs (owner, 2026-11-02; in credits since 1 Dec 2026): more AI credits for a Medium/Pro

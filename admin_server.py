@@ -238,7 +238,7 @@ def ai_usage_rows(db, rows, now):
     """Read AI question counts for one member page in a single read-only query."""
     if not rows:
         return {}
-    month_start, month_end = accounts.month_bounds(now)
+    week_start = now - accounts.WEEK
     try:
         window = max(1, int(float(os.environ.get('QUOTA_WINDOW_HOURS', '5')) * 3600))
     except ValueError:
@@ -249,11 +249,12 @@ def ai_usage_rows(db, rows, now):
         ids = [r['id'] for r in rows]
         slots = ','.join('?' for _ in ids)
         query = f'''SELECT user_id,
-                    SUM(CASE WHEN at>=? AND at<? THEN amount ELSE 0 END) AS month_used,
+                    SUM(CASE WHEN at>? THEN amount ELSE 0 END) AS week_used,
+                    MIN(CASE WHEN at>? THEN at END) AS week_first,
                     SUM(CASE WHEN at>? THEN amount ELSE 0 END) AS window_used,
                     MIN(CASE WHEN at>? THEN at END) AS window_first
                     FROM usage WHERE kind='ai' AND at>=? AND user_id IN ({slots}) GROUP BY user_id'''
-        args = [month_start, month_end, window_start, window_start, min(month_start, window_start), *ids]
+        args = [week_start, week_start, window_start, window_start, min(week_start, window_start), *ids]
         counts = {r['user_id']: r for r in db.execute(query, args)}
     result = {}
     for r in rows:
@@ -261,8 +262,9 @@ def ai_usage_rows(db, rows, now):
         tier = r['plan'] if paid_active(r, now) and r['plan'] in accounts.PAID else 'basic'
         first = usage['window_first'] if usage else None
         result[r['id']] = dict(
-            month=dict(used=usage['month_used'] if usage else 0,
-                       limit=accounts.ai_limit(tier, 'month'), resetAt=month_end),
+            week=dict(used=usage['week_used'] if usage else 0,
+                      limit=accounts.ai_limit(tier, 'week'),
+                      resetAt=usage['week_first'] + accounts.WEEK if usage and usage['week_first'] else None),
             window=dict(used=usage['window_used'] if usage else 0,
                         limit=accounts.ai_limit(tier, 'window'), resetAt=first + window if first else None,
                         hours=window / 3600),
@@ -887,7 +889,7 @@ class AdminHandler(BaseHTTPRequestHandler):
                                      'promos': settings['promos']})
             elif url.path == '/api/ai-quotas':
                 self.send_json(200, {'limits': {f'{plan}_{period}': accounts.ai_limit(plan, period)
-                                                for plan in accounts.PAID for period in ('month', 'window')},
+                                                for plan in accounts.PAID for period in ('week', 'window')},
                                      'custom': bool(ai_quota_settings.overrides())})
             else:
                 self.send_json(404, {'error': 'Tidak ditemukan.'})

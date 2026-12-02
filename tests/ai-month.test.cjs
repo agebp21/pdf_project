@@ -22,44 +22,44 @@ const allowance = make('aiAllowance', fs.readFileSync(path.join(root, 'assets/fl
 const aiLeft = make('aiLeft', fs.readFileSync(path.join(root, 'notebook.html'), 'utf8'));
 const end = Date.UTC(2026, 11, 1, 0, 0) / 1000 - 7 * 3600;      // 1 December, Jakarta
 const day = new Date(end * 1000).toLocaleDateString('id-ID', { day: 'numeric', month: 'long' });
-const at = n => ({ limited: true, quotas: { ai: { used: 3, limit: 50, resetAt: null, month: { used: n, limit: 600, resetAt: end } } } });
+const at = n => ({ limited: true, quotas: { ai: { used: 3, limit: 50, resetAt: null, week: { used: n, limit: 600, resetAt: end } } } });
 
 (async () => {
   usage = at(100);
-  assert.equal((await allowance()).text, 'Kredit AI terpakai: 3 dari 50', 'early in the month: the 5-hour line only');
+  assert.equal((await allowance()).text, 'Kredit terpakai: 6%', 'early in the month: the 5-hour line only');
   usage = at(500);
   let a = await allowance();
-  assert.equal(a.text, 'Kredit AI terpakai: 3 dari 50 · bulan ini 500 dari 600', 'past 80% of the month: said too');
+  assert.equal(a.text, 'Kredit terpakai: 6% · minggu ini 83%', 'past 80% of the month: said too');
   assert.equal(a.out, false);
   usage = at(600);
   a = await allowance();
-  assert.deepEqual(a, { out: true, used: 600, limit: 600, text: `Kredit AI bulan ini habis · terisi lagi ${day}`,
-    link: { text: 'Beli kredit AI', href: 'account.html#ai-credits' } }, 'month used up: a link to buy AI credits');
+  assert.deepEqual(a, { out: true, used: 600, limit: 600, text: `Kredit minggu ini habis · terisi lagi ${day}`,
+    link: { text: 'Beli kredit', href: 'account.html#ai-credits' } }, 'month used up: a link to buy AI credits');
   // bought credits go on past the month
   usage = at(600); usage.quotas.ai.credits = 42;
   a = await allowance();
   assert.equal(a.out, false); assert.equal(a.link, undefined);
-  assert.equal(a.text, 'Kredit AI terpakai: 3 dari 50 · memakai kredit AI tambahan: sisa 42');
+  assert.equal(a.text, 'Kredit terpakai: 6% · memakai kredit tambahan: sisa 42');
   await aiLeft();
-  assert.equal(w.document.querySelector('#ai-left span').textContent, 'Kredit AI terpakai: 3 dari 50 · memakai kredit AI tambahan: sisa 42');
+  assert.equal(w.document.querySelector('#ai-left span').textContent, 'Kredit terpakai: 6% · memakai kredit tambahan: sisa 42');
   assert.equal(w.document.querySelector('#ai-left .ai-buy'), null);
   usage = at(600);
 
   await aiLeft();
   const out = w.document.querySelector('#ai-left');
   assert.equal(out.hidden, false);
-  assert.equal(out.querySelector('span').textContent, `Kredit AI bulan ini habis · terisi lagi ${day}`);
+  assert.equal(out.querySelector('span').textContent, `Kredit minggu ini habis · terisi lagi ${day}`);
   assert.ok(out.classList.contains('is-out'));
   assert.equal(out.querySelector('.ai-bar i').style.width, '100%');
   assert.equal(out.querySelector('.ai-buy').getAttribute('href'), 'account.html#ai-credits');
-  assert.equal(out.querySelector('.ai-buy').textContent, 'Beli kredit AI');
+  assert.equal(out.querySelector('.ai-buy').textContent, 'Beli kredit');
   assert.ok(out.querySelector('.ai-bar').classList.contains('is-out'));
   usage = at(500);
   await aiLeft();
-  assert.equal(out.querySelector('span').textContent, 'Kredit AI terpakai: 3 dari 50 · bulan ini 500 dari 600');
+  assert.equal(out.querySelector('span').textContent, 'Kredit terpakai: 6% · minggu ini 83%');
   assert.equal(out.querySelector('.ai-bar i').style.width, '6%');
   assert.ok(!out.classList.contains('is-out'));
   usage = { limited: true, quotas: { ai: { used: 3, limit: 50, resetAt: null } } };
-  assert.equal((await allowance()).text, 'Kredit AI terpakai: 3 dari 50', 'no monthly limit: as before');
+  assert.equal((await allowance()).text, 'Kredit terpakai: 6%', 'no monthly limit: as before');
   console.log('PASS ai month: both chats show the monthly AI quota near its end and when used up');
 })().catch(e => { console.error(e); process.exit(1); });

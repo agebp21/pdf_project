@@ -284,9 +284,9 @@ def summary_words_limit(user):
     return accounts.SUMMARY_WORDS.get(tier)
 
 
-def ai_month_limit(user):
-    """The member's AI questions per month, None = no monthly limit (Basic has no AI at all)."""
-    return accounts.ai_limit(user['plan'], 'month')
+def ai_week_limit(user):
+    """The member's AI credits per rolling 7 days, None = no limit (Basic has no AI at all)."""
+    return accounts.ai_limit(user['plan'], 'week')
 
 
 def month_label(ts):
@@ -4293,15 +4293,16 @@ class Handler(SimpleHTTPRequestHandler):
             back = time.strftime('%H:%M', time.localtime((first or now) + window))
             raise accounts.AccountError(429, f'{"Kredit AI per 5 jam" if kind == "ai" else "Jatah " + QUOTA_LABELS[kind]} habis untuk sementara — terisi lagi pukul {back}. '
                                              'Upgrade ke Medium atau Pro untuk jatah lebih besar.')
-        month = ai_month_limit(user) if kind == 'ai' else None
-        if month is not None:
-            start, end = accounts.month_bounds(now)
-            # past the month's questions, an AI credit pack (accounts.AI_PACKS) pays for them
-            if store.usage_in(user['id'], 'ai', start - 1)[0] + amount > month and not store.use_ai_credits(user['id'], amount):
+        week = ai_week_limit(user) if kind == 'ai' else None
+        if week is not None:
+            used_week, first_week = store.usage_in(user['id'], 'ai', now - accounts.WEEK)
+            # past the week's credits, an AI credit pack (accounts.AI_PACKS) pays for them
+            if used_week + amount > week and not store.use_ai_credits(user['id'], amount):
                 upgrade = user['plan'] != 'pro'
-                raise accounts.AccountError(429, f'Kredit AI bulan ini sudah habis — terisi lagi {month_label(end)}. '
-                                                 + ('Beli kredit AI di halaman Akun, atau upgrade ke Pro.' if upgrade else
-                                                    'Beli kredit AI di halaman Akun untuk lanjut sekarang.'), upgrade=upgrade)
+                end = (first_week or now) + accounts.WEEK
+                raise accounts.AccountError(429, f'Kredit minggu ini sudah habis — terisi lagi {month_label(end)}. '
+                                                 + ('Beli kredit di halaman Akun, atau upgrade ke Pro.' if upgrade else
+                                                    'Beli kredit di halaman Akun untuk lanjut sekarang.'), upgrade=upgrade)
         store.spend(user['id'], kind, amount, now)
 
     def summary_words(self, user):
@@ -4339,10 +4340,10 @@ class Handler(SimpleHTTPRequestHandler):
             limit = quota_limit(user, kind)
             used, first = get_accounts().usage_in(user['id'], kind, now - window)
             out[kind] = dict(used=used, limit=limit, resetAt=(first + window) if first else None)
-            month = ai_month_limit(user) if kind == 'ai' else None
-            if month is not None:
-                start, end = accounts.month_bounds(now)
-                out[kind]['month'] = dict(used=get_accounts().usage_in(user['id'], 'ai', start - 1)[0], limit=month, resetAt=end)
+            week = ai_week_limit(user) if kind == 'ai' else None
+            if week is not None:
+                used_week, first_week = get_accounts().usage_in(user['id'], 'ai', now - accounts.WEEK)
+                out[kind]['week'] = dict(used=used_week, limit=week, resetAt=(first_week + accounts.WEEK) if first_week else None)
                 out[kind]['credits'] = get_accounts().ai_credits(user['id'])
         # Gemini's voice this month (the account menu's Penggunaan)
         voice = speak_month_limit(user)

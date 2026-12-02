@@ -6,7 +6,8 @@ import secrets
 import threading
 
 ROOT = Path(__file__).resolve().parent
-KEYS = ('medium_month', 'medium_window', 'pro_month', 'pro_window')
+KEYS = ('medium_week', 'medium_window', 'pro_week', 'pro_window')
+LEGACY = ('medium_month', 'pro_month')      # saved before the weekly allowance: kept in the file, no longer used
 LOCK = threading.RLock()
 MAX = 10_000_000          # credits (questions before 1 Dec 2026)
 
@@ -20,7 +21,7 @@ def overrides():
     if not path.is_file():
         return {}
     data = json.loads(path.read_text(encoding='utf-8'))
-    if not isinstance(data, dict) or set(data) - set(KEYS) or any(
+    if not isinstance(data, dict) or set(data) - set(KEYS) - set(LEGACY) or any(
             not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= MAX
             for value in data.values()):
         raise ValueError('Konfigurasi kuota AI rusak.')

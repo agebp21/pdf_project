@@ -20,7 +20,7 @@
 <script src="assets/i18n.js"></script>
 <script defer src="/assets/site-header.js?v=2"></script>
 <script defer src="assets/auth.js"></script>
-<script defer src="assets/side-account.js?v=12"></script>
+<script defer src="assets/side-account.js?v=13"></script>
 <script defer src="assets/mf-dialog.js"></script>
 <script defer src="assets/add-source.js"></script>
 <script defer src="assets/pdf-layout.js"></script>
@@ -2501,19 +2501,20 @@ window.addEventListener('DOMContentLoaded', () => {
     try { const r = await fetch('/api/auth/usage', {cache: 'no-store'}); if (r.ok) u = await r.json(); } catch (e) {}
     const ai = u && u.limited && u.quotas && u.quotas.ai;
     if (!ai || ai.limit == null) { out.hidden = true; return; }
-    // the month's questions (on top of the 5-hour window): used up, that is what the member sees
-    const m = ai.month, day = m && new Date(m.resetAt * 1000).toLocaleDateString(L('en-GB', 'id-ID'), {day: 'numeric', month: 'long'});
+    // the week's credits (on top of the 5-hour window): used up, that is what the member sees
+    const m = ai.week, day = m && m.resetAt && new Date(m.resetAt * 1000).toLocaleDateString(L('en-GB', 'id-ID'), {day: 'numeric', month: 'long'});
     // past it, bought AI credits go on (accounts.AI_PACKS); none left: a link to buy them
     const n = x => Number(x || 0).toLocaleString('id-ID');      // credits in thousands (1 Dec 2026)
-    const credits = ai.credits || 0, monthOut = !!m && m.used >= m.limit, stopped = monthOut && !credits;
+    const pc = x => Math.min(100, Math.round(x.used / x.limit * 100));      // members see percentages only
+    const credits = ai.credits || 0, weekOut = !!m && m.used >= m.limit, stopped = weekOut && !credits;
     const left = stopped ? 0 : Math.max(0, ai.limit - ai.used);
     const at = ai.resetAt ? new Date(ai.resetAt * 1000).toLocaleTimeString(L('en-GB', 'id-ID'), {hour: '2-digit', minute: '2-digit'}) : '';
-    const text = stopped ? L(`This month's AI credits are used up · refill on ${day}`, `Kredit AI bulan ini habis · terisi lagi ${day}`)
+    const text = stopped ? L(`This week's credits are used up · refill on ${day}`, `Kredit minggu ini habis · terisi lagi ${day}`)
       : (left
-        ? L(`AI credits used: ${n(ai.used)} of ${n(ai.limit)}`, `Kredit AI terpakai: ${n(ai.used)} dari ${n(ai.limit)}`) + (at ? L(` · refills at ${at}`, ` · terisi lagi pukul ${at}`) : '')
-        : L(`AI credits used up · refill at ${at}`, `Kredit AI habis · terisi lagi pukul ${at}`))
-        + (monthOut ? L(` · using extra AI credits: ${n(credits)} left`, ` · memakai kredit AI tambahan: sisa ${n(credits)}`)
-          : m && m.used >= m.limit * 0.8 ? L(` · this month ${n(m.used)} of ${n(m.limit)}`, ` · bulan ini ${n(m.used)} dari ${n(m.limit)}`) : '');
+        ? L(`Credits used: ${pc(ai)}%`, `Kredit terpakai: ${pc(ai)}%`) + (at ? L(` · refills at ${at}`, ` · terisi lagi pukul ${at}`) : '')
+        : L(`Credits used up · refill at ${at}`, `Kredit habis · terisi lagi pukul ${at}`))
+        + (weekOut ? L(` · using extra credits: ${n(credits)} left`, ` · memakai kredit tambahan: sisa ${n(credits)}`)
+          : m && m.used >= m.limit * 0.8 ? L(` · this week ${pc(m)}%`, ` · minggu ini ${pc(m)}%`) : '');
     // a bar of what is used: green, amber past 80%, red when used up
     const pct = stopped ? 100 : Math.min(100, Math.round(ai.used / ai.limit * 100));
     const bar = Object.assign(document.createElement('span'), {className: 'ai-bar' + (pct >= 100 ? ' is-out' : pct >= 80 ? ' is-low' : '')});
@@ -2522,7 +2523,7 @@ window.addEventListener('DOMContentLoaded', () => {
     bar.append(Object.assign(document.createElement('i'), {style: `width:${pct}%`}));
     out.replaceChildren(Object.assign(document.createElement('span'), {textContent: text}), bar);
     if (stopped) out.insertBefore(Object.assign(document.createElement('a'), {className: 'ai-buy', href: 'account.html#ai-credits', target: '_blank', rel: 'noopener',
-      textContent: L('Buy AI credits', 'Beli kredit AI')}), bar);
+      textContent: L('Buy credits', 'Beli kredit')}), bar);
     out.classList.toggle('is-out', !left);
     out.hidden = false;
   }

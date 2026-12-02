@@ -922,21 +922,22 @@
     try { const r = await fetch('/api/auth/usage', {cache: 'no-store'}); if (r.ok) u = await r.json(); } catch (e) {}
     const ai = u && u.limited && u.quotas && u.quotas.ai;
     if (!ai || ai.limit == null) return null;
-    // the month's questions (on top of the 5-hour window): used up, that is what the member sees
-    const m = ai.month, day = m && new Date(m.resetAt * 1000).toLocaleDateString(L('en-GB', 'id-ID'), {day: 'numeric', month: 'long'});
+    // the week's credits (on top of the 5-hour window): used up, that is what the member sees
+    const m = ai.week, day = m && m.resetAt && new Date(m.resetAt * 1000).toLocaleDateString(L('en-GB', 'id-ID'), {day: 'numeric', month: 'long'});
     // past it, bought AI credits go on (accounts.AI_PACKS); none left: a link to buy them
     const n = x => Number(x || 0).toLocaleString('id-ID');      // credits in thousands (1 Dec 2026)
-    const credits = ai.credits || 0, monthOut = !!m && m.used >= m.limit;
-    if (monthOut && !credits) return {out: true, used: m.limit, limit: m.limit,
-      text: L(`This month's AI credits are used up · refill on ${day}`, `Kredit AI bulan ini habis · terisi lagi ${day}`),
-      link: {text: L('Buy AI credits', 'Beli kredit AI'), href: 'account.html#ai-credits'}};
+    const pc = x => Math.min(100, Math.round(x.used / x.limit * 100));      // members see percentages only
+    const credits = ai.credits || 0, weekOut = !!m && m.used >= m.limit;
+    if (weekOut && !credits) return {out: true, used: m.limit, limit: m.limit,
+      text: L(`This week's credits are used up · refill on ${day}`, `Kredit minggu ini habis · terisi lagi ${day}`),
+      link: {text: L('Buy credits', 'Beli kredit'), href: 'account.html#ai-credits'}};
     const left = Math.max(0, ai.limit - ai.used);
     const at = ai.resetAt ? new Date(ai.resetAt * 1000).toLocaleTimeString(L('en-GB', 'id-ID'), {hour: '2-digit', minute: '2-digit'}) : '';
     return {out: !left, used: ai.used, limit: ai.limit, text: (left
-      ? L(`AI credits used: ${n(ai.used)} of ${n(ai.limit)}`, `Kredit AI terpakai: ${n(ai.used)} dari ${n(ai.limit)}`) + (at ? L(` · refills at ${at}`, ` · terisi lagi pukul ${at}`) : '')
-      : L(`AI credits used up · refill at ${at}`, `Kredit AI habis · terisi lagi pukul ${at}`))
-      + (monthOut ? L(` · using extra AI credits: ${n(credits)} left`, ` · memakai kredit AI tambahan: sisa ${n(credits)}`)
-        : m && m.used >= m.limit * 0.8 ? L(` · this month ${n(m.used)} of ${n(m.limit)}`, ` · bulan ini ${n(m.used)} dari ${n(m.limit)}`) : '')};
+      ? L(`Credits used: ${pc(ai)}%`, `Kredit terpakai: ${pc(ai)}%`) + (at ? L(` · refills at ${at}`, ` · terisi lagi pukul ${at}`) : '')
+      : L(`Credits used up · refill at ${at}`, `Kredit habis · terisi lagi pukul ${at}`))
+      + (weekOut ? L(` · using extra credits: ${n(credits)} left`, ` · memakai kredit tambahan: sisa ${n(credits)}`)
+        : m && m.used >= m.limit * 0.8 ? L(` · this week ${pc(m)}%`, ` · minggu ini ${pc(m)}%`) : '')};
   }
   // Chat under a highlight's note: the question about that passage, answered by the server's
   // AI (ASK_MODEL, Gemini) from its page and the pages beside it; page citations stay as "hlm. N".

@@ -16,10 +16,10 @@ class PlanBreakdownTests(unittest.TestCase):
         page = seo.harga_html()
         self.assertIn('id="rincian"', page)
         for plan in ('medium', 'pro'):
-            self.assertIn(f'{seo._num(accounts.ai_limit(plan, "month"))} kredit', page)
+            self.assertIn(f'{seo._num(accounts.ai_limit(plan, "week"))} kredit', page)
             self.assertIn(f'{seo._num(accounts.ai_limit(plan, "window"))} kredit', page)
-        self.assertIn('25.000 kredit', page); self.assertIn('75.000 kredit', page)      # owner, 1 Dec 2026
-        self.assertIn('± 250 pertanyaan', page); self.assertIn('± 750 pertanyaan', page)
+        self.assertIn('5.800 kredit', page); self.assertIn('17.400 kredit', page)      # owner, 2 Dec 2026
+        self.assertIn('± 58 pertanyaan', page); self.assertIn('± 174 pertanyaan', page)
         self.assertNotIn('Pemakaian kredit per fitur', page); self.assertNotIn('kredit tambahan', page)   # taken out (owner, 1 Dec 2026)
         self.assertNotIn('35.000', page); self.assertNotIn('60.000', page)   # summary words stay ours (owner, 2026-10-20)
         self.assertIn('50 buku · 1 GB', page); self.assertIn('200 buku · 5 GB', page)

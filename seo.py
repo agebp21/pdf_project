@@ -1014,7 +1014,7 @@ def plan_numbers(plan):
     books, size = library.LIMITS[plan]
     translate_default = {'basic': 10_000, 'medium': 400_000, 'pro': None}[plan]          # server.QUOTAS
     voice = _env_limit(f'SPEAK_MONTH_{plan.upper()}', {'medium': 150, 'pro': 400}[plan]) if plan in accounts.PAID else 0   # server.SPEAK_MONTH
-    return dict(window=accounts.ai_limit(plan, 'window'), month=accounts.ai_limit(plan, 'month'), voice=voice,
+    return dict(window=accounts.ai_limit(plan, 'window'), week=accounts.ai_limit(plan, 'week'), voice=voice,
                 translate=_env_limit(f'QUOTA_{plan.upper()}_TRANSLATE', translate_default),
                 books=books, gb=size // (1024 * 1024 * 1024))
 
@@ -1050,7 +1050,7 @@ def plan_breakdown():
 
     rows = [
         (('Penggunaan', 'Usage'), [
-            ('Kredit per bulan', 'Credits per month', lambda k: credit(nums[k]['month']) if paid(k) else BK_DASH),
+            ('Kredit per minggu', 'Credits per week', lambda k: credit(nums[k]['week']) if paid(k) else BK_DASH),
             ('Batas per 5 jam', 'Limit per 5 hours', lambda k: credit(nums[k]['window'], False) if paid(k) else BK_DASH),
             ('Text-to-speech per bulan', 'Text-to-speech per month',
              lambda k: BK_DASH if not paid(k) else unlimited if nums[k]['voice'] is None
