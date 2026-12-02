@@ -6,7 +6,7 @@
 <link rel="icon" type="image/png" href="assets/img/favicon.png?v=pro">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=pro">
 <title>Account — MyFlipbook</title>
-<script src="assets/i18n.js?v=usage-pct1"></script>
+<script src="assets/i18n.js?v=usage-pct3"></script>
 <link rel="stylesheet" href="assets/ui-clay.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -82,11 +82,12 @@
   .orders{padding:6px 8px;overflow-x:auto}
   .usage{padding:16px 22px;margin:18px 0}
   .usage h2{margin:0 0 8px;font-size:17px}
-  .usage .row{display:grid;grid-template-columns:150px 1fr 220px;gap:10px;align-items:center;font-size:13px;margin:6px 0}
+  .usage .row{font-size:13px;margin:14px 0}
+  .usage .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px;font-size:14px}
+  .usage .note{margin-top:5px;font-size:12px}
   .usage .bar{height:8px;border-radius:999px;background:#f1ece2;overflow:hidden}
   .usage .bar span{display:block;height:100%;background:#1a3c34;border-radius:999px}
   .usage .bar span.low{background:#e8590c}
-  @media (max-width:560px){.usage .row{grid-template-columns:1fr;gap:4px}}
   .credits{padding:16px 22px;margin:18px 0}
   .credits h2{margin:0 0 6px;font-size:17px}
   .credits .packs{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
@@ -434,24 +435,29 @@
     const names={office:t('use.office','Conversions & links'),ai:t('use.ai','Credits'),translate:t('use.translate','Book translation'),voice:t('use.voice','Text-to-speech this month')};
     const rows=$('usageRows');rows.replaceChildren();
     let any=false;
-    // Percentages only (like Claude's limits): how much is used, and when it refills. No raw numbers.
+    // Percentages only (like Claude's limits): label and percent on one line, a thin bar, then when it refills.
     const pctRow=(label,used,limit,refill)=>{
       const pct=Math.min(100,Math.round(used/limit*100));
       const bar=el('div',{className:'bar'},el('span',{className:pct>=90?'low':'',style:'width:'+pct+'%'}));
-      rows.append(el('div',{className:'row'},el('b',{textContent:label}),bar,el('span',{className:'clay-muted',textContent:pct+'% '+t('use.used','used')+(refill?' · '+refill:'')})));
+      rows.append(el('div',{className:'row'},
+        el('div',{className:'top'},el('b',{textContent:label}),el('span',{textContent:pct+'%'})),
+        bar,
+        refill?el('div',{className:'clay-muted note',textContent:refill}):''));
     };
-    const timeAt=ts=>t('use.refill','refills at')+' '+new Date(ts*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
-    const dayAt=ts=>t('use.refill','refills at')+' '+new Date(ts*1000).toLocaleDateString([], {day:'numeric',month:'long'});
+    const loc=lang()==='id-ID'?'id-ID':'en-GB';
+    const timeAt=ts=>t('use.refill','refills at')+' '+new Date(ts*1000).toLocaleTimeString(loc,{hour:'2-digit',minute:'2-digit'});
+    const dayAt=ts=>t('use.refill','refills at')+' '+new Date(ts*1000).toLocaleString(loc,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    const hrs=Math.round(u.windowHours);
     Object.entries(u.quotas).forEach(([kind,q])=>{
       if(!names[kind])return;
-      if(q.limit===null){rows.append(el('div',{className:'row'},el('b',{textContent:names[kind]}),el('span',{className:'clay-muted',textContent:t('use.unlimited','Unlimited')}),el('span')));return;}
+      if(q.limit===null){rows.append(el('div',{className:'row'},el('div',{className:'top'},el('b',{textContent:names[kind]}),el('span',{textContent:t('use.unlimited','Unlimited')}))));return;}
       any=true;
       if(kind==='voice'){pctRow(names[kind],q.used,q.limit,q.resetAt?dayAt(q.resetAt):'');return;}
-      pctRow(names[kind],q.used,q.limit,q.resetAt?timeAt(q.resetAt):'');
+      pctRow(kind==='ai'?names[kind]+' ('+hrs+' '+t('use.hr','hr')+')':names[kind],q.used,q.limit,q.resetAt?timeAt(q.resetAt):'');
       // credits also have a weekly (rolling 7 days) limit: its own row
       const w=q.week;
       if(w){
-        pctRow(t('use.aiWeek','Credits this week'),w.used,w.limit,w.resetAt?dayAt(w.resetAt):'');
+        pctRow(names.ai+' (7 '+t('use.day','days')+')',w.used,w.limit,w.resetAt?dayAt(w.resetAt):'');
         renderCredits(q.credits||0,Math.max(0,w.limit-w.used));
       }
     });
