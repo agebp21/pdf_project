@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **2 Des 2026 — LIVE (klik halaman = satu seleksi, 99277f0):** notebook.html: di layar lebar klik halaman di sidebar hanya memilih halaman itu; Ctrl/Cmd+klik menambah/melepas, Shift+klik rentang; layar sempit tetap tambah/lepas per ketukan. Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (pindah halaman menggeser seleksi, d4b3e69):** notebook.html: tombol ← → di atas dokumen memindahkan seleksi di daftar Halaman (halaman baru terpilih, sebelumnya tidak), kolom Halaman pilihan ringkasan ikut, daftar menggulir ke baris terpilih. Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (dokumen kanan satu halaman, 87e1a07):** notebook.html: dokumen asli di tampilan dua kolom menampilkan satu halaman (awal halaman 1, klik halaman di sidebar atau tombol ← → untuk pindah, penanda n / total); layar sempit tetap daftar yang digulir. Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (panel Penggunaan kembali persen, 49cab9b):** side-account.js ?v=22 dan i18n ?v=usage-pct4: panel Penggunaan (sidebar) dan kartu Jatah pemakaian (Akun) hanya menampilkan persen terpakai + waktu isi ulang; angka kredit hanya di baris nama paket. Cadangan kode di VPS, service direstart.
