@@ -7,6 +7,8 @@
 
 ## Log terbaru
 
+- **2 Des 2026 — LIVE (loading per bab):** notebook.html: status per baris bab E-book/Artikel/Jurnal (Menulis… N dtk, Menunggu giliran, Selesai, Gagal) dan tombol "Tulis semua bagian dengan AI" (berurutan, konfirmasi kredit, bisa dihentikan). Server tidak berubah, hanya di-restart bersama paket.
+
 - **2 Des 2026 — LIVE (cache ringkasan):** summarize_cached di server.py (hash teks+model+opsi, 24 jam, maks 300, SUMMARY_CACHE_HOURS=0 untuk mati); pesan antre setelah 25 dtk di notebook.html. Server di-restart.
 
 - **2 Des 2026 — LIVE (AI Ringkasan pilihan):** notebook.html tidak meringkas otomatis setelah tambah sumber; kotak "Ringkas bagian mana?" (halaman pilihan lewat centang di daftar Halaman / ketik, atau seluruh dokumen, + panjang) lalu tombol Buat ringkasan; daftar Halaman tanpa scroll sendiri (satu scrollbar). Server tidak berubah (hanya notebook.html).
