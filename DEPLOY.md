@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **2 Des 2026 — LIVE (satu scrollbar, 8c6b8ae):** notebook.html: tampilan dua kolom hanya menampilkan scrollbar dokumen di tepi kanan; kolom chat tetap bisa digulir dengan roda. Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (layar terbagi dua, c478459):** notebook.html: di layar >=1100px AI Ringkasan dibagi dua, kiri ringkasan/chat, kanan dokumen asli selalu terbuka (tab Dokumen disembunyikan); klik halaman di sidebar menggulir dokumen; layar sempit tetap tab. Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (cache sum-chat1):** flipbook.html layout.js dan flipbook.js ?v=sum-chat1 supaya browser memuat fitur ringkasan baru. Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (ringkasan + kuota realtime, e1734d6):** layout.js/flipbook.js: saran pertanyaan selalu muncul (followUps), tombol Unduh (.txt/.doc), progres Dengarkan/Duo, kartu ringkasan di tengah, Terjemahkan ikut menerjemahkan chat; side-account.js ?v=15: event mf-usage setelah pemakaian AI + muat ulang 20 dtk, bar kredit coba Basic di AI Ringkasan; account.html muat ulang saat tab aktif. Cadangan kode di VPS, service direstart.
