@@ -2989,7 +2989,7 @@
         }
       }
       card.appendChild(el('p', 'book-sum-label', t('Translator', 'Penerjemah')));
-      card.appendChild(chipRow([['ai', t('✨ AI', '✨ AI')]].concat(freeFor(pick.lang) ? [['free', t('⚡ Quick machine', '⚡ Mesin cepat')]] : []), pick.engine,
+      card.appendChild(chipRow([['ai', t('✨ AI', '✨ AI')]].concat(freeFor(pick.lang) ? [['free', t('⚡ Standard translation', '⚡ Terjemahan biasa')]] : []), pick.engine,
         engine => { pick.engine = engine; pick.touched = true; openMenu(); }));
       card.appendChild(el('p', 'book-sum-hint', pick.engine === 'ai'
         ? t('Natural, careful wording', 'Lebih natural dan rapi')
@@ -3010,7 +3010,7 @@
       const guess = options.estimate ? options.estimate(lang, range, engine) || {} : {};
       const where = range ? span(range[0], range[1]) : t('Whole book', 'Semua halaman');
       card.appendChild(el('p', 'book-sum-picked', [nameOf(lang), where + (guess.pages ? ' (' + guess.pages + t(' pages to do', ' hlm. diproses') + ')' : ''),
-        engine === 'ai' ? 'AI' : t('Quick machine', 'Mesin cepat')].join(' · ')));
+        engine === 'ai' ? 'AI' : t('Standard translation', 'Terjemahan biasa')].join(' · ')));
       const cost = el('p', 'book-sum-cost');
       cost.appendChild(el('b', '', engine === 'ai' ? t('About ', 'Perkiraan ± ') + Math.max(1, guess.credits || 1) + t(' AI credits.', ' kredit AI.') : t('No AI credit.', 'Tanpa kredit AI.')));
       card.appendChild(cost);

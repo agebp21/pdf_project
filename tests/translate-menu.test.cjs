@@ -32,9 +32,9 @@ const chip = text => [...w.document.querySelectorAll('.book-sum-chip')].find(c =
   assert.ok($('.book-sum-picker'), 'a press opens the menu');
   const langChips = [...w.document.querySelectorAll('.book-sum-chips')][0];
   assert.deepEqual([...langChips.children].map(c => c.textContent), ['Inggris', 'Melayu', 'Spanyol', 'Arab', 'Mandarin', 'Jepang', 'Korea'], 'no "Show" row yet, the original is left out');
-  assert.ok(chip('⚡ Mesin cepat'), 'English: the free machine is offered');
+  assert.ok(chip('⚡ Terjemahan biasa'), 'English: the free machine is offered');
   chip('Jepang').click();
-  assert.equal(chip('⚡ Mesin cepat'), undefined, 'Japanese: AI only');
+  assert.equal(chip('⚡ Terjemahan biasa'), undefined, 'Japanese: AI only');
   chip('Halaman ini').click();
   assert.match($('.book-sum-hint').textContent, /Halaman 4–5/);
   $('.book-sum-cancel').click(); assert.equal($('.book-sum-picker'), null, 'Batal closes');
@@ -54,7 +54,7 @@ const chip = text => [...w.document.querySelectorAll('.book-sum-chip')].find(c =
   button.click();
   assert.ok(chip('Asli · ID') && chip('Jepang'), 'Show row: the original and the editions');
   chip('Asli · ID').click(); assert.equal(shown[shown.length - 1], 'id-ID');
-  button.click(); chip('Inggris').click(); chip('Semua halaman').click(); chip('⚡ Mesin cepat').click();
+  button.click(); chip('Inggris').click(); chip('Semua halaman').click(); chip('⚡ Terjemahan biasa').click();
   $('.book-sum-go').click(); await tick();
   assert.match($('.book-sum-cost').textContent, /Tanpa kredit AI/);
   $('.book-sum-go').click(); await tick(); await tick();
