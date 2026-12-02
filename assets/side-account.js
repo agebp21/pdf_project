@@ -105,6 +105,7 @@ body.fb-chat aside .side-acct-usage a.u-more,.side-acct-menu .side-acct-usage a.
       if (q.ai.week) meter(panel, L('Credits (weekly)', 'Kredit (mingguan)'), q.ai.week.used, q.ai.week.limit, q.ai.week.resetAt ? L('Refills on ', 'Terisi lagi ') + when(q.ai.week.resetAt, true) : L('Full', 'Penuh'));
       if (q.ai.credits) meter(panel, L('Extra credits', 'Kredit tambahan'), q.ai.credits, null, L('Used once the weekly credits run out', 'Dipakai bila kredit mingguan habis'), L(num(q.ai.credits) + ' left', 'sisa ' + num(q.ai.credits)));
     }
+    if (q.trial) meter(panel, L('Free trial credits', 'Kredit coba gratis'), q.trial.used, q.trial.limit, q.trial.resetAt ? L('Ends ', 'Berakhir ') + when(q.trial.resetAt, true) : '');
     if (q.voice) meter(panel, L('Text-to-speech this month', 'Text-to-speech bulan ini'), q.voice.used, q.voice.limit, (q.voice.resetAt ? L('Resets on ', 'Reset ') + when(q.voice.resetAt, true) + ' · ' : '') + L('then the device voice', 'lalu suara perangkat'));
     if (q.office) meter(panel, L(`Conversions (per ${hours} hours)`, `Konversi (per ${hours} jam)`), q.office.used, q.office.limit, q.office.limit == null ? '' : refill(q.office));
     if (q.translate) meter(panel, L(`Translation (per ${hours} hours)`, `Terjemahan (per ${hours} jam)`), q.translate.used, q.translate.limit, (q.translate.limit == null ? L('no limit', 'tanpa batas') : refill(q.translate)));

@@ -272,6 +272,19 @@ CREDIT_PER_PAGE = 50          # AI translation, per page sent
 SUMMARY_ROUTES = ('/api/summary', '/api/highlight-summary')     # what counts against the monthly summary words
 
 
+def trial_credit_limit():
+    try:
+        return max(0, int(os.environ.get('QUOTA_TRIAL_CREDITS', '') or accounts.TRIAL_CREDITS))
+    except ValueError:
+        return accounts.TRIAL_CREDITS
+
+
+def trial_ai_ok(user, path):
+    """A Basic member with a verified email, inside the 7-day trial, may ask and summarise on the trial credits."""
+    return bool(user and user['plan'] not in accounts.PAID and path in accounts.TRIAL_AI_ROUTES
+                and user.get('verified', True) and not user.get('trialExpired') and trial_credit_limit() > 0)
+
+
 def summary_words_limit(user):
     """The member's summary words per month (accounts.SUMMARY_WORDS; .env SUMMARY_WORDS_MEDIUM /
     SUMMARY_WORDS_PRO may change them)."""
@@ -4284,6 +4297,14 @@ class Handler(SimpleHTTPRequestHandler):
         user = self.current_user()
         if not user:
             return
+        if kind == 'ai' and user['plan'] not in accounts.PAID:
+            # Basic: the one-off trial credits (entitlement_error already let only asking and summarising through)
+            store, now = get_accounts(), int(time.time())
+            limit = trial_credit_limit()
+            if store.usage_in(user['id'], 'ai_trial', 0)[0] + amount > limit:
+                raise accounts.AccountError(402, 'Kredit coba gratis Anda sudah habis. Upgrade ke Medium atau Pro untuk lanjut.', upgrade=True)
+            store.spend(user['id'], 'ai_trial', amount, now)
+            return
         limit = quota_limit(user, kind)
         if limit is None and kind != 'ai':
             return
@@ -4318,6 +4339,8 @@ class Handler(SimpleHTTPRequestHandler):
         user = self.current_user()
         if not user:
             return
+        if user['plan'] not in accounts.PAID:
+            return                                  # the trial credits are Basic's only limit
         words = self.summary_words(user)
         if words['limit'] is not None and words['used'] >= words['limit']:
             # the numbers are our own guide: the member hears that it is used up, when it refills, and where to go
@@ -4345,6 +4368,9 @@ class Handler(SimpleHTTPRequestHandler):
                 used_week, first_week = get_accounts().usage_in(user['id'], 'ai', now - accounts.WEEK)
                 out[kind]['week'] = dict(used=used_week, limit=week, resetAt=(first_week + accounts.WEEK) if first_week else None)
                 out[kind]['credits'] = get_accounts().ai_credits(user['id'])
+        if user['plan'] not in accounts.PAID and user.get('verified', True) and not user.get('trialExpired') and trial_credit_limit() > 0:
+            out['trial'] = dict(used=get_accounts().usage_in(user['id'], 'ai_trial', 0)[0], limit=trial_credit_limit(),
+                                resetAt=now + (user.get('trialDaysLeft') or 0) * 86400)
         # Gemini's voice this month (the account menu's Penggunaan)
         voice = speak_month_limit(user)
         if user['plan'] in accounts.PAID:
@@ -5274,6 +5300,9 @@ class Handler(SimpleHTTPRequestHandler):
         # The quick machine translation (no AI): every member, Basic with a small allowance (QUOTAS;
         # owner 1 Dec 2026 — Premium only earlier that day). AI translation stays Medium / Pro.
         if feature == 'translate':
+            return None
+        # The one-off trial credits: a Basic member (verified, inside the 7 days) may ask and summarise until they are used up.
+        if trial_ai_ok(user, self.path):
             return None
         # Ringkasan AI hanya untuk paket berbayar, termasuk saat Basic masih trial.
         if self.path in SUMMARY_ROUTES and user['plan'] not in accounts.PAID:
