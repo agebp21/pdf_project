@@ -1041,7 +1041,7 @@ def plan_breakdown():
     ent = lambda k, e: e in accounts.PLANS[k]['entitlements']
     yes_no = lambda ok: BK_CHECK if ok else BK_DASH
 
-    def credit(v, sub=True):
+    def credit(v, sub=False):      # no more ± N questions under the credits (owner, 2 Dec 2026)
         if v is None:
             return unlimited
         main = both(f'{_num(v)} kredit', f'{_num(v)} credits')

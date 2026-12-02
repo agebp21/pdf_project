@@ -117,7 +117,6 @@ body.fb-chat aside .side-acct-usage a.u-more,.side-acct-menu .side-acct-usage a.
     if (q.ai) {
       meter(panel, L(`Credits (per ${hours} hours)`, `Kredit (per ${hours} jam)`), q.ai.used, q.ai.limit, refill(q.ai), null, L('credits', 'kredit'));
       if (q.ai.week) meter(panel, L('Credits (weekly)', 'Kredit (mingguan)'), q.ai.week.used, q.ai.week.limit, q.ai.week.resetAt ? L('Refills on ', 'Terisi lagi ') + when(q.ai.week.resetAt, true) : L('Full', 'Penuh'), null, L('credits', 'kredit'));
-      if (q.ai.month) meter(panel, L('Credits (monthly)', 'Kredit (bulanan)'), q.ai.month.used, q.ai.month.limit, L('Refills on ', 'Terisi lagi ') + when(q.ai.month.resetAt, true), null, L('credits', 'kredit'));
       if (q.ai.credits) meter(panel, L('Extra credits', 'Kredit tambahan'), q.ai.credits, null, L('Used once the weekly credits run out', 'Dipakai bila kredit mingguan habis'), L(num(q.ai.credits) + ' left', 'sisa ' + num(q.ai.credits)));
     }
     if (q.trial) meter(panel, L('Free trial credits', 'Kredit coba gratis'), q.trial.used, q.trial.limit, q.trial.resetAt ? L('Ends ', 'Berakhir ') + when(q.trial.resetAt, true) : '', null, L('credits', 'kredit'));
@@ -139,7 +138,7 @@ body.fb-chat aside .side-acct-usage a.u-more,.side-acct-menu .side-acct-usage a.
     const who = el('span', 'side-acct-who');
     const plan = el('span', 'side-acct-plan', L('Plan: ', 'Paket ') + (user.planName || (paid ? user.plan : 'Basic')));
     who.append(el('span', 'side-acct-name', name), plan);
-    // the plan's credits next to its name (owner, 2 Dec 2026): what is left of the month out of the whole, "Paket Pro · 74.050 / 75.000"
+    // the plan's credits next to its name (owner, 2 Dec 2026): what is used of the month out of the whole, "Paket Pro · 6.150 / 75.000 terpakai"
     const planBase = plan.textContent;
     async function paintPlanCredit() {
       if (!plan.isConnected) return;
@@ -148,10 +147,10 @@ body.fb-chat aside .side-acct-usage a.u-more,.side-acct-menu .side-acct-usage a.
       const q = (u && u.limited && u.quotas) || {};
       const m = q.ai && q.ai.month, w = m || (q.ai && q.ai.week) || q.trial;
       if (!w || !w.limit) { plan.textContent = planBase; plan.removeAttribute('title'); return; }
-      const extra = (q.ai && q.ai.credits) || 0, left = Math.max(0, w.limit - w.used);
-      plan.textContent = planBase + ' · ' + num(left) + ' / ' + num(w.limit);
-      plan.title = (m ? L('Credits left this month out of the credits of your plan per month', 'Sisa kredit bulan ini dari total kredit paket per bulan')
-        : q.trial && !q.ai ? L('Free trial credits left', 'Sisa kredit coba gratis') : L('Credits left this week', 'Sisa kredit minggu ini'))
+      const extra = (q.ai && q.ai.credits) || 0, used = Math.min(w.limit, w.used);
+      plan.textContent = planBase + ' · ' + num(used) + ' / ' + num(w.limit) + L(' used', ' terpakai');
+      plan.title = (m ? L('Credits used this month out of the credits of your plan per month', 'Kredit terpakai bulan ini dari total kredit paket per bulan')
+        : q.trial && !q.ai ? L('Free trial credits used', 'Kredit coba gratis terpakai') : L('Credits used this week', 'Kredit terpakai minggu ini'))
         + (extra ? ' · ' + L(`${num(extra)} extra credits`, `${num(extra)} kredit tambahan`) : '')
         + (w.resetAt ? ' · ' + L('refills ', 'terisi lagi ') + when(w.resetAt, true) : '');
     }
