@@ -6,7 +6,7 @@
 <link rel="icon" type="image/png" href="assets/img/favicon.png?v=pro">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=pro">
 <title>Account — MyFlipbook</title>
-<script src="assets/i18n.js?v=usage-month2"></script>
+<script src="assets/i18n.js?v=usage-pct4"></script>
 <link rel="stylesheet" href="assets/ui-clay.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -442,9 +442,9 @@
       const pct=Math.min(100,Math.round(used/limit*100));
       const bar=el('div',{className:'bar'},el('span',{className:pct>=90?'low':'',style:'width:'+pct+'%'}));
       rows.append(el('div',{className:'row'},
-        el('div',{className:'top'},el('b',{textContent:label}),el('span',{textContent:nf(used)+' / '+nf(limit)+(unit?' '+unit:'')})),
+        el('div',{className:'top'},el('b',{textContent:label}),el('span',{textContent:pct+'% '+t('use.used','used')})),
         bar,
-        el('div',{className:'clay-muted note',textContent:pct+'% '+t('use.used','used')+(refill?' · '+refill:'')})));
+        refill?el('div',{className:'clay-muted note',textContent:refill}):''));
     };
     const loc=lang()==='id-ID'?'id-ID':'en-GB';
     const timeAt=ts=>t('use.refill','refills at')+' '+new Date(ts*1000).toLocaleTimeString(loc,{hour:'2-digit',minute:'2-digit'});

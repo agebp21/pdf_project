@@ -94,15 +94,15 @@ body.fb-chat aside .side-acct-usage a.u-more,.side-acct-menu .side-acct-usage a.
   function meter(panel, label, used, limit, note, shown, unit) {
     const wrap = el('div');
     const top = el('div', 'u-top');
-    // the amounts (owner, 2 Dec 2026): what is used out of the whole; the percentage goes under the bar
+    // percentages only in the panel (owner, 2 Dec 2026, again); the plan row shows the amounts
     const pct = limit > 0 ? Math.min(100, Math.round(used / limit * 100)) + L('% used', '% terpakai') : '';
-    top.append(el('span', '', label), el('b', '', shown || (limit == null ? L('No limit', 'Tanpa batas') : limit > 0 ? num(used) + ' / ' + num(limit) + (unit ? ' ' + unit : '') : '')));
+    top.append(el('span', '', label), el('b', '', shown || (limit == null ? L('No limit', 'Tanpa batas') : pct)));
     wrap.appendChild(top);
     if (limit != null && limit > 0) {
       const share = Math.min(1, used / limit), bar = el('div', 'u-bar'), fill = el('i', share >= 1 ? 'full' : share >= 0.8 ? 'warn' : '');
       fill.style.width = Math.round(share * 100) + '%'; bar.appendChild(fill); wrap.appendChild(bar);
     }
-    if (pct || note) wrap.appendChild(el('div', 'u-note', [pct, note].filter(Boolean).join(' · ')));
+    if (note) wrap.appendChild(el('div', 'u-note', note));
     panel.appendChild(wrap);
   }
   async function usage(panel, paid, silent) {
