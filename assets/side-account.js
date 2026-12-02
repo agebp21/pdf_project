@@ -91,16 +91,18 @@ body.fb-chat aside .side-acct-usage a.u-more,.side-acct-menu .side-acct-usage a.
     return withDay ? d.toLocaleDateString(loc, {day: 'numeric', month: 'long'}) : d.toLocaleTimeString(loc, {hour: '2-digit', minute: '2-digit'});
   };
   // one allowance: label, "used / limit" and a bar (or "no limit"), a line on when it refills
-  function meter(panel, label, used, limit, note, shown) {
+  function meter(panel, label, used, limit, note, shown, unit) {
     const wrap = el('div');
     const top = el('div', 'u-top');
-    top.append(el('span', '', label), el('b', '', shown || (limit == null ? L('No limit', 'Tanpa batas') : limit > 0 ? Math.min(100, Math.round(used / limit * 100)) + L('% used', '% terpakai') : '')));
+    // the amounts (owner, 2 Dec 2026): what is used out of the whole; the percentage goes under the bar
+    const pct = limit > 0 ? Math.min(100, Math.round(used / limit * 100)) + L('% used', '% terpakai') : '';
+    top.append(el('span', '', label), el('b', '', shown || (limit == null ? L('No limit', 'Tanpa batas') : limit > 0 ? num(used) + ' / ' + num(limit) + (unit ? ' ' + unit : '') : '')));
     wrap.appendChild(top);
     if (limit != null && limit > 0) {
       const share = Math.min(1, used / limit), bar = el('div', 'u-bar'), fill = el('i', share >= 1 ? 'full' : share >= 0.8 ? 'warn' : '');
       fill.style.width = Math.round(share * 100) + '%'; bar.appendChild(fill); wrap.appendChild(bar);
     }
-    if (note) wrap.appendChild(el('div', 'u-note', note));
+    if (pct || note) wrap.appendChild(el('div', 'u-note', [pct, note].filter(Boolean).join(' · ')));
     panel.appendChild(wrap);
   }
   async function usage(panel, paid, silent) {
@@ -113,14 +115,14 @@ body.fb-chat aside .side-acct-usage a.u-more,.side-acct-menu .side-acct-usage a.
     const q = u.quotas || {}, hours = u.windowHours || 5;
     const refill = x => x && x.resetAt ? L('Refills at ', 'Terisi lagi pukul ') + when(x.resetAt) : L('Full', 'Penuh');
     if (q.ai) {
-      meter(panel, L(`Credits (per ${hours} hours)`, `Kredit (per ${hours} jam)`), q.ai.used, q.ai.limit, refill(q.ai));
-      if (q.ai.week) meter(panel, L('Credits (weekly)', 'Kredit (mingguan)'), q.ai.week.used, q.ai.week.limit, q.ai.week.resetAt ? L('Refills on ', 'Terisi lagi ') + when(q.ai.week.resetAt, true) : L('Full', 'Penuh'));
+      meter(panel, L(`Credits (per ${hours} hours)`, `Kredit (per ${hours} jam)`), q.ai.used, q.ai.limit, refill(q.ai), null, L('credits', 'kredit'));
+      if (q.ai.week) meter(panel, L('Credits (weekly)', 'Kredit (mingguan)'), q.ai.week.used, q.ai.week.limit, q.ai.week.resetAt ? L('Refills on ', 'Terisi lagi ') + when(q.ai.week.resetAt, true) : L('Full', 'Penuh'), null, L('credits', 'kredit'));
       if (q.ai.credits) meter(panel, L('Extra credits', 'Kredit tambahan'), q.ai.credits, null, L('Used once the weekly credits run out', 'Dipakai bila kredit mingguan habis'), L(num(q.ai.credits) + ' left', 'sisa ' + num(q.ai.credits)));
     }
-    if (q.trial) meter(panel, L('Free trial credits', 'Kredit coba gratis'), q.trial.used, q.trial.limit, q.trial.resetAt ? L('Ends ', 'Berakhir ') + when(q.trial.resetAt, true) : '');
-    if (q.voice) meter(panel, L('Text-to-speech this month', 'Text-to-speech bulan ini'), q.voice.used, q.voice.limit, (q.voice.resetAt ? L('Resets on ', 'Reset ') + when(q.voice.resetAt, true) + ' · ' : '') + L('then the device voice', 'lalu suara perangkat'));
+    if (q.trial) meter(panel, L('Free trial credits', 'Kredit coba gratis'), q.trial.used, q.trial.limit, q.trial.resetAt ? L('Ends ', 'Berakhir ') + when(q.trial.resetAt, true) : '', null, L('credits', 'kredit'));
+    if (q.voice) meter(panel, L('Text-to-speech this month', 'Text-to-speech bulan ini'), q.voice.used, q.voice.limit, (q.voice.resetAt ? L('Resets on ', 'Reset ') + when(q.voice.resetAt, true) + ' · ' : '') + L('then the device voice', 'lalu suara perangkat'), null, L('parts', 'bagian'));
     if (q.office) meter(panel, L(`Conversions (per ${hours} hours)`, `Konversi (per ${hours} jam)`), q.office.used, q.office.limit, q.office.limit == null ? '' : refill(q.office));
-    if (q.translate) meter(panel, L(`Translation (per ${hours} hours)`, `Terjemahan (per ${hours} jam)`), q.translate.used, q.translate.limit, (q.translate.limit == null ? L('no limit', 'tanpa batas') : refill(q.translate)));
+    if (q.translate) meter(panel, L(`Translation (per ${hours} hours)`, `Terjemahan (per ${hours} jam)`), q.translate.used, q.translate.limit, (q.translate.limit == null ? L('no limit', 'tanpa batas') : refill(q.translate)), null, L('chars', 'karakter'));
     if (!paid && !q.trial) panel.appendChild(el('div', 'u-note', L('Summaries and translation come with Medium and Pro.', 'Ringkasan dan terjemahan tersedia di paket Medium dan Pro.')));
     const more = el('a', 'u-more', paid ? L('Buy credits →', 'Beli kredit →') : L('See plans →', 'Lihat paket →'));
     more.href = paid ? 'account.html#ai-credits' : 'account.html#plansSection';
@@ -136,7 +138,7 @@ body.fb-chat aside .side-acct-usage a.u-more,.side-acct-menu .side-acct-usage a.
     const who = el('span', 'side-acct-who');
     const plan = el('span', 'side-acct-plan', L('Plan: ', 'Paket ') + (user.planName || (paid ? user.plan : 'Basic')));
     who.append(el('span', 'side-acct-name', name), plan);
-    // the credits used next to the plan (owner, 2 Dec 2026): "Paket Pro · 21% terpakai", live like the Usage panel
+    // the credits left next to the plan (owner, 2 Dec 2026): "Paket Pro · 13.700 kredit", live like the Usage panel
     const planBase = plan.textContent;
     async function paintPlanCredit() {
       if (!plan.isConnected) return;
@@ -145,9 +147,11 @@ body.fb-chat aside .side-acct-usage a.u-more,.side-acct-menu .side-acct-usage a.
       const q = (u && u.limited && u.quotas) || {};
       const w = (q.ai && q.ai.week) || (q.ai && q.ai.limit ? q.ai : null) || q.trial;
       if (!w || !w.limit) { plan.textContent = planBase; plan.removeAttribute('title'); return; }
-      const pct = Math.min(100, Math.round(w.used / w.limit * 100));
-      plan.textContent = planBase + ' · ' + L(`${pct}% used`, `${pct}% terpakai`);
-      plan.title = q.trial && !q.ai ? L('Free trial credits used', 'Kredit coba gratis terpakai') : L('Credits used this week', 'Kredit terpakai minggu ini');
+      const extra = (q.ai && q.ai.credits) || 0, left = Math.max(0, w.limit - w.used) + extra;
+      plan.textContent = planBase + ' · ' + num(left) + L(' credits', ' kredit');
+      plan.title = (q.trial && !q.ai ? L('Free trial credits left', 'Sisa kredit coba gratis')
+        : L('Credits left this week', 'Sisa kredit minggu ini') + (extra ? L(` (including ${num(extra)} extra)`, ` (termasuk ${num(extra)} tambahan)`) : ''))
+        + (w.resetAt ? ' · ' + L('refills ', 'terisi lagi ') + when(w.resetAt, true) : '');
     }
     setTimeout(paintPlanCredit, 400);      // once the row is in the page
     document.addEventListener('mf-usage', paintPlanCredit);

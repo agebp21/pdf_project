@@ -6,7 +6,7 @@
 <link rel="icon" type="image/png" href="assets/img/favicon.png?v=pro">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=pro">
 <title>Account — MyFlipbook</title>
-<script src="assets/i18n.js?v=trial-credits2"></script>
+<script src="assets/i18n.js?v=usage-amounts1"></script>
 <link rel="stylesheet" href="assets/ui-clay.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -437,13 +437,14 @@
     const rows=$('usageRows');rows.replaceChildren();
     let any=false;
     // Percentages only (like Claude's limits): label and percent on one line, a thin bar, then when it refills.
-    const pctRow=(label,used,limit,refill)=>{
+    const nf=n=>Number(n||0).toLocaleString(lang()==='id-ID'?'id-ID':'en-GB');
+    const pctRow=(label,used,limit,refill,unit)=>{
       const pct=Math.min(100,Math.round(used/limit*100));
       const bar=el('div',{className:'bar'},el('span',{className:pct>=90?'low':'',style:'width:'+pct+'%'}));
       rows.append(el('div',{className:'row'},
-        el('div',{className:'top'},el('b',{textContent:label}),el('span',{textContent:pct+'%'})),
+        el('div',{className:'top'},el('b',{textContent:label}),el('span',{textContent:nf(used)+' / '+nf(limit)+(unit?' '+unit:'')})),
         bar,
-        refill?el('div',{className:'clay-muted note',textContent:refill}):''));
+        el('div',{className:'clay-muted note',textContent:pct+'% '+t('use.used','used')+(refill?' · '+refill:'')})));
     };
     const loc=lang()==='id-ID'?'id-ID':'en-GB';
     const timeAt=ts=>t('use.refill','refills at')+' '+new Date(ts*1000).toLocaleTimeString(loc,{hour:'2-digit',minute:'2-digit'});
@@ -451,15 +452,15 @@
     const hrs=Math.round(u.windowHours);
     Object.entries(u.quotas).forEach(([kind,q])=>{
       if(!names[kind])return;
-      if(kind==='trial'){any=true;pctRow(names.trial,q.used,q.limit,q.resetAt?t('use.ends','ends')+' '+new Date(q.resetAt*1000).toLocaleDateString(loc,{day:'numeric',month:'long'}):'');return;}
+      if(kind==='trial'){any=true;pctRow(names.trial,q.used,q.limit,q.resetAt?t('use.ends','ends')+' '+new Date(q.resetAt*1000).toLocaleDateString(loc,{day:'numeric',month:'long'}):'',t('use.credits','credits'));return;}
       if(q.limit===null){rows.append(el('div',{className:'row'},el('div',{className:'top'},el('b',{textContent:names[kind]}),el('span',{textContent:t('use.unlimited','Unlimited')}))));return;}
       any=true;
-      if(kind==='voice'){pctRow(names[kind],q.used,q.limit,q.resetAt?dayAt(q.resetAt):'');return;}
-      pctRow(kind==='ai'?names[kind]+' ('+hrs+' '+t('use.hr','hr')+')':names[kind],q.used,q.limit,q.resetAt?timeAt(q.resetAt):'');
+      if(kind==='voice'){pctRow(names[kind],q.used,q.limit,q.resetAt?dayAt(q.resetAt):'',t('use.parts','parts'));return;}
+      pctRow(kind==='ai'?names[kind]+' ('+hrs+' '+t('use.hr','hr')+')':names[kind],q.used,q.limit,q.resetAt?timeAt(q.resetAt):'',kind==='ai'?t('use.credits','credits'):kind==='translate'?t('use.chars','characters'):'');
       // credits also have a weekly (rolling 7 days) limit: its own row
       const w=q.week;
       if(w){
-        pctRow(names.ai+' (7 '+t('use.day','days')+')',w.used,w.limit,w.resetAt?dayAt(w.resetAt):'');
+        pctRow(names.ai+' (7 '+t('use.day','days')+')',w.used,w.limit,w.resetAt?dayAt(w.resetAt):'',t('use.credits','credits'));
         renderCredits(q.credits||0,Math.max(0,w.limit-w.used));
       }
     });
