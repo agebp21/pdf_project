@@ -11,6 +11,7 @@
 .side-acct{position:sticky;bottom:-20px;margin:auto -10px -20px;padding:8px 10px 12px;background:inherit;border-top:1px solid rgba(28,25,23,.08);z-index:5;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
 .cl-side .side-acct{bottom:-20px}
 .side-acct.pe-acct{position:fixed;left:0;bottom:28px;width:200px;box-sizing:border-box;margin:0;padding:8px 10px 10px;background:#FFFDF6;z-index:40}.pe-acct .side-acct-menu{right:auto;width:300px;max-height:calc(100dvh - 230px)}@media (min-width:761px){#pe-thumbs{padding-bottom:76px;align-content:start}}@media (max-width:760px){.side-acct.pe-acct{display:none}}   /* PDF editor: under the page column; on a phone the header has the account */
+@media (min-width:901px){aside.side.sources .side-acct{bottom:-16px;margin-bottom:-16px}}   /* AI Ringkasan's sidebar pads 16px, not 20: no overflow, so no scrollbar until the items reach the bottom */
 @media (max-width:900px){aside.side.sources .side-acct{position:relative;bottom:auto;margin:8px -10px 0}aside.side.sources .side-acct-menu{bottom:auto;top:calc(100% - 4px);z-index:30}}   /* AI Ringkasan on a phone: the sources sit on top, the menu opens down */
 .cl-side:has(#usage:not([hidden])) .side-acct{margin-top:10px}   /* My Library's allowance sits above it */
 .side-acct-row{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0;padding:6px 8px;border:0;border-radius:12px;background:transparent;color:#1c1917;text-align:left;cursor:pointer;font:inherit;box-shadow:none}
