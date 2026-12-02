@@ -3321,8 +3321,10 @@ def openlibrary_books(terms, page, lang, sort='relevance', category=''):
     """Open Library: books readable for free ("public" ebook access); the PDF is the Internet Archive scan."""
     if not terms:
         return [], False
-    params = {'q': terms + (f' language:{OL_LANGS[lang]}' if lang in OL_LANGS else ''), 'ebook_access': 'public',
-              'fields': 'key,title,subtitle,author_name,first_publish_year,language,cover_i,ia,publisher,number_of_pages_median,first_sentence',
+    # `ebook_access:public` belongs in the query itself: as a separate parameter Open Library ignores it and lists
+    # lending-only books (Internet Archive answers 401 for their PDFs), so the result is checked again below.
+    params = {'q': terms + ' ebook_access:public' + (f' language:{OL_LANGS[lang]}' if lang in OL_LANGS else ''),
+              'fields': 'key,title,subtitle,author_name,first_publish_year,language,cover_i,ia,publisher,number_of_pages_median,first_sentence,ebook_access',
               'limit': EBOOK_PER_SOURCE, 'page': page}
     if sort in ('newest', 'oldest'):
         params['sort'] = 'new' if sort == 'newest' else 'old'
@@ -3332,7 +3334,7 @@ def openlibrary_books(terms, page, lang, sort='relevance', category=''):
     books = []
     for d in data.get('docs') or []:
         ia = next((x for x in d.get('ia') or [] if ARCHIVE_ID.fullmatch(str(x))), '')
-        if not ia or not d.get('title'):
+        if not ia or not d.get('title') or d.get('ebook_access') != 'public':
             continue
         title = d['title'] + (': ' + d['subtitle'] if d.get('subtitle') else '')
         langs = d.get('language') or []
@@ -3456,6 +3458,10 @@ def ebook_pdf(source, identifier):
         if pdf and str(pdf.get('retrieveLink', '')).startswith('/rest/bitstreams/'):
             return dict(pdf='https://library.oapen.org' + pdf['retrieveLink'], size=int(pdf.get('sizeBytes') or 0))
     elif source == 'archive' and ARCHIVE_ID.fullmatch(identifier or ''):
+        meta = ebook_get(f'https://archive.org/metadata/{identifier}/metadata', 'Internet Archive')
+        found_meta = meta.get('result') if isinstance(meta, dict) else None
+        if isinstance(found_meta, dict) and str(found_meta.get('access-restricted-item', '')).lower() == 'true':
+            raise LookupError('Buku ini hanya bisa dipinjam di Internet Archive, jadi tidak bisa dijadikan flipbook.')
         files = ebook_get(f'https://archive.org/metadata/{identifier}/files', 'Internet Archive').get('result') or []
         rank = {'Text PDF': 0, 'Additional Text PDF': 1, 'Image Container PDF': 2}
         pdfs = sorted((f for f in files if str(f.get('name', '')).lower().endswith('.pdf')),
@@ -3777,6 +3783,8 @@ def fetch_source(url, public_only=False):
     except urllib.error.HTTPError as cause:
         if drive and cause.code in (401, 403, 404):
             raise ValueError(private)
+        if cause.code in (401, 403):
+            raise ValueError(f'Sumber file ini meminta login atau menolak akses otomatis (HTTP {cause.code}).')
         raise ValueError(f'Link tidak bisa dibuka (HTTP {cause.code}).')
     except (urllib.error.URLError, OSError) as cause:
         raise ValueError('Link tidak bisa dibuka: ' + str(getattr(cause, 'reason', cause)))

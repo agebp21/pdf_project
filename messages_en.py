@@ -274,6 +274,8 @@ PATTERNS = [
     (r'([^.]+) tidak bisa dihubungi\.', r'\1 could not be reached.'),
     (r'Email gagal dikirim: (.*)', r'The email could not be sent: \1'),
     (r'Link tidak bisa dibuka \(HTTP (\d+)\)\.', r'The link could not be opened (HTTP \1).'),
+    (r'Sumber file ini meminta login atau menolak akses otomatis \(HTTP (\d+)\)\.', r'This file requires a login or refuses automated access (HTTP \1).'),
+    (r'Buku ini hanya bisa dipinjam di Internet Archive, jadi tidak bisa dijadikan flipbook\.', 'This book can only be borrowed on the Internet Archive, so it cannot become a flipbook.'),
     (r'Link tidak bisa dibuka: (.*)', r'The link could not be opened: \1'),
     (r'Arsip penuh: paket (.+) menyimpan (\d+) buku\. Hapus buku lama di My Library atau upgrade paket\.',
      r'Library full: the \1 plan keeps \2 books. Delete old books in My Library or upgrade your plan.'),

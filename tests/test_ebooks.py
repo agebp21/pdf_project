@@ -107,6 +107,11 @@ class EbookTests(unittest.TestCase):
                              {'pdf': 'https://archive.org/download/KitabPararaton/Kitab%20Pararaton.pdf', 'size': 828010})
         with mock.patch('urllib.request.urlopen', return_value=reply({'result': [{'name': 'a.epub'}]})):
             self.assertEqual(server.ebook_pdf('archive', 'no-pdf')['pdf'], '')
+        # a lending-only scan (Internet Archive answers 401 for its PDF) is refused up front, with a plain reason
+        with mock.patch('urllib.request.urlopen', return_value=reply({'result': {'access-restricted-item': 'true'}})):
+            with self.assertRaises(LookupError) as lent:
+                server.ebook_pdf('archive', 'lendingbook0000abcd')
+        self.assertIn('hanya bisa dipinjam', str(lent.exception))
         for source, ident in (('archive', '../etc'), ('archive', 'a/b'), ('oapen', '20.500.12657/1/../x'), ('drive', 'x')):
             with self.assertRaises(ValueError):
                 server.ebook_pdf(source, ident)
