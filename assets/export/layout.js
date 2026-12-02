@@ -1497,7 +1497,9 @@
       function paintChips() {
         while (chips.firstChild) chips.removeChild(chips.firstChild);
         const last = log[log.length - 1];
-        const offered = !log.length ? words.starters : last && last.role === 'assistant' && !last.pending ? (last.suggestions || []) : [];
+        const asked = log.filter(turn => turn.role === 'user').map(turn => turn.text);
+        const more = (last && last.suggestions && last.suggestions.length ? last.suggestions : words.starters).filter(text => asked.indexOf(text) < 0).slice(0, 3);      // always something to click next
+        const offered = !log.length ? words.starters : last && last.role === 'assistant' && !last.pending && !last.error ? more : [];
         offered.forEach(text => chips.appendChild(button(text, 'book-note-chat-chip', () => { input.value = text; form.requestSubmit ? form.requestSubmit() : form.onsubmit(new Event('submit')); })));
         chips.hidden = !offered.length;
       }
@@ -3237,7 +3239,7 @@
     if (typeof document !== 'undefined') document.addEventListener('langchange', () => { paint(); if (typeof paintListen === 'function') paintListen(); });
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     // mode: null, 'read' (🔊 one voice, paragraph by paragraph) or 'duo' (🎙 two hosts talk it through)
-    let mode = null, duoButton = null, caption = null;
+    let mode = null, duoButton = null, caption = null, progress = null, progTimer = null, progState = null, dlButton = null, dlMenu = null;
     function paintListen() {
       if (listenButton) {
         const on = mode === 'read';
@@ -3256,7 +3258,7 @@
     // 🌐 Translate the summary (owner, 2 Dec 2026): a language menu; the card then shows the translation until "Original"
     const TR_LANGS = [['id-ID', 'Indonesian', 'Indonesia'], ['en-US', 'English', 'Inggris'], ['ms-MY', 'Malay', 'Melayu'], ['es-ES', 'Spanish', 'Spanyol'],
       ['ar-SA', 'Arabic', 'Arab'], ['zh-CN', 'Chinese', 'Mandarin'], ['ja-JP', 'Japanese', 'Jepang'], ['ko-KR', 'Korean', 'Korea']];
-    let tr = null, trButton = null, trMenu = null, trBusy = false, trNote = null, repaintChips = null;      // tr = {lang, text, questions} while a translation is shown
+    let tr = null, trButton = null, trMenu = null, trBusy = false, trNote = null, repaintChips = null, repaintLog = null;      // tr = {lang, text, questions} while a translation is shown
     function closeTrMenu() { if (trMenu) { trMenu.remove(); trMenu = null; document.removeEventListener('pointerdown', trOutside, true); } }
     function trOutside(e) { if (trMenu && !trMenu.contains(e.target) && e.target !== trButton) closeTrMenu(); }
     function paintTr() {
@@ -3280,6 +3282,14 @@
       paintTr();
       const first = trMenu.querySelector('button'); if (first) first.focus();
     }
+    // the chat under the summary follows the language too (owner, 2 Dec 2026): every turn is translated, and so are the new ones
+    async function translateTurn(turn, code) {
+      if (!turn || turn.pending || turn.error || !turn.text || (turn.tr && turn.tr.lang === code)) return;
+      const out = await options.translate(turn.text, code, turn.suggestions || []);
+      const text = out && typeof out === 'object' ? out.text : out;
+      if (text && String(text).trim()) turn.tr = {lang: code, text: String(text),
+        questions: out && typeof out === 'object' && Array.isArray(out.questions) ? out.questions.filter(q => typeof q === 'string' && q.trim()).slice(0, 3) : []};
+    }
     async function runTranslate(code) {
       const s = get(); if (!s || !s.text || trBusy || !options.translate) return;
       trBusy = true; say(''); paintTr();
@@ -3292,7 +3302,13 @@
         if (!text || !String(text).trim()) throw new Error(t('No translation came back. Try again.', 'Terjemahan tidak keluar. Coba lagi.'));
         const questions = out && typeof out === 'object' && Array.isArray(out.questions) ? out.questions.filter(q => typeof q === 'string' && q.trim()).slice(0, 4) : [];
         tr = {lang: code, text: String(text), questions}; fill(); if (repaintChips) repaintChips();
-        say(t('Translated into ', 'Diterjemahkan ke ') + t(TR_LANGS.find(x => x[0] === code)[1], TR_LANGS.find(x => x[0] === code)[2]) + '.');
+        const name = t(TR_LANGS.find(x => x[0] === code)[1], TR_LANGS.find(x => x[0] === code)[2]);
+        if (log.length) {
+          say(t('Translating the chat into ', 'Menerjemahkan percakapan ke ') + name + '…');
+          await Promise.all(log.map(turn => translateTurn(turn, code).catch(() => {})));
+          if (tr && tr.lang === code && repaintLog) repaintLog();
+        }
+        say(t('Translated into ', 'Diterjemahkan ke ') + name + '.');
       } catch (e) { say((e && e.message) || t('The translation failed.', 'Terjemahan gagal.')); }
       finally { trBusy = false; paintTr(); }
     }
@@ -3300,9 +3316,66 @@
     let player = null;                       // the AI voice (options.audio), one piece at a time
     const clips = {};                        // key -> Promise<url>: hearing it again asks nothing
     const talks = {};                        // summary text -> Promise<lines> (🎙 Duo)
+    // Progress while the AI voice is made (owner, 2 Dec 2026): a line and a bar, so a long wait does not look like a failure
+    function paintProgress() {
+      if (!progress) return;
+      if (!progState) { progress.hidden = true; return; }
+      const secs = Math.round((Date.now() - progState.since) / 1000);
+      let text = progState.text;
+      if (progState.wait && secs >= 3) text += ' · ' + secs + t(' s', ' dtk');
+      if (progState.wait && secs >= 20) text += '\n' + t('This takes a while: the AI is putting the audio together. Please keep this page open.', 'Agak lama: AI sedang menyambung audio. Mohon biarkan halaman ini terbuka.');
+      progress.firstChild.textContent = text;
+      const bar = progress.lastChild;
+      bar.classList.toggle('is-wait', progState.frac == null);
+      bar.firstChild.style.width = progState.frac == null ? '' : Math.max(4, Math.round(progState.frac * 100)) + '%';
+      progress.hidden = false;
+    }
+    function setProgress(text, frac, wait) {
+      progState = {text, frac, wait: !!wait, since: progState && progState.text === text ? progState.since : Date.now()};
+      if (!progTimer && typeof setInterval === 'function') progTimer = setInterval(paintProgress, 1000);
+      paintProgress();
+    }
+    function clearProgress() { progState = null; if (progTimer) { clearInterval(progTimer); progTimer = null; } paintProgress(); }
+    // ⬇ Download the summary (owner, 2 Dec 2026): plain text or a Word document (what is shown: the translation too)
+    function closeDl() { if (dlMenu) { dlMenu.remove(); dlMenu = null; document.removeEventListener('pointerdown', dlOutside, true); } }
+    function dlOutside(e) { if (dlMenu && !dlMenu.contains(e.target) && e.target !== dlButton) closeDl(); }
+    function download(kind) {
+      const s = get(); if (!s || !s.text) return;
+      const shown = tr ? tr.text : s.text;
+      const title = (options.title && options.title()) || t('Book', 'Buku');
+      const heading = t('Summary', 'Ringkasan') + ' · ' + title;
+      const esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      let data, type, ext;
+      if (kind === 'doc') {
+        const html = self.blocks(shown).map(b => b.kind === 'list' ? '<ul>' + b.items.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>'
+          : b.kind === 'para' ? '<p>' + esc(b.text) + '</p>' : '<h3>' + esc(b.text) + '</h3>').join('');
+        data = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>' + esc(heading) + '</title></head><body><h1>' + esc(heading) + '</h1>' + html + '</body></html>';
+        type = 'application/msword'; ext = 'doc';
+      } else {
+        data = heading + '\n\n' + shown.replace(/^#{1,6}\s*/gm, '').trim() + '\n';
+        type = 'text/plain;charset=utf-8'; ext = 'txt';
+      }
+      const name = (title.replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'buku') + ' - ' + t('summary', 'ringkasan') + '.' + ext;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([kind === 'doc' ? '\ufeff' + data : data], {type}));
+      a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    }
+    function openDl() {
+      closeDl();
+      dlMenu = el('div', 'book-sum-trmenu'); dlMenu.setAttribute('role', 'menu');
+      [['txt', t('Text (.txt)', 'Teks (.txt)')], ['doc', t('Word (.doc)', 'Word (.doc)')]].forEach(([kind, label]) => {
+        const item = el('button', '', label); item.type = 'button'; item.setAttribute('role', 'menuitem');
+        item.onclick = () => { closeDl(); download(kind); };
+        dlMenu.appendChild(item);
+      });
+      dlButton.parentNode.appendChild(dlMenu);
+      document.addEventListener('pointerdown', dlOutside, true);
+      const first = dlMenu.querySelector('button'); if (first) first.focus();
+    }
     function stopListen() {
       if (!mode) return;
-      mode = null; listening = false; listenRun++;
+      mode = null; listening = false; listenRun++; clearProgress();
       if (player) { player.pause(); player = null; }
       const v = engine(); if (v) v.stop();
       if (body) [].forEach.call(body.children, c => c.classList.remove('is-reading'));
@@ -3320,9 +3393,10 @@
       const next = () => {
         if (run !== listenRun) return;
         show(i);
-        if (i >= pieces.length) { mode = null; listening = false; paintListen(); return; }
-        const x = pieces[i++];
+        if (i >= pieces.length) { mode = null; listening = false; clearProgress(); paintListen(); return; }
+        const x = pieces[i++], at = i, total = pieces.length;
         if (!ai) {
+          setProgress(t('Reading part ', 'Membaca bagian ') + at + '/' + total, at / total, false);
           let k = 0;
           const say = () => {                    // a piece may be several lines (the duo): one by one
             if (run !== listenRun) return;
@@ -3332,11 +3406,13 @@
           };
           say(); return;
         }
+        setProgress(t('Preparing the voice… part ', 'Menyiapkan suara… bagian ') + at + '/' + total, (at - 1) / total, true);
         const now = clip(x.key, x.text, lang, x.lines);
         if (pieces[i]) clip(pieces[i].key, pieces[i].text, lang, pieces[i].lines).catch(() => {});   // the next one meanwhile
         now.then(url => {
           if (run !== listenRun) return;
           player = new Audio(url);
+          setProgress(t('Playing part ', 'Memutar bagian ') + at + '/' + total, at / total, false);
           player.onended = () => { player = null; next(); };
           player.onerror = () => { player = null; fallback(); };
           const played = player.play();
@@ -3381,6 +3457,7 @@
       const run = ++listenRun, lang = s.lang || (idLang() ? 'id-ID' : 'en-US'), text = s.text;
       mode = 'duo'; listening = true; paintListen();
       if (caption) { caption.hidden = false; caption.textContent = t('🎙 Rina and Bima are getting ready…', '🎙 Rina dan Bima sedang bersiap…'); }
+      setProgress(t('Writing the talk…', 'Menyusun obrolan…'), null, true);
       if (!talks[text]) talks[text] = Promise.resolve().then(() => options.duo(text, lang)).catch(cause => { delete talks[text]; throw cause; });
       talks[text].then(lines => {
         if (run !== listenRun) return;
@@ -3525,7 +3602,7 @@
       const on = card.querySelector('.book-sum-chip.is-on') || go; on.focus();
     }
     // ── the summary card, with a chat like a highlight's note ──
-    function close() { stopListen(); closeTrMenu(); tr = null; trButton = trNote = null; repaintChips = null; if (panel) { panel.remove(); panel = body = null; document.removeEventListener('keydown', cardKey); } paint(); }
+    function close() { stopListen(); closeTrMenu(); closeDl(); progress = dlButton = null; tr = null; trButton = trNote = null; repaintChips = null; repaintLog = null; if (panel) { panel.remove(); panel = body = null; document.removeEventListener('keydown', cardKey); } paint(); }
     function cardKey(e) { if (e.key === 'Escape') close(); }
     function open() {
       close();
@@ -3540,7 +3617,7 @@
       if (options.onAsk) panel.appendChild(chat()); else { panel.classList.remove('is-chat'); body.style.maxHeight = 'none'; panel.appendChild(body); }
       const shut = el('button', 'book-note-card-close', '✕'); shut.type = 'button'; shut.title = t('Close', 'Tutup'); shut.setAttribute('aria-label', shut.title); shut.onclick = close;
       panel.appendChild(shut);
-      listenButton = duoButton = caption = null; trButton = trNote = null; tr = null;
+      listenButton = duoButton = caption = progress = dlButton = null; trButton = trNote = null; tr = null;
       if (engine() || options.audio || options.duo || options.translate) {
         const actions = el('div', 'book-sum-actions');
         if (engine() || options.audio) {
@@ -3555,24 +3632,30 @@
         }
         if (options.translate) {
           trButton = el('button', 'book-sum-listen book-sum-translate'); trButton.type = 'button';
-          trButton.onclick = () => { if (trBusy) return; if (tr) { tr = null; say(''); fill(); if (repaintChips) repaintChips(); paintTr(); } else if (trMenu) closeTrMenu(); else openTrMenu(); };
+          trButton.onclick = () => { if (trBusy) return; if (tr) { tr = null; say(''); fill(); if (repaintChips) repaintChips(); if (repaintLog) repaintLog(); paintTr(); } else if (trMenu) closeTrMenu(); else openTrMenu(); };
           actions.appendChild(trButton);
         }
+        dlButton = el('button', 'book-sum-listen book-sum-download', t('⬇ Download', '⬇ Unduh')); dlButton.type = 'button';
+        dlButton.title = t('Download the summary', 'Unduh hasil ringkasan');
+        dlButton.onclick = () => { if (dlMenu) closeDl(); else openDl(); };
+        actions.appendChild(dlButton);
+        progress = el('div', 'book-sum-progress'); progress.hidden = true; progress.setAttribute('role', 'status'); progress.setAttribute('aria-live', 'polite');
+        progress.appendChild(el('span')); progress.appendChild(el('div', 'bar')); progress.lastChild.appendChild(el('i'));
         caption = el('p', 'book-sum-caption'); caption.hidden = true; caption.setAttribute('aria-live', 'polite');
         panel.insertBefore(actions, panel.children[1] || null);
-        panel.insertBefore(caption, actions.nextSibling);
+        panel.insertBefore(progress, actions.nextSibling);
+        panel.insertBefore(caption, progress.nextSibling);
         trNote = el('p', 'book-sum-caption'); trNote.hidden = true; trNote.setAttribute('aria-live', 'polite');
         panel.insertBefore(trNote, caption.nextSibling);
         paintListen(); paintTr();
       }
       document.body.appendChild(panel);
-      // over the book (as wide as the pages on screen), else centred
-      const r = options.area && options.area();
+      // centred on the screen (owner, 2 Dec 2026): a comfortable reading width, not tied to where the book is
       const W = window.innerWidth, H = window.innerHeight;
-      const w = Math.min(r ? r.right - r.left : 720, W - 24), h = Math.min(r ? r.bottom - r.top : H * 0.8, H - 24);
+      const w = Math.min(820, W - 24), h = Math.min(Math.round(H * 0.86), H - 24);
       panel.style.width = w + 'px'; panel.style.height = h + 'px';
-      panel.style.left = Math.max(12, Math.min(r ? r.left : (W - w) / 2, W - w - 12)) + 'px';
-      panel.style.top = Math.max(12, Math.min(r ? r.top : (H - h) / 2, H - h - 12)) + 'px';
+      panel.style.left = Math.max(12, Math.round((W - w) / 2)) + 'px';
+      panel.style.top = Math.max(12, Math.round((H - h) / 2)) + 'px';
       document.addEventListener('keydown', cardKey);
       paint();
     }
@@ -3594,7 +3677,11 @@
       function paintChips() {
         while (chipRow.firstChild) chipRow.removeChild(chipRow.firstChild);
         const last = log[log.length - 1];
-        const offered = !log.length ? startersNow() : last && last.role === 'assistant' && !last.pending ? (last.suggestions || []) : [];
+        const asked = log.filter(turn => turn.role === 'user').map(turn => turn.text);
+        const shownSuggestions = last && last.suggestions && last.suggestions.length
+          ? (tr && last.tr && last.tr.lang === tr.lang && last.tr.questions.length ? last.tr.questions : last.suggestions) : null;
+        const more = (shownSuggestions || startersNow()).filter(text => asked.indexOf(text) < 0).slice(0, 3);      // always something to click next
+        const offered = !log.length ? startersNow() : last && last.role === 'assistant' && !last.pending && !last.error ? more : [];
         offered.forEach(text => { const b = el('button', 'book-note-chat-chip', text); b.type = 'button'; b.onclick = () => { input.value = text; ask(); }; chipRow.appendChild(b); });
         chipRow.hidden = !offered.length;
       }
@@ -3602,7 +3689,7 @@
         while (list.firstChild) list.removeChild(list.firstChild);
         log.forEach(turn => {
           const m = el('div', 'book-note-chat-msg is-' + turn.role + (turn.error ? ' is-error' : '') + (turn.pending ? ' is-pending' : ''));
-          m.appendChild(el('p', '', turn.text)); list.appendChild(m);
+          m.appendChild(el('p', '', tr && turn.tr && turn.tr.lang === tr.lang ? turn.tr.text : turn.text)); list.appendChild(m);
         });
         send.disabled = log.some(turn => turn.pending);
         paintChips();
@@ -3613,16 +3700,18 @@
         if (!question || log.some(turn => turn.pending)) return;
         const history = log.filter(turn => !turn.pending && !turn.error).map(turn => ({role: turn.role, text: turn.text}));
         const answer = {role: 'assistant', text: t('✨ Thinking…', '✨ Berpikir…'), pending: true};
-        log.push({role: 'user', text: question}, answer); input.value = ''; paintLog();
+        const mine = {role: 'user', text: question};
+        log.push(mine, answer); input.value = ''; paintLog();
         Promise.resolve().then(() => options.onAsk({question, history, summary: (get() || {}).text || ''}))
           .then(reply => {
             answer.text = String((reply && typeof reply === 'object' ? reply.text : reply) || '').trim();
             answer.suggestions = reply && Array.isArray(reply.suggestions) ? reply.suggestions.filter(x => typeof x === 'string' && x.trim()).slice(0, 3) : [];
             if (!answer.text) { answer.text = t('No answer came back. Try again.', 'Tidak ada jawaban. Coba lagi.'); answer.error = true; }
           }, cause => { answer.text = (cause && cause.message) || t('The AI could not answer. Try again.', 'AI belum bisa menjawab. Coba lagi.'); answer.error = true; })
-          .then(() => { answer.pending = false; if (wrap.isConnected) paintLog(); });
+          .then(() => { answer.pending = false; return tr && !answer.error ? Promise.all([translateTurn(mine, tr.lang), translateTurn(answer, tr.lang)]).catch(() => {}) : null; })
+          .then(() => { if (wrap.isConnected) paintLog(); });
       }
-      repaintChips = paintChips;
+      repaintChips = paintChips; repaintLog = paintLog;
       form.onsubmit = e => { e.preventDefault(); ask(); };
       form.appendChild(input); form.appendChild(send);
       wrap.appendChild(scroll); wrap.appendChild(chipRow); wrap.appendChild(form);

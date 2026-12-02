@@ -358,6 +358,7 @@
       summaryView?.close();
       // ✨ Ringkas buku (Premium): a menu (length + style), then the summary in a chat card (owner, 1 Dec 2026).
       summaryView = FlipbookSummary.bind({summary: () => bookSummary, button: $('#summary'), make: bookSummaryAI, onError: error,
+        title: () => $('#export-title').value.trim() || L('Book', 'Buku'),
         guard: () => { if (!lockedFor('ai', buildConfig)) return true; toPrices(); return false; },
         pages: () => ({total: pageElements.length, visible: visiblePages().map(i => i + 1)}),
         onListen: () => { speech?.stop(); podcastView?.stop(); },
@@ -948,7 +949,7 @@
     const caps = await serverCaps();
     const response = await fetch('/api/ask', {method: 'POST',
       headers: {'Content-Type': 'application/json', 'X-Build-Token': caps.token || ''},
-      body: JSON.stringify({title: $('#export-title').value.trim() || L('Book', 'Buku'), text: bookText, question, history, work: summary})});
+      body: JSON.stringify({title: $('#export-title').value.trim() || L('Book', 'Buku'), text: bookText, question, history, work: summary, followUps: true})});
     let data = {};
     try { data = await response.json(); } catch (e) {}
     loginNeeded(response);

@@ -6,7 +6,7 @@
 <link rel="icon" type="image/png" href="assets/img/favicon.png?v=pro">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=pro">
 <title>Account — MyFlipbook</title>
-<script src="assets/i18n.js?v=trial-credits1"></script>
+<script src="assets/i18n.js?v=trial-credits2"></script>
 <link rel="stylesheet" href="assets/ui-clay.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -428,6 +428,7 @@
     renderUsage();renderStorage();
   }
   // Allowance per rolling window (like Claude's limits): what is left and when it refills.
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state&&state.user)renderUsage();});      // back on the tab: the percentages are current
   async function renderUsage(){
     let u;
     try{u=await MFAuth.api('GET','/api/auth/usage');}catch(e){return;}

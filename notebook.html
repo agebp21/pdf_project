@@ -20,7 +20,7 @@
 <script src="assets/i18n.js"></script>
 <script defer src="/assets/site-header.js?v=3"></script>
 <script defer src="assets/auth.js"></script>
-<script defer src="assets/side-account.js?v=14"></script>
+<script defer src="assets/side-account.js?v=15"></script>
 <script defer src="assets/mf-dialog.js"></script>
 <script defer src="assets/trial-end.js?v=1"></script>
 <script defer src="assets/add-source.js"></script>
@@ -2543,17 +2543,19 @@ window.addEventListener('DOMContentLoaded', () => {
     const out = $('#ai-left');
     let u = null;
     try { const r = await fetch('/api/auth/usage', {cache: 'no-store'}); if (r.ok) u = await r.json(); } catch (e) {}
-    const ai = u && u.limited && u.quotas && u.quotas.ai;
+    const trial = u && u.limited && u.quotas && u.quotas.trial;
+    const ai = (u && u.limited && u.quotas && u.quotas.ai) || (trial ? {used: trial.used, limit: trial.limit, resetAt: null, trial: true} : null);
     if (!ai || ai.limit == null) { out.hidden = true; return; }
     // the week's credits (on top of the 5-hour window): used up, that is what the member sees
     const m = ai.week, day = m && m.resetAt && new Date(m.resetAt * 1000).toLocaleDateString(L('en-GB', 'id-ID'), {day: 'numeric', month: 'long'});
     // past it, bought AI credits go on (accounts.AI_PACKS); none left: a link to buy them
     const n = x => Number(x || 0).toLocaleString('id-ID');      // credits in thousands (1 Dec 2026)
     const pc = x => Math.min(100, Math.round(x.used / x.limit * 100));      // members see percentages only
-    const credits = ai.credits || 0, weekOut = !!m && m.used >= m.limit, stopped = weekOut && !credits;
+    const credits = ai.credits || 0, weekOut = !!m && m.used >= m.limit, stopped = ai.trial ? ai.used >= ai.limit : weekOut && !credits;
     const left = stopped ? 0 : Math.max(0, ai.limit - ai.used);
     const at = ai.resetAt ? new Date(ai.resetAt * 1000).toLocaleTimeString(L('en-GB', 'id-ID'), {hour: '2-digit', minute: '2-digit'}) : '';
-    const text = stopped ? L(`This week's credits are used up · refill on ${day}`, `Kredit minggu ini habis · terisi lagi ${day}`)
+    const text = ai.trial ? (stopped ? L('Free trial credits are used up', 'Kredit coba gratis habis') : L(`Free trial credits used: ${pc(ai)}%`, `Kredit coba gratis terpakai: ${pc(ai)}%`))
+      : stopped ? L(`This week's credits are used up · refill on ${day}`, `Kredit minggu ini habis · terisi lagi ${day}`)
       : (left
         ? L(`Credits used: ${pc(ai)}%`, `Kredit terpakai: ${pc(ai)}%`) + (at ? L(` · refills at ${at}`, ` · terisi lagi pukul ${at}`) : '')
         : L(`Credits used up · refill at ${at}`, `Kredit habis · terisi lagi pukul ${at}`))
@@ -2566,12 +2568,13 @@ window.addEventListener('DOMContentLoaded', () => {
     bar.setAttribute('aria-valuenow', String(ai.used)); bar.setAttribute('aria-label', text);
     bar.append(Object.assign(document.createElement('i'), {style: `width:${pct}%`}));
     out.replaceChildren(Object.assign(document.createElement('span'), {textContent: text}), bar);
-    if (stopped) out.insertBefore(Object.assign(document.createElement('a'), {className: 'ai-buy', href: 'account.html#ai-credits', target: '_blank', rel: 'noopener',
-      textContent: L('Buy credits', 'Beli kredit')}), bar);
+    if (stopped) out.insertBefore(Object.assign(document.createElement('a'), {className: 'ai-buy', href: ai.trial ? '/harga' : 'account.html#ai-credits', target: '_blank', rel: 'noopener',
+      textContent: ai.trial ? L('See plans', 'Lihat paket') : L('Buy credits', 'Beli kredit')}), bar);
     out.classList.toggle('is-out', !left);
     out.hidden = false;
   }
   aiLeft();
+  document.addEventListener('mf-usage', aiLeft);      // after any AI use (assets/side-account.js tells), not only after a question
   // The composer grows with the text (up to its max height).
   function grow() { const q = $('#ask-q'); q.style.height = 'auto'; q.style.height = Math.min(180, q.scrollHeight) + 'px'; }
   $('#ask-q').addEventListener('input', grow);

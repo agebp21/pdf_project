@@ -296,3 +296,12 @@ body.is-erasing .page,body.is-erasing .pdf-page{cursor:crosshair;cursor:var(--hl
 .book-summary-card .book-summary-text ul{margin:0 0 10px;padding-left:20px}
 .book-summary-card .book-summary-text li{margin:0 0 5px}
 .book-summary-card .book-summary-text .book-summary-head{margin:12px 0 4px;font-weight:800}
+/* Progress while the voice is made (owner, 2 Dec 2026) */
+.book-sum-progress{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#f3efe6;color:#44403c;font-size:12.5px;line-height:1.45}
+.book-sum-progress[hidden]{display:none}
+.book-sum-progress span{display:block;white-space:pre-line}
+.book-sum-progress .bar{height:5px;margin-top:6px;border-radius:999px;background:#e3dccd;overflow:hidden}
+.book-sum-progress .bar i{display:block;height:100%;width:0;border-radius:999px;background:#1a3c34;transition:width .4s}
+.book-sum-progress .bar.is-wait i{width:38%;animation:book-sum-slide 1.3s ease-in-out infinite}
+@keyframes book-sum-slide{0%{margin-left:-38%}100%{margin-left:100%}}
+@media (prefers-reduced-motion:reduce){.book-sum-progress .bar.is-wait i{animation:none;width:100%;opacity:.5}}

@@ -7,6 +7,18 @@
 (() => {
   const L = (en, id) => (/^en/i.test(document.documentElement.lang || '') ? en : id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  // Any AI use (a request to one of these paths) tells the open panels to refresh the allowance: document event 'mf-usage'
+  if (!window.__mfUsageHook && typeof window.fetch === 'function') {
+    window.__mfUsageHook = true;
+    const original = window.fetch, AI = /^\/api\/(ask|summary|highlight-summary|research|write|translate|podcast|video-overview)(\/|$)/;
+    window.fetch = function (input, init) {
+      const promise = original.apply(this, arguments);
+      let path = ''; try { path = new URL(String((input && input.url) || input), location.href).pathname; } catch (e) {}
+      const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+      if (method === 'POST' && AI.test(path)) promise.then(() => setTimeout(() => document.dispatchEvent(new Event('mf-usage')), 400), () => {});
+      return promise;
+    };
+  }
   const CSS = `
 .side-acct{position:sticky;bottom:-20px;margin:auto -10px -20px;padding:8px 10px 12px;background:inherit;border-top:1px solid rgba(28,25,23,.08);z-index:5;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
 .cl-side .side-acct{bottom:-20px}
@@ -91,8 +103,8 @@ body.fb-chat aside .side-acct-usage a.u-more,.side-acct-menu .side-acct-usage a.
     if (note) wrap.appendChild(el('div', 'u-note', note));
     panel.appendChild(wrap);
   }
-  async function usage(panel, paid) {
-    panel.replaceChildren(el('div', 'u-empty', L('Loading…', 'Memuat…')));
+  async function usage(panel, paid, silent) {
+    if (!silent || !panel.firstChild) panel.replaceChildren(el('div', 'u-empty', L('Loading…', 'Memuat…')));
     let u = null;
     try { const r = await fetch('/api/auth/usage', {cache: 'no-store', credentials: 'same-origin'}); if (r.ok) u = await r.json(); } catch (e) {}
     panel.replaceChildren();
@@ -109,7 +121,7 @@ body.fb-chat aside .side-acct-usage a.u-more,.side-acct-menu .side-acct-usage a.
     if (q.voice) meter(panel, L('Text-to-speech this month', 'Text-to-speech bulan ini'), q.voice.used, q.voice.limit, (q.voice.resetAt ? L('Resets on ', 'Reset ') + when(q.voice.resetAt, true) + ' · ' : '') + L('then the device voice', 'lalu suara perangkat'));
     if (q.office) meter(panel, L(`Conversions (per ${hours} hours)`, `Konversi (per ${hours} jam)`), q.office.used, q.office.limit, q.office.limit == null ? '' : refill(q.office));
     if (q.translate) meter(panel, L(`Translation (per ${hours} hours)`, `Terjemahan (per ${hours} jam)`), q.translate.used, q.translate.limit, (q.translate.limit == null ? L('no limit', 'tanpa batas') : refill(q.translate)));
-    if (!paid) panel.appendChild(el('div', 'u-note', L('Summaries and translation come with Medium and Pro.', 'Ringkasan dan terjemahan tersedia di paket Medium dan Pro.')));
+    if (!paid && !q.trial) panel.appendChild(el('div', 'u-note', L('Summaries and translation come with Medium and Pro.', 'Ringkasan dan terjemahan tersedia di paket Medium dan Pro.')));
     const more = el('a', 'u-more', paid ? L('Buy credits →', 'Beli kredit →') : L('See plans →', 'Lihat paket →'));
     more.href = paid ? 'account.html#ai-credits' : 'account.html#plansSection';
     panel.appendChild(more);
@@ -152,6 +164,10 @@ body.fb-chat aside .side-acct-usage a.u-more,.side-acct-menu .side-acct-usage a.
       panel.hidden = !panel.hidden; use.setAttribute('aria-expanded', String(!panel.hidden)); caret.textContent = panel.hidden ? '▾' : '▴';
       if (!panel.hidden) usage(panel, paid);
     });
+    // live (owner, 2 Dec 2026): after any AI use, and every 20 s while the panel is open, so the percentages are never stale
+    const live = () => { if (!panel.isConnected) return; if (!panel.hidden) usage(panel, paid, true); };
+    document.addEventListener('mf-usage', live);
+    setInterval(live, 20000);
     const out = el('button', 'out'); out.type = 'button'; out.setAttribute('role', 'menuitem');
     out.append(el('span', 'ic', '↪'), el('span', '', L('Log out', 'Keluar')));
     out.addEventListener('click', () => {
