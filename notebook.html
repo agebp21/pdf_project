@@ -188,6 +188,16 @@
   .sc-open{display:inline-flex;align-items:center;margin:14px 0 6px;padding:9px 16px;border:1px solid #E8E2D6;border-radius:999px;background:#fff;color:#1C1917;font:700 13px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}
   .sc-open:hover{border-color:#FF5C28;color:#C2410C}
   @media(max-width:900px){.summary-choose{left:12px;right:12px;top:auto;bottom:84px;width:auto}}
+  /* Split view on wide screens: the chat on the left, the original document on the right, always open */
+  @media(min-width:1100px){
+    .vtabs [data-view=document]{display:none!important}
+    .viewer-top,.viewer-body{padding-left:24px!important;padding-right:24px!important}
+    .viewer-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:20px;align-content:start}
+    .viewer-body>*{grid-column:1;min-width:0}
+    .viewer-body>.vpanel.source-document:not([hidden]){grid-column:2;grid-row:1 / span 60;position:sticky;top:0;align-self:start;height:calc(100dvh - var(--cl-top, 68px) - 64px);overflow:auto;max-width:none;box-sizing:border-box;padding:0 0 24px 20px;border-left:1px solid #EFE9DC}
+    .workspace .viewer .ask-form,.workspace .viewer.document-chat .ask-form{right:calc(50% - 130px);padding-left:24px!important;padding-right:0!important}
+    .viewer-empty{padding-top:15vh}
+  }
   .summary-choose h2{margin:0;font-size:17px}
   .summary-choose .sc-opt{display:flex;align-items:center;gap:8px;font:700 14px 'Plus Jakarta Sans',system-ui,sans-serif;color:#1C1917;cursor:pointer}
   .summary-choose .sc-pages{display:grid;gap:5px;margin:-2px 0 2px 26px}
@@ -824,11 +834,16 @@ window.addEventListener('DOMContentLoaded', () => {
   // never needs this list updated separately (chat/quiz/etc. were briefly left out here mid-WIP).
   const availableViews = new Set(tabs.map(t => t.dataset.view));
   let current = null, working = false;
+  // Wide screens (owner, 2 Dec 2026): the original document sits beside the chat, always open: no Document tab to switch to.
+  const split = () => window.matchMedia('(min-width: 1100px)').matches;
+  window.notebookSplit = split;
   const show = view => {
     if (view && !availableViews.has(view)) return;
+    if (view === 'document' && split()) view = current && current !== 'document' ? current : 'overview';
     current = view;
     tabs.forEach(t => { t.setAttribute('aria-selected', String(t.dataset.view === view)); });
-    panels.forEach(p => { p.hidden = working || (p.dataset.panel !== view && !(p.dataset.panel === 'ask' && (view === 'document' || view === 'overview'))); });
+    const docOpen = split() && document.querySelector('#source-pages').childElementCount > 0;
+    panels.forEach(p => { p.hidden = p.dataset.panel === 'document' && docOpen ? false : working || (p.dataset.panel !== view && !(p.dataset.panel === 'ask' && (view === 'document' || view === 'overview'))); });
     chatFlow.hidden = working || !['document','overview'].includes(view);
     document.querySelector('#viewer-empty').hidden = working || !!view;
     document.querySelector('.viewer').classList.toggle('document-chat', (view === 'document' || view === 'overview') && !working);
@@ -838,6 +853,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const reveal = () => { const box = document.querySelector('.viewer').getBoundingClientRect(); if (box.top > innerHeight * 0.6) document.querySelector('.viewer').scrollIntoView({behavior: 'smooth', block: 'start'}); };
   window.viewer = {
     show: view => { if (!availableViews.has(view)) return; const tab = tabs.find(t => t.dataset.view === view); if (tab) tab.hidden = false; show(view); reveal(); },
+    refresh: () => show(current),
     hide: view => { const tab = tabs.find(t => t.dataset.view === view); if (tab) tab.hidden = true; if (current === view) show(null); },
     tab: view => { if (!availableViews.has(view)) return; const tab = tabs.find(t => t.dataset.view === view); if (tab) tab.hidden = false; },
     // A sheet with moving lines while the AI works; label: text, or null when done.
@@ -849,6 +865,7 @@ window.addEventListener('DOMContentLoaded', () => {
     },
   };
   tabs.forEach(t => t.onclick = () => show(t.dataset.view));
+  matchMedia('(min-width: 1100px)').addEventListener('change', () => show(current));
   Object.entries(boxes).forEach(([view, sel]) => {
     const box = document.querySelector(sel), tab = tabs.find(t => t.dataset.view === view);
     new MutationObserver(() => {
@@ -1356,16 +1373,20 @@ window.addEventListener('DOMContentLoaded', () => {
       previewState = null;
     }
     $('#source-pages').replaceChildren();
+    if (window.viewer && window.viewer.refresh) window.viewer.refresh();
+  }
+  // the page of the original document in view: the pane beside the chat on wide screens, else the whole viewer
+  function scrollDocTo(pageNumber) {
+    const target = $('#source-pages').children[Math.max(0, pageNumber - 1)];
+    const pane = window.notebookSplit && window.notebookSplit() ? document.querySelector('.source-document') : document.querySelector('.viewer-body');
+    if (!target) { pane.scrollTop = 0; return; }
+    pane.scrollTop = target.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - 8;
   }
   async function showDocument(source = doc, pageNumber = 1) {
     if (!source) return;
     viewer.show('document');
     const body = document.querySelector('.viewer-body');
-    if (previewState?.source === source) {
-      const target = $('#source-pages').children[Math.max(0, pageNumber - 1)];
-      body.scrollTop = target ? target.offsetTop - $('#source-pages').offsetTop : 0;
-      return;
-    }
+    if (previewState?.source === source) { scrollDocTo(pageNumber); return; }
     clearPreview();
     const seq = previewSeq;
     status('#source-preview-status', L('Opening the original document…', 'Membuka dokumen asli…'));
@@ -1391,6 +1412,8 @@ window.addEventListener('DOMContentLoaded', () => {
         return wrap;
       });
       list.replaceChildren(...slots);
+      if (window.viewer && window.viewer.refresh) window.viewer.refresh();
+      if (pageNumber > 1) requestAnimationFrame(() => scrollDocTo(pageNumber));
       const pump = () => {
         while (state.active < 2 && state.queue.length && seq === previewSeq) {
           const slot = state.queue.shift();
@@ -1668,12 +1691,15 @@ window.addEventListener('DOMContentLoaded', () => {
         document.querySelector('input[name=sc-scope][value=pages]').checked = true;
         paintPicked();
         scOpen = true; updateChooser();
+        if (window.notebookSplit && window.notebookSplit()) { if (previewState?.source === doc) scrollDocTo(page); else showDocument(doc, page); }
       });
       button.addEventListener('dblclick', () => showDocument(doc, page));
       const row = document.createElement('div'); row.className = 'page-row'; row.append(button);
       return row;
     }));
     updateChooser();
+    // wide screens: the original document opens beside the chat as soon as a source is shown
+    if (window.notebookSplit && window.notebookSplit() && doc && previewState?.source !== doc && doc.blob) showDocument(doc, 1);
   }
   let lastPicked = 0;
   function paintPicked() {
