@@ -8,14 +8,14 @@
 <title>AI Summarizer — MyFlipbook</title>
 <script>window.MF_BOOK_MODE = new URLSearchParams(location.search).get('mode') === 'book'; document.documentElement.classList.toggle('book-mode', window.MF_BOOK_MODE); if (window.MF_BOOK_MODE) document.title = 'Buat Buku — MyFlipbook';</script>
 <link rel="stylesheet" href="assets/ui-clay.css">
-<link rel="stylesheet" href="assets/export/book-effects.css">
+<link rel="stylesheet" href="assets/export/book-effects.css?v=listen-chat1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script defer src="assets/vendor/pdf.min.js"></script>
 <script defer src="assets/vendor/jszip.min.js"></script>
 <script defer src="assets/pdf-links.js"></script>
 <script defer src="assets/pdf-words.js"></script>
-<script defer src="assets/export/layout.js"></script>
+<script defer src="assets/export/layout.js?v=dl-docs1"></script>
 <script defer src="assets/flipbook-transfer.js"></script>
 <script defer src="assets/ocr-engine.js"></script>
 <script src="assets/i18n.js?v=nav-book"></script>
@@ -275,6 +275,14 @@
   .draft-view button[aria-pressed="true"]{background:#1E5A36;border-color:#1E5A36;color:#fff}
   .draft-view .dv-note{font-size:12px;color:#78716C;flex-basis:100%}
   .draft-view .dv-add{border-style:dashed}
+  /* Split with the e-book, book mode (owner, 3 Dec 2026): the form on the left, the pages / text on the right */
+  .book-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+  .book-split>div{min-width:0}
+  .book-split>.split-right{position:sticky;top:8px;max-height:calc(100dvh - 96px);overflow:auto;padding-right:4px}
+  .book-split>.split-right .draft-pages,.book-split>.split-right .draft-text{min-height:60vh}
+  .book-split>.split-right .draft-text{background:#fff}
+  .book-mode.split-on .viewer-main{max-width:1440px}
+  @media (max-width:1100px){.book-split{grid-template-columns:minmax(0,1fr)}.book-split>.split-right{position:static;max-height:none;overflow:visible}}
   .draft-pages{background:#ECE7DE;border-radius:12px;padding:18px 0;min-height:42vh}
   /* A book's parts: preface, contents, references (owner, 3 Dec 2026) */
   .book-parts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:10px 0 0;padding:10px 14px;border:1px solid #EFE9DC;border-radius:14px;background:#FFFDF8;font:600 12.5px 'Plus Jakarta Sans',sans-serif;color:#1C1917}
@@ -819,7 +827,7 @@
 <ol class="refs-list" id="refs-list"></ol><p class="refs-empty" id="refs-empty" data-en="No references yet.">Belum ada referensi.</p>
 <div class="refs-actions"><button type="button" id="refs-pdf" data-en="+ Upload reference PDF">+ Unggah PDF referensi</button><input type="file" id="refs-file" accept=".pdf" multiple hidden><button type="button" id="refs-find" data-en="+ Find journals / books">+ Cari jurnal / buku</button><button type="button" id="refs-biblio" data-en="Insert bibliography (APA 7)">Sisipkan Daftar Pustaka (APA 7)</button></div>
 <div class="refs-search" id="refs-search" hidden><div class="refs-kind" role="group"><button type="button" data-refs-kind="journal" aria-pressed="true" data-en="Journals">Jurnal</button><button type="button" data-refs-kind="book" aria-pressed="false" data-en="Books">Buku</button></div><form id="refs-form"><input id="refs-q" type="search" maxlength="200" placeholder="Kata kunci, mis. teori belajar konstruktivisme" data-en-ph="Keywords, e.g. constructivist learning theory"><button type="submit" data-en="Search">Cari</button></form><p class="refs-empty" id="refs-search-status" role="status"></p><div class="refs-results" id="refs-results"></div></div>
-</div><div class="book-prompt"><label for="book-prompt" data-en="What would you like to create?">Ingin membuat karya tentang apa?</label><textarea id="book-prompt" class="field" maxlength="1000" placeholder="Contoh: Buatkan buku tentang sejarah Kerajaan Majapahit" data-en-ph="Example: Write a book about the history of the Majapahit Kingdom"></textarea><div id="book-options" class="book-options" hidden><label hidden><span data-en="Book length">Panjang buku</span><select id="book-length" class="field"><option value="short" data-en="Short">Pendek</option><option value="medium" selected data-en="Medium">Sedang</option><option value="long" data-en="Long">Panjang</option></select></label><label><span data-en="Writing style">Gaya penulisan</span><select id="book-style" class="field"><option value="popular" data-en="Popular nonfiction">Populer, mudah dipahami</option><option value="academic" data-en="Academic">Akademik, analitis</option><option value="narrative" data-en="Narrative">Naratif, bercerita</option><option value="educational" data-en="Educational">Edukatif, bertahap</option><option value="formal" data-en="Formal">Formal, profesional</option></select></label><label><span data-en="Chapters">Jumlah bab</span><input id="book-chapters-n" class="field" type="number" min="3" max="30" placeholder="otomatis" data-en-ph="auto"></label><label><span data-en="Target pages">Target halaman</span><input id="book-pages" class="field" type="number" min="5" max="600" placeholder="mis. 175" data-en-ph="e.g. 175"></label><label class="book-source-choice"><input id="book-use-sources" type="checkbox"><span data-en="Use active notebook sources for this book">Gunakan sumber aktif notebook untuk buku ini</span></label></div><button id="book-outline" type="button" class="book-whole" data-en="✨ Create outline with AI">✨ Buat outline dengan AI</button></div><div class="book-parts" id="book-parts"><label class="bp-paper"><span class="bp-label" data-en="Paper size">Ukuran kertas</span><select id="bp-paper" class="field"></select></label><span class="bp-label" data-en="Book parts">Bagian buku</span><label><input type="checkbox" id="bp-pengantar"> <span data-en="Preface">Kata Pengantar</span></label><button type="button" id="bp-pengantar-ai" data-en="Write the preface with AI">Tulis Kata Pengantar dengan AI</button><label><input type="checkbox" id="bp-toc"> <span data-en="Contents (automatic)">Daftar Isi (otomatis)</span></label><span class="bp-note" data-en="References: automatic from the reading sources above">Daftar Pustaka: otomatis dari sumber bacaan di atas</span></div><div class="row" hidden><label for="book-template" data-en="Content template">Template karya</label><select id="book-template" class="field"><option value="nonfiksi" data-en="Nonfiction book">Buku nonfiksi</option><option value="modul" data-en="Learning module">Modul pembelajaran</option><option value="panduan" data-en="Practical guide">Panduan praktis</option><option value="artikel" data-en="Informative article">Artikel informatif</option><option value="opini" data-en="Opinion article">Artikel opini</option><option value="jurnal" data-en="Research journal">Jurnal penelitian</option><option value="tinjauan" data-en="Literature review">Tinjauan pustaka</option><option value="ajar" data-en="Textbook">Buku ajar / buku teks</option><option value="skripsi" data-en="Thesis / research report">Skripsi / laporan penelitian</option><option value="proposal" data-en="Proposal">Proposal kegiatan</option><option value="doa" data-en="Prayer collection (Arabic + Latin)">Kumpulan doa (Arab + Latin)</option></select><button id="book-apply" type="button" data-en="Use template">Pakai template</button></div><div id="book-chapters" class="book-chapters"></div><button id="book-add-chapter" type="button" data-en="+ Add section">+ Tambah bagian</button><button id="book-write-all" type="button" data-en="Write all sections with AI">Tulis semua bagian dengan AI</button></div>
+</div><div class="book-prompt"><label for="book-prompt" data-en="What would you like to create?">Ingin membuat karya tentang apa?</label><textarea id="book-prompt" class="field" maxlength="1000" placeholder="Contoh: Buatkan buku tentang sejarah Kerajaan Majapahit, 10 bab, 120 halaman" data-en-ph="Example: Write a book about the history of the Majapahit Kingdom, 10 chapters, 120 pages"></textarea><div id="book-options" class="book-options" hidden><label hidden><span data-en="Book length">Panjang buku</span><select id="book-length" class="field"><option value="short" data-en="Short">Pendek</option><option value="medium" selected data-en="Medium">Sedang</option><option value="long" data-en="Long">Panjang</option></select></label><label><span data-en="Writing style">Gaya penulisan</span><select id="book-style" class="field"><option value="popular" data-en="Popular nonfiction">Populer, mudah dipahami</option><option value="academic" data-en="Academic">Akademik, analitis</option><option value="narrative" data-en="Narrative">Naratif, bercerita</option><option value="educational" data-en="Educational">Edukatif, bertahap</option><option value="formal" data-en="Formal">Formal, profesional</option></select></label><label><span data-en="Chapters">Jumlah bab</span><input id="book-chapters-n" class="field" type="number" min="3" max="30" placeholder="otomatis" data-en-ph="auto"></label><label hidden><span data-en="Target pages">Target halaman</span><input id="book-pages" class="field" type="number" min="5" max="600" placeholder="mis. 175" data-en-ph="e.g. 175"></label><label class="book-source-choice"><input id="book-use-sources" type="checkbox"><span data-en="Use active notebook sources for this book">Gunakan sumber aktif notebook untuk buku ini</span></label></div><button id="book-outline" type="button" class="book-whole" data-en="✨ Create outline with AI">✨ Buat outline dengan AI</button></div><div class="book-parts" id="book-parts"><label class="bp-paper"><span class="bp-label" data-en="Paper size">Ukuran kertas</span><select id="bp-paper" class="field"></select></label><span class="bp-label" data-en="Book parts">Bagian buku</span><label><input type="checkbox" id="bp-pengantar"> <span data-en="Preface">Kata Pengantar</span></label><button type="button" id="bp-pengantar-ai" data-en="Write the preface with AI">Tulis Kata Pengantar dengan AI</button><label><input type="checkbox" id="bp-toc"> <span data-en="Contents (automatic)">Daftar Isi (otomatis)</span></label><span class="bp-note" data-en="References: automatic from the reading sources above">Daftar Pustaka: otomatis dari sumber bacaan di atas</span></div><div class="row" hidden><label for="book-template" data-en="Content template">Template karya</label><select id="book-template" class="field"><option value="nonfiksi" data-en="Nonfiction book">Buku nonfiksi</option><option value="modul" data-en="Learning module">Modul pembelajaran</option><option value="panduan" data-en="Practical guide">Panduan praktis</option><option value="artikel" data-en="Informative article">Artikel informatif</option><option value="opini" data-en="Opinion article">Artikel opini</option><option value="jurnal" data-en="Research journal">Jurnal penelitian</option><option value="tinjauan" data-en="Literature review">Tinjauan pustaka</option><option value="ajar" data-en="Textbook">Buku ajar / buku teks</option><option value="skripsi" data-en="Thesis / research report">Skripsi / laporan penelitian</option><option value="proposal" data-en="Proposal">Proposal kegiatan</option><option value="doa" data-en="Prayer collection (Arabic + Latin)">Kumpulan doa (Arab + Latin)</option></select><button id="book-apply" type="button" data-en="Use template">Pakai template</button></div><div id="book-chapters" class="book-chapters"></div><button id="book-add-chapter" type="button" data-en="+ Add section">+ Tambah bagian</button><button id="book-write-all" type="button" data-en="Write all sections with AI">Tulis semua bagian dengan AI</button></div>
           <p id="draft-status" class="status" role="status"></p><div class="draft-view" id="draft-view" role="group" aria-label="Tampilan" data-en-aria="View"><button type="button" data-draft-view="pages" aria-pressed="true" data-en="Pages">Halaman</button><button type="button" data-draft-view="text" aria-pressed="false" data-en="Edit text">Edit teks</button><button type="button" id="media-image" class="dv-add" data-en="+ Picture">+ Gambar</button><button type="button" id="media-video" class="dv-add" data-en="+ Video">+ Video</button><input type="file" id="media-file" accept="image/png,image/jpeg,image/webp" hidden><span class="dv-note" id="draft-pages-note"></span></div><div id="draft-pages" class="draft-pages" hidden></div><div id="draft-text" class="draft-text" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Isi dokumen" data-en-aria="Document content"></div>
           <div class="draft-actions draft-actions-bottom"><button id="draft-generate" class="primary" type="button" data-en="Create draft with AI">Buat draf dengan AI</button><button id="draft-insert" type="button" data-en="Add last chat answer">Tambah jawaban Chat</button><button id="draft-preview" type="button" data-en="Preview">Pratinjau</button><button id="draft-docx" type="button">DOCX</button><button id="draft-pdf" type="button">PDF</button><button id="draft-to-flipbook" type="button" data-ico="book" data-en="Make this document a flipbook">Jadikan Flipbook</button><button id="draft-library" type="button" data-en="Save to My Library">Simpan ke My Library</button></div>
         </div>
@@ -1777,7 +1785,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (fromPrompt) {
       const ch = (d.prompt || '').match(/(\d{1,2})\s*(?:bab|chapters?)\b/i), pg = (d.prompt || '').match(/(\d{1,3})\s*(?:halaman|hlm|pages?)\b/i);
       if (ch) d.targetChapters = Math.min(30, Math.max(3, +ch[1]));
-      if (pg) d.targetPages = Math.min(600, Math.max(5, +pg[1]));
+      d.targetPages = pg ? Math.min(600, Math.max(5, +pg[1])) : 0;
     }
     $('#book-chapters-n').value = d.targetChapters || ''; $('#book-pages').value = d.targetPages || '';
   }
@@ -2269,7 +2277,25 @@ window.addEventListener('DOMContentLoaded', () => {
   let draftView = 'pages', pagesTimer = null, pagesRun = 0;
   const pageHost = () => $('#draft-pages').shadowRoot || $('#draft-pages').attachShadow({mode: 'open'});
   function schedulePages(delay = 500) { clearTimeout(pagesTimer); pagesTimer = setTimeout(renderDraftPages, delay); }
+  let splitBox = null;
+  function splitOn() {
+    const d = currentDraft(), on = !!window.MF_BOOK_MODE && bookKind(d);
+    if (on && !splitBox) {
+      const sheet = $('#draft-text').closest('.vpanel');
+      splitBox = document.createElement('div'); splitBox.className = 'book-split';
+      const left = document.createElement('div'), right = document.createElement('div');
+      left.className = 'split-left'; right.className = 'split-right';
+      const actions = sheet.querySelector('.draft-actions');
+      left.append(...[...sheet.children].filter(el => !['draft-view', 'draft-pages', 'draft-text'].includes(el.id) && el !== actions));
+      right.append($('#draft-view'), $('#draft-pages'), $('#draft-text'));
+      if (actions) right.append(actions);
+      sheet.append(splitBox); splitBox.append(left, right);
+    }
+    document.documentElement.classList.toggle('split-on', on);
+    return on;
+  }
   function paintDraftView() {
+    splitOn();
     const d = currentDraft(), pages = draftView === 'pages' && !!d;
     document.querySelectorAll('[data-draft-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.draftView === draftView)));
     $('#draft-pages').hidden = !pages; $('#draft-text').hidden = pages;
@@ -3191,7 +3217,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const done = working('#sc-status', long ? L('Long document: read chapter by chapter, about 1-5 minutes.', 'Dokumen tebal: dibaca per bab, sekitar 1-5 menit.')
                                                  : L('Making the summary… usually 15-60 seconds.', 'Membuat ringkasan… biasanya 15-60 detik.'), L('Reading the sources and writing the summary', 'Membaca sumber dan menulis ringkasan'));
     try {
-      const r = await post('/api/summary', {title: notebookTitle || title(), sources: payload, lang: (doc && doc.lang) || 'id-ID', length, focus: '', chapters: [], form: 'prose', style: choice.style || ''});
+      const r = await post('/api/summary', {title: notebookTitle || title(), sources: payload, lang: (doc && doc.lang) || 'id-ID', length, focus: '', chapters: [], form: 'prose', style: choice.style || '', scope: choice.pages ? 'pages' : ''});
       if (sourceKey() !== requestScope) return;
       done(); summary = {lang: r.lang, text: r.text, forSources: sourceKey()}; scOpen = false; showSummary(); remember();
       status('#sc-status', choice.pages ? L(`Summary of pages ${formatPages(choice.pages)} ready.`, `Ringkasan halaman ${formatPages(choice.pages)} siap.`)

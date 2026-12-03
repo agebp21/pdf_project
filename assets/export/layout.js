@@ -3361,12 +3361,113 @@
       a.download = name; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     }
+    // what a downloaded document holds: the summary as shown (or its translation), then the chat, question and answer
+    function docParts() {
+      const s = get() || {};
+      const shown = tr ? tr.text : (s.text || '');
+      const title = (options.title && options.title()) || t('Book', 'Buku');
+      const parts = [{kind: 'h1', text: t('Summary', 'Ringkasan') + ' · ' + title}].concat(self.blocks(shown));
+      const turns = log.filter(turn => !turn.pending && !turn.error);
+      if (turns.some(turn => turn.role === 'assistant')) {
+        parts.push({kind: 'title', text: t('Questions and answers', 'Tanya jawab')});
+        turns.forEach(turn => parts.push({kind: turn.role === 'user' ? 'q' : 'para',
+          text: tr && turn.tr && turn.tr.lang === tr.lang ? turn.tr.text : turn.text}));
+      }
+      return {title, parts};
+    }
+    function fileName(title, ext) {
+      return (title.replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'buku') + ' - ' + t('summary', 'ringkasan') + '.' + ext;
+    }
+    function saveBlob(blob, name) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+    }
+    // .docx: a small Word document (JSZip), headings bold, list items with a bullet
+    async function downloadDocx() {
+      const {title, parts} = docParts();
+      const esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const run = (text, size, bold) => '<w:r><w:rPr>' + (bold ? '<w:b/>' : '') + '<w:sz w:val="' + size + '"/></w:rPr><w:t xml:space="preserve">' + esc(text) + '</w:t></w:r>';
+      const para = (inner, after, rtl) => '<w:p><w:pPr>' + (rtl ? '<w:bidi/>' : '') + '<w:spacing w:after="' + (after || 160) + '"/></w:pPr>' + inner + '</w:p>';
+      const rtl = text => /[\u0590-\u08FF]/.test(text);
+      const body = [];
+      parts.forEach(b => {
+        if (b.kind === 'h1') body.push(para(run(b.text, 32, true), 240));
+        else if (b.kind === 'title') body.push(para(run(b.text, 28, true), 160));
+        else if (b.kind === 'head') body.push(para(run(b.text, 24, true), 120));
+        else if (b.kind === 'q') body.push(para(run(t('Q: ', 'T: ') + b.text, 22, true), 80));
+        else if (b.kind === 'list') b.items.forEach(x => body.push(para(run('•  ' + x, 22), 80, rtl(x))));
+        else body.push(para(run(b.text, 22), 160, rtl(b.text)));
+      });
+      const zip = new JSZip();
+      zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+      zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+      zip.file('word/document.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + body.join('')
+        + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1418" w:right="1418" w:bottom="1418" w:left="1418" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>');
+      saveBlob(await zip.generateAsync({type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}), fileName(title, 'docx'));
+    }
+    // .pdf: A4 pages drawn on a canvas (any script reads right, Arabic too), one image per page (pdf-lib)
+    async function downloadPdf() {
+      const {title, parts} = docParts();
+      setProgress(t('Making the PDF…', 'Membuat PDF…'), null, true);
+      try {
+        const PDFLib = await options.pdfLib();
+        const S = 2, W = 794, H = 1123, M = 72, family = "'Plus Jakarta Sans','Segoe UI','Noto Naskh Arabic',Arial,sans-serif";
+        const pages = [];
+        let canvas = null, ctx = null, y = 0;
+        const page = () => {
+          canvas = document.createElement('canvas'); canvas.width = W * S; canvas.height = H * S;
+          ctx = canvas.getContext('2d'); ctx.scale(S, S); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = '#1C1917'; ctx.textBaseline = 'top'; y = M; pages.push(canvas);
+          ctx.font = '11px ' + family; ctx.fillStyle = '#78716C'; ctx.textAlign = 'center'; ctx.fillText(String(pages.length), W / 2, H - 44); ctx.textAlign = 'left'; ctx.fillStyle = '#1C1917';
+        };
+        const write = (text, size, weight, gapAfter, indent) => {
+          ctx.font = weight + ' ' + size + 'px ' + family;
+          const rtl = /[\u0590-\u08FF]/.test(text), width = W - 2 * M - (indent || 0), lines = [];
+          let line = '';
+          String(text).split(/\s+/).forEach(word => {
+            const next = line ? line + ' ' + word : word;
+            if (line && ctx.measureText(next).width > width) { lines.push(line); line = word; } else line = next;
+          });
+          if (line) lines.push(line);
+          const step = Math.round(size * 1.6);
+          lines.forEach(l => {
+            if (y + step > H - M) { page(); ctx.font = weight + ' ' + size + 'px ' + family; }
+            ctx.direction = rtl ? 'rtl' : 'ltr'; ctx.textAlign = rtl ? 'right' : 'left';
+            ctx.fillText(l, rtl ? W - M : M + (indent || 0), y); y += step;
+          });
+          ctx.direction = 'ltr'; ctx.textAlign = 'left'; y += gapAfter;
+        };
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        page();
+        parts.forEach(b => {
+          if (b.kind === 'h1') write(b.text, 20, '700', 18);
+          else if (b.kind === 'title') { y += 8; write(b.text, 16, '700', 8); }
+          else if (b.kind === 'head') write(b.text, 13, '700', 4);
+          else if (b.kind === 'q') write(t('Q: ', 'T: ') + b.text, 12, '700', 4);
+          else if (b.kind === 'list') b.items.forEach(x => write('•  ' + x, 12, '400', 4, 10));
+          else write(b.text, 12, '400', 10);
+        });
+        const pdf = await PDFLib.PDFDocument.create();
+        pdf.setTitle(t('Summary', 'Ringkasan') + ' · ' + title);
+        for (const c of pages) {
+          const jpg = await pdf.embedJpg(await new Promise(ok => c.toBlob(b => b.arrayBuffer().then(ok), 'image/jpeg', 0.92)));
+          pdf.addPage([595.28, 841.89]).drawImage(jpg, {x: 0, y: 0, width: 595.28, height: 841.89});
+        }
+        saveBlob(new Blob([await pdf.save()], {type: 'application/pdf'}), fileName(title, 'pdf'));
+      } catch (cause) {
+        if (options.onError) options.onError((cause && cause.message) || t('The PDF could not be made.', 'PDF gagal dibuat.'));
+      } finally { clearProgress(); }
+    }
     function openDl() {
       closeDl();
       dlMenu = el('div', 'book-sum-trmenu'); dlMenu.setAttribute('role', 'menu');
-      [['txt', t('Text (.txt)', 'Teks (.txt)')], ['doc', t('Word (.doc)', 'Word (.doc)')]].forEach(([kind, label]) => {
+      [['txt', t('Text (.txt)', 'Teks (.txt)')], ['doc', t('Word (.doc)', 'Word (.doc)')]]
+        .concat(typeof JSZip !== 'undefined' ? [['docx', t('Word (.docx)', 'Word (.docx)')]] : [])
+        .concat(options.pdfLib ? [['pdf', 'PDF (.pdf)']] : []).concat(
+        options.audio ? [['wav', t('Audio (.wav)', 'Audio (.wav)')]].concat(options.toMp3 ? [['mp3', t('Audio (.mp3)', 'Audio (.mp3)')]] : []) : []).forEach(([kind, label]) => {
         const item = el('button', '', label); item.type = 'button'; item.setAttribute('role', 'menuitem');
-        item.onclick = () => { closeDl(); download(kind); };
+        item.onclick = () => { closeDl(); if (kind === 'wav' || kind === 'mp3') downloadAudio(kind); else if (kind === 'docx') downloadDocx().catch(cause => options.onError && options.onError(cause.message)); else if (kind === 'pdf') downloadPdf(); else download(kind); };
         dlMenu.appendChild(item);
       });
       dlButton.parentNode.appendChild(dlMenu);
@@ -3379,6 +3480,7 @@
       if (player) { player.pause(); player = null; }
       const v = engine(); if (v) v.stop();
       if (body) [].forEach.call(body.children, c => c.classList.remove('is-reading'));
+      if (panel) [].forEach.call(panel.querySelectorAll('.book-note-chat-msg.is-reading'), c => c.classList.remove('is-reading'));
       paintListen();
     }
     function clip(key, text, lang, lines) {
@@ -3426,11 +3528,7 @@
       };
       next();
     }
-    function listen() {
-      const s = get();
-      if ((!engine() && !options.audio) || !s || !body) return;
-      stopListen();
-      if (options.onListen) options.onListen();          // the audio book / podcast stop first
+    function readPieces() {
       // a heading is read with the paragraph after it
       const units = [];
       let held = [];
@@ -3441,11 +3539,85 @@
         if (!c.classList.contains('book-summary-head')) { units.push(held); held = []; }
       });
       if (held.length) units.push(held);
-      const pieces = units.map(u => { const text = u.map(x => x.text).join('. '); return {els: u.map(x => x.el), key: 'r:' + text, text, say: [{text}]}; });
+      // then the chat under it: each question read with its answer (not the ones still waiting or failed)
+      const msgs = panel ? [].slice.call(panel.querySelectorAll('.book-note-chat-msg')) : [];
+      let question = null;
+      msgs.forEach(m => {
+        if (m.classList.contains('is-pending') || m.classList.contains('is-error')) { question = null; return; }
+        const text = clean(m.textContent);
+        if (!text) return;
+        if (m.classList.contains('is-user')) { question = {el: m, text}; return; }
+        units.push(question ? [question, {el: m, text}] : [{el: m, text}]); question = null;
+      });
+      const all = [].slice.call(body.children).concat(msgs);
+      const pieces = units.map(u => { const text = u.map(x => x.text).reduce((all, x) => all ? all + (/[.!?…:]$/.test(all) ? ' ' : '. ') + x : x, ''); return {els: u.map(x => x.el), key: 'r:' + text, text, say: [{text}]}; });
+      return {pieces, all};
+    }
+    // WAV pieces (the AI voice) joined into one, a short pause between them
+    function joinWav(buffers) {
+      let fmt = null; const datas = [];
+      buffers.forEach(buf => {
+        const v = new DataView(buf); let at = 12, f = null, data = null;
+        while (at + 8 <= buf.byteLength) {
+          const id = String.fromCharCode(v.getUint8(at), v.getUint8(at + 1), v.getUint8(at + 2), v.getUint8(at + 3)), size = v.getUint32(at + 4, true);
+          if (id === 'fmt ') f = {channels: v.getUint16(at + 10, true), rate: v.getUint32(at + 12, true), bits: v.getUint16(at + 22, true)};
+          if (id === 'data') { data = new Uint8Array(buf, at + 8, Math.min(size, buf.byteLength - at - 8)); break; }
+          at += 8 + size + (size % 2);
+        }
+        if (!f || !data) return;
+        if (!fmt) fmt = f;
+        if (f.rate !== fmt.rate || f.channels !== fmt.channels || f.bits !== fmt.bits) return;
+        datas.push(data);
+      });
+      if (!fmt || !datas.length) throw Error(t('The audio could not be made.', 'Audio gagal dibuat.'));
+      const block = fmt.channels * fmt.bits / 8, gap = new Uint8Array(Math.round(fmt.rate * 0.4) * block);
+      const total = datas.reduce((n, d) => n + d.length, 0) + gap.length * (datas.length - 1);
+      const out = new Uint8Array(44 + total), w = new DataView(out.buffer);
+      const put = (at, text) => { for (let i = 0; i < 4; i++) w.setUint8(at + i, text.charCodeAt(i)); };
+      put(0, 'RIFF'); w.setUint32(4, 36 + total, true); put(8, 'WAVE'); put(12, 'fmt '); w.setUint32(16, 16, true); w.setUint16(20, 1, true);
+      w.setUint16(22, fmt.channels, true); w.setUint32(24, fmt.rate, true); w.setUint32(28, fmt.rate * block, true); w.setUint16(32, block, true);
+      w.setUint16(34, fmt.bits, true); put(36, 'data'); w.setUint32(40, total, true);
+      let at = 44;
+      datas.forEach((d, i) => { if (i) { out.set(gap, at); at += gap.length; } out.set(d, at); at += d.length; });
+      return new Blob([out], {type: 'audio/wav'});
+    }
+    let saving = false;
+    async function downloadAudio(kind) {
+      const s = get();
+      if (!options.audio || !s || !body || saving) return;
+      saving = true;
+      const {pieces} = readPieces(), lang = s.lang || (idLang() ? 'id-ID' : 'en-US');
+      try {
+        const buffers = [];
+        for (let i = 0; i < pieces.length; i++) {
+          setProgress(t('Preparing the audio… part ', 'Menyiapkan audio… bagian ') + (i + 1) + '/' + pieces.length, i / pieces.length, true);
+          const url = await clip(pieces[i].key, pieces[i].text, lang);
+          buffers.push(await (await fetch(url)).arrayBuffer());
+        }
+        let blob = joinWav(buffers);
+        if (kind === 'mp3') {
+          setProgress(t('Making the MP3…', 'Membuat MP3…'), null, true);
+          blob = await options.toMp3(blob);
+        }
+        const title = (options.title && options.title()) || t('Book', 'Buku');
+        const name = (title.replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'buku') + ' - ' + t('summary', 'ringkasan') + '.' + kind;
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+      } catch (cause) {
+        if (options.onError) options.onError((cause && cause.message) || t('The audio could not be made.', 'Audio gagal dibuat.'));
+      } finally { saving = false; clearProgress(); }
+    }
+    function listen() {
+      const s = get();
+      if ((!engine() && !options.audio) || !s || !body) return;
+      stopListen();
+      if (options.onListen) options.onListen();          // the audio book / podcast stop first
+      const {pieces, all} = readPieces();
       const run = ++listenRun, lang = s.lang || (idLang() ? 'id-ID' : 'en-US');
       mode = 'read'; listening = true; paintListen();
       play(pieces, lang, n => {
-        [].forEach.call(body.children, c => c.classList.toggle('is-reading', n < pieces.length && pieces[n].els.indexOf(c) >= 0));
+        all.forEach(c => c.classList.toggle('is-reading', n < pieces.length && pieces[n].els.indexOf(c) >= 0));
         if (pieces[n] && pieces[n].els[0].scrollIntoView) pieces[n].els[0].scrollIntoView({block: 'nearest', behavior: 'smooth'});
       }, run);
     }
@@ -3636,7 +3808,7 @@
           actions.appendChild(trButton);
         }
         dlButton = el('button', 'book-sum-listen book-sum-download', t('⬇ Download', '⬇ Unduh')); dlButton.type = 'button';
-        dlButton.title = t('Download the summary', 'Unduh hasil ringkasan');
+        dlButton.title = t('Download the summary (text or audio)', 'Unduh hasil ringkasan (teks atau audio)');
         dlButton.onclick = () => { if (dlMenu) closeDl(); else openDl(); };
         actions.appendChild(dlButton);
         progress = el('div', 'book-sum-progress'); progress.hidden = true; progress.setAttribute('role', 'status'); progress.setAttribute('aria-live', 'polite');
@@ -3665,7 +3837,8 @@
       const list = el('div', 'book-note-chat-msgs');
       scroll.appendChild(body); scroll.appendChild(list);
       const form = el('form', 'book-note-chat-form');
-      const input = el('input'); input.type = 'text'; input.maxLength = 500; input.placeholder = t('Ask about this book…', 'Tanya tentang buku ini…');
+      const input = el('input'); input.type = 'text'; input.maxLength = 500; const someP = Array.isArray((get() || {}).pages) && (get() || {}).pages.length === 2;
+      input.placeholder = someP ? t('Ask about these pages…', 'Tanya tentang halaman ini…') : t('Ask about this book…', 'Tanya tentang buku ini…');
       input.setAttribute('aria-label', input.placeholder);
       const send = el('button', 'book-note-chat-send', t('Send', 'Kirim')); send.type = 'submit';
       // questions about what this summary covers (the server writes them with it), else general ones

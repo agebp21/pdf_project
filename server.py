@@ -689,7 +689,7 @@ QUESTIONS_MARK = '###PERTANYAAN###'   # where a prose summary's suggested questi
 SUMMARY_PARAGRAPHS = {'singkat': '1', 'sedang': '2-3', 'detail': '4-6'}   # (old, kept for reference)
 # Prose summaries (Flipbook reader, AI Ringkasan): paragraphs and about how many words (owner, 2 Dec 2026: "kok dikit banget")
 SUMMARY_PROSE = {'singkat': ('2', '150-220'), 'sedang': ('4-5', '400-550'), 'detail': ('7-9', '800-1100')}
-SUMMARY_PROMPT_VERSION = 2          # part of the cache key: a changed prompt never answers from the old texts
+SUMMARY_PROMPT_VERSION = 3          # part of the cache key: a changed prompt never answers from the old texts
 PAGE_WORD = {'en-US': 'p.'}   # page reference in the summary's language ("hlm." otherwise)
 
 
@@ -708,19 +708,19 @@ def summary_cache_hours():
         return 24.0
 
 
-def summarize_cached(title, text, lang='id-ID', length='sedang', focus='', chapters=None, style='', prose=False):
+def summarize_cached(title, text, lang='id-ID', length='sedang', focus='', chapters=None, style='', prose=False, pages=False):
     hours = summary_cache_hours()
     if not hours:
-        return summarize_book(title, text, lang, length, focus, chapters, style, prose)
+        return summarize_book(title, text, lang, length, focus, chapters, style, prose, pages)
     model = os.environ.get('SUMMARY_MODEL', '').strip() or os.environ.get('PODCAST_MODEL', 'claude-sonnet-5').strip()
-    key = hashlib.sha256(json.dumps([SUMMARY_PROMPT_VERSION, model, title, text, lang, length, focus, chapters, style, bool(prose)],
+    key = hashlib.sha256(json.dumps([SUMMARY_PROMPT_VERSION, model, title, text, lang, length, focus, chapters, style, bool(prose), bool(pages)],
                                     ensure_ascii=False, default=str).encode('utf-8')).hexdigest()
     now = time.time()
     with SUMMARY_CACHE_LOCK:
         hit = SUMMARY_CACHE.get(key)
         if hit and now - hit[0] < hours * 3600:
             return dict(hit[1])
-    result = summarize_book(title, text, lang, length, focus, chapters, style, prose)
+    result = summarize_book(title, text, lang, length, focus, chapters, style, prose, pages)
     if isinstance(result, dict) and result.get('text'):
         with SUMMARY_CACHE_LOCK:
             if len(SUMMARY_CACHE) >= SUMMARY_CACHE_MAX:
@@ -730,7 +730,7 @@ def summarize_cached(title, text, lang='id-ID', length='sedang', focus='', chapt
     return result
 
 
-def summarize_book(title, text, lang='id-ID', length='sedang', focus='', chapters=None, style='', prose=False):
+def summarize_book(title, text, lang='id-ID', length='sedang', focus='', chapters=None, style='', prose=False, pages=False):
     """A faithful summary: an overview paragraph and key points (how many: `length`),
     each point with its source page (`prose`: flowing paragraphs only, no headings or points,
     so the Flipbook reader's chat can carry on from it — owner, 1 Dec 2026); `focus` puts one topic first. Long books are read in
@@ -749,26 +749,31 @@ def summarize_book(title, text, lang='id-ID', length='sedang', focus='', chapter
     else:
         source = text
     cited = 'Halaman ' in source or re.search(r'\(hlm\. \d', source)
+    # only some pages (owner, 3 Dec 2026): "halaman ini", never "buku ini"
+    what = 'halaman-halaman yang dipilih (hanya sebagian buku, bukan seluruh buku)' if pages else 'buku'
+    core = 'inti halaman ini' if pages else 'inti buku'
+    scope_rule = ('Yang diringkas hanya halaman tertentu: sebut isinya "halaman ini" atau "bagian ini", jangan "buku ini", '
+                  'dan jangan menyimpulkan isi seluruh buku.\n') if pages else ''
     if prose:
-        form = (f'Kamu editor buku. Tulis ringkasan buku dalam {language}, setia pada isi (jangan menambah fakta, angka, atau pendapat). '
+        form = (f'Kamu editor buku. Tulis ringkasan {what} dalam {language}, setia pada isi (jangan menambah fakta, angka, atau pendapat). '
                 f'Tulis {SUMMARY_PROSE.get(length, SUMMARY_PROSE["sedang"])[0]} paragraf yang runtut dan mengalir, dipisah satu baris kosong, '
                 f'kira-kira {SUMMARY_PROSE.get(length, SUMMARY_PROSE["sedang"])[1]} kata, tiap paragraf 4-6 kalimat yang lengkap dan padat isi: '
-                'paragraf pertama inti buku, berikutnya hal-hal penting sesuai urutan isi, termasuk tokoh, istilah, angka, dan contoh yang ada di teks. '
+                f'paragraf pertama {core}, berikutnya hal-hal penting sesuai urutan isi, termasuk tokoh, istilah, angka, dan contoh yang ada di teks. '
                 'Jika teks sumber jauh lebih pendek dari itu, ringkas sepadan dengan isinya dan jangan menambah-nambah. '
                 'Tanpa judul bagian, tanpa butir atau daftar.\n'
                 + (f'Sebut halaman sumber dalam kurung di akhir kalimat penting, mis. ({page} 12); jangan menebak halaman.\n' if cited else '')
                 # questions a reader may ask next, for the chat's chips (owner, 1 Dec 2026)
                 + f'Setelah ringkasan, tulis baris "{QUESTIONS_MARK}" lalu 4 pertanyaan pendek (maksimal 8 kata) dalam {language} '
-                'yang mungkin ditanyakan pembaca tentang isi ringkasan ini, spesifik pada topiknya (sebut tokoh, istilah, atau gagasannya), '
+                f'yang mungkin ditanyakan pembaca tentang isi {"halaman ini" if pages else "ringkasan ini"}, spesifik pada topiknya (sebut tokoh, istilah, atau gagasannya), '
                 'satu per baris diawali "- ".\n')
     else:
-        form = (f'Kamu editor buku. Tulis ringkasan buku dalam {language}, setia pada isi (jangan menambah fakta, angka, atau pendapat). Format persis:\n'
-                f'Baris pertama: judul bagian "{heads[0]}", lalu {sentences} kalimat inti buku.\n'
+        form = (f'Kamu editor buku. Tulis ringkasan {what} dalam {language}, setia pada isi (jangan menambah fakta, angka, atau pendapat). Format persis:\n'
+                f'Baris pertama: judul bagian "{heads[0]}", lalu {sentences} kalimat {core}.\n'
                 f'Lalu baris "{heads[1]}" diikuti {points} butir, tiap butir satu baris diawali "- ".\n'
                 + (f'Lalu baris "{heads[2]}" diikuti 3-8 butir "- istilah: arti singkat" dari teks.\n' if length == 'detail' else '')
                 + ('Jika teks memuat penanda [Halaman N] atau (hlm. N), akhiri tiap butir dengan halaman sumbernya dalam kurung, '
                    f'mis. ({page} 12) atau ({page} 12-14); jangan menebak halaman.\n' if cited else ''))
-    system = (form
+    system = (form + scope_rule
               + (f'Utamakan hal yang berkaitan dengan: {focus}. Jika teks tidak membahasnya, katakan singkat di awal ringkasan.\n' if focus else '')
               + (SUMMARY_STYLES[style] + '\n' if style in SUMMARY_STYLES else '')
               + 'Tanpa markdown lain (tanpa #, **, atau tabel).')
@@ -910,6 +915,7 @@ def gemini_speech(text, lang='id-ID', lines=None):
     return out.getvalue()
 
 
+AUDIO_MP3_MAX_BYTES = 120 * 1024 * 1024   # a joined summary + chat voice (24 kHz mono: ~40 minutes)
 ASK_MAX_CHARS = 40_000      # of the document sent with one question (40k: half the tokens of 80k, owner 2026-11-02)
 ASK_HISTORY = 6             # earlier turns kept
 WORK_MAX_CHARS = 20_000     # of the member's own work sent along (notes, summary, journal, slides)
@@ -5077,7 +5083,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json(400, {'error': 'Permintaan tidak valid.' if isinstance(cause, (json.JSONDecodeError, UnicodeDecodeError)) else str(cause)})
             return
         try:
-            result = summarize_cached(title, text, lang, length, focus, chapters, style, data.get('form') == 'prose')
+            result = summarize_cached(title, text, lang, length, focus, chapters, style, data.get('form') == 'prose', data.get('scope') == 'pages')
         except RuntimeError as cause:
             self.send_json(502, {'error': str(cause)})
             return
@@ -5333,6 +5339,38 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json(502, {'error': str(cause)})
             return
         self.send_json(200, {'lines': lines, 'hosts': list(DUO_HOSTS)})
+
+    def audio_mp3_route(self):
+        """POST audio/wav -> audio/mpeg (owner, 3 Dec 2026): the summary's joined voice downloaded as MP3 (ffmpeg, no AI)."""
+        try:
+            size = int(self.headers.get('Content-Length', '0'))
+        except ValueError:
+            size = 0
+        if not 44 < size <= AUDIO_MP3_MAX_BYTES:
+            self.send_json(400, {'error': 'Audio kosong atau terlalu besar.'})
+            return
+        wav = self.rfile.read(size)
+        if wav[:4] != b'RIFF' or wav[8:12] != b'WAVE':
+            self.send_json(400, {'error': 'Bukan berkas WAV.'})
+            return
+        ffmpeg = find_ffmpeg()
+        if not ffmpeg:
+            self.send_json(503, {'error': 'Konversi MP3 belum tersedia. Unduh sebagai WAV.'})
+            return
+        try:
+            done = subprocess.run([ffmpeg, '-hide_banner', '-loglevel', 'error', '-f', 'wav', '-i', 'pipe:0', '-codec:a', 'libmp3lame', '-b:a', '128k', '-f', 'mp3', 'pipe:1'],
+                                  input=wav, capture_output=True, timeout=180)
+        except (OSError, subprocess.TimeoutExpired):
+            done = None
+        if not done or done.returncode != 0 or not done.stdout:
+            self.send_json(502, {'error': 'MP3 gagal dibuat. Unduh sebagai WAV.'})
+            return
+        self.send_response(200)
+        self.send_header('Content-Type', 'audio/mpeg')
+        self.send_header('Content-Length', str(len(done.stdout)))
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        self.wfile.write(done.stdout)
 
     def speak_route(self):
         """POST {text, lang} -> audio/wav: a summary paragraph read by Gemini TTS (Medium/Pro)."""
@@ -5855,7 +5893,7 @@ class Handler(SimpleHTTPRequestHandler):
         # The whole-book translator is offline (no AI) but Premium: Medium and Pro (owner, 1 Dec 2026).
         feature = ('office' if self.path in OFFICE_ROUTES or self.path == '/api/fetch-source' else 'translate' if self.path == '/api/translate-free'
                    else 'podcast' if self.path in ('/api/podcast/script', '/api/podcast/audio', '/api/video-overview')
-                   else 'ai' if self.path in ('/api/translate', '/api/summary', '/api/highlight-summary', '/api/ask', '/api/write', '/api/research', '/api/summary/speak', '/api/summary/duo')
+                   else 'ai' if self.path in ('/api/translate', '/api/summary', '/api/highlight-summary', '/api/ask', '/api/write', '/api/research', '/api/summary/speak', '/api/summary/duo', '/api/audio/mp3')
                    else match[1] if match else None)
         denied = feature and self.entitlement_error(feature)
         if denied:
@@ -5865,7 +5903,7 @@ class Handler(SimpleHTTPRequestHandler):
         if not secrets.compare_digest(self.headers.get('X-Build-Token', ''), TOKEN):
             self.send_json(403, {'error': 'Sesi build tidak valid. Refresh halaman.'})
             return
-        if feature in ('office', 'ai', 'podcast') and self.path not in ('/api/translate-free', '/api/summary/speak'):      # the voice: its own hourly limit      # book translation counts its text
+        if feature in ('office', 'ai', 'podcast') and self.path not in ('/api/translate-free', '/api/summary/speak', '/api/audio/mp3'):      # the voice: its own hourly limit      # book translation counts its text
             try:
                 if self.path in SUMMARY_ROUTES:
                     self.summary_allowance()                                # the month's summary words first
@@ -5906,6 +5944,9 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if self.path == '/api/summary/duo':
             self.duo_route()
+            return
+        if self.path == '/api/audio/mp3':
+            self.audio_mp3_route()
             return
         if self.path == '/api/highlight-summary':
             self.highlight_summary_route()

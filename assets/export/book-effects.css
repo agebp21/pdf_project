@@ -278,6 +278,7 @@ body.is-erasing .page,body.is-erasing .pdf-page{cursor:crosshair;cursor:var(--hl
 .book-sum-caption{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#fff3c4;color:#44403c;font-size:12.5px;line-height:1.45;white-space:pre-line;max-height:7.5em;overflow:auto}
 .book-sum-caption[hidden]{display:none}
 .book-summary-text .is-reading{background:#fff3c4;border-radius:6px;box-shadow:0 0 0 4px #fff3c4}
+.book-note-chat-msg.is-reading{outline:3px solid #f5d76e;outline-offset:2px}
 .book-sum-foot{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:18px}
 .book-sum-last{margin-right:auto;padding:0;border:0;background:none;color:#57534e;font-family:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
 .book-sum-go{padding:9px 18px;border:0;border-radius:999px;background:#ff5c28;color:#fff;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer}

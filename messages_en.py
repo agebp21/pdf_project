@@ -9,6 +9,11 @@ returned unchanged, so a missing entry shows Indonesian rather than nothing.
 import re
 
 EXACT = {
+    # the summary's audio as MP3 (3 Dec 2026)
+    'Audio kosong atau terlalu besar.': 'The audio is empty or too large.',
+    'Bukan berkas WAV.': 'Not a WAV file.',
+    'Konversi MP3 belum tersedia. Unduh sebagai WAV.': "MP3 conversion isn't available yet. Download as WAV.",
+    'MP3 gagal dibuat. Unduh sebagai WAV.': 'The MP3 could not be made. Download as WAV.',
     # the summary's voice and Duo (1 Dec 2026)
     'AI tidak menghasilkan obrolan. Coba lagi.': 'The AI made no conversation. Try again.',
     'Suara AI belum diatur di server (GEMINI_API_KEY di .env).': "The AI voice isn't set up on the server (GEMINI_API_KEY in .env).",

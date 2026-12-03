@@ -370,6 +370,15 @@
           if (!response.ok) { let data = {}; try { data = await response.json(); } catch (e) {} throw Error(data.error || L('The voice could not be made.', 'Suara gagal dibuat.')); }
           return URL.createObjectURL(await response.blob());
         },
+        // ⬇ PDF: pdf-lib, loaded when first asked for
+        pdfLib: async () => { await ensurePdfLib(); return window.PDFLib; },
+        // ⬇ Audio (.mp3): the joined WAV made into an MP3 on the server (ffmpeg)
+        toMp3: async wav => {
+          const caps = await serverCaps();
+          const response = await fetch('/api/audio/mp3', {method: 'POST', headers: {'Content-Type': 'audio/wav', 'X-Build-Token': caps.token || ''}, body: wav});
+          if (!response.ok) { let data = {}; try { data = await response.json(); } catch (e) {} throw Error(data.error || L('The MP3 could not be made.', 'MP3 gagal dibuat.')); }
+          return await response.blob();
+        },
         // 🎙 Duo: the summary as a two-host talk (server: /api/summary/duo), then read in two voices
         duo: async (text, lang) => {
           const caps = await serverCaps();
@@ -861,7 +870,7 @@
     const response = await fetch('/api/summary', {method: 'POST',
       headers: {'Content-Type': 'application/json', 'X-Build-Token': caps.token || ''},
       body: JSON.stringify({title: pages ? name + L(` (pages ${pages[0]}–${pages[1]})`, ` (halaman ${pages[0]}–${pages[1]})`) : name, text, lang,
-        length: choice.length || 'sedang', style: choice.style || '', form: 'prose'})});
+        length: choice.length || 'sedang', style: choice.style || '', form: 'prose', scope: pages ? 'pages' : ''})});
     let data = {};
     try { data = await response.json(); } catch (e) {}
     loginNeeded(response);
