@@ -6,7 +6,7 @@
 <link rel="icon" type="image/png" href="assets/img/favicon.png?v=pro">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=pro">
 <title>Account — MyFlipbook</title>
-<script src="assets/i18n.js?v=usage-pct4"></script>
+<script src="assets/i18n.js?v=trial-parts1"></script>
 <link rel="stylesheet" href="assets/ui-clay.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -452,7 +452,11 @@
     const hrs=Math.round(u.windowHours);
     Object.entries(u.quotas).forEach(([kind,q])=>{
       if(!names[kind])return;
-      if(kind==='trial'){any=true;pctRow(names.trial,q.used,q.limit,q.resetAt?t('use.ends','ends')+' '+new Date(q.resetAt*1000).toLocaleDateString(loc,{day:'numeric',month:'long'}):'',t('use.credits','credits'));return;}
+      if(kind==='trial'){any=true;pctRow(names.trial,q.used,q.limit,q.resetAt?t('use.ends','ends')+' '+new Date(q.resetAt*1000).toLocaleDateString(loc,{day:'numeric',month:'long'}):'',t('use.credits','credits'));
+        // each feature has its own share of the trial credits
+        const partNames={ask:t('use.tAsk','Questions'),summary:t('use.tSummary','Summaries'),write:t('use.tWrite','Write with AI'),duo:'Duo',translate:t('use.tTranslate','AI translation')};
+        Object.entries(q.parts||{}).forEach(([p,v])=>{if(partNames[p])pctRow('· '+partNames[p],v.used,v.limit,'',t('use.credits','credits'));});
+        return;}
       if(q.limit===null){rows.append(el('div',{className:'row'},el('div',{className:'top'},el('b',{textContent:names[kind]}),el('span',{textContent:t('use.unlimited','Unlimited')}))));return;}
       any=true;
       if(kind==='voice'){pctRow(names[kind],q.used,q.limit,q.resetAt?dayAt(q.resetAt):'',t('use.parts','parts'));return;}

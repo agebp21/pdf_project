@@ -65,6 +65,12 @@ TRIAL_DAYS = 0
 # A Basic member with a verified email may try the AI once (owner, 2 Dec 2026): this many credits in all, for questions and
 # every AI feature that is paid in credits (not the voice, the podcast or the builds), with no end date. 5.000 since 3 Dec 2026 (about Rp5.000 of Gemini per account at worst); never renews. QUOTA_TRIAL_CREDITS overrides.
 TRIAL_CREDITS = 5_000
+# Inside the trial credits each feature has its own cap (owner, 3 Dec 2026), so one feature cannot use all 5.000:
+# questions 15, summaries 7, writing 3, Duo 5, AI translation 20 pages. The sum is above the total on purpose.
+TRIAL_FEATURE_CREDITS = {'ask': 1_500, 'summary': 1_500, 'write': 900, 'duo': 500, 'translate': 1_000}
+TRIAL_FEATURE_OF = {'/api/ask': 'ask', '/api/research': 'ask', '/api/summary': 'summary', '/api/highlight-summary': 'summary',
+                    '/api/write': 'write', '/api/summary/duo': 'duo', '/api/translate': 'translate'}
+TRIAL_FEATURE_NAMES = {'ask': 'Tanya jawab', 'summary': 'Ringkasan', 'write': 'Tulis dengan AI', 'duo': 'Duo', 'translate': 'Terjemahan AI'}
 TRIAL_AI_ROUTES = ('/api/ask', '/api/summary', '/api/highlight-summary', '/api/research', '/api/write', '/api/summary/duo', '/api/translate')
 SHARE_FREE = 3
 # Words of AI summaries a member may get per calendar month (Jakarta time) — our own usage
@@ -1067,7 +1073,8 @@ class Accounts:
         now = int(now or time.time())
         with self.connect() as db:
             db.execute('INSERT INTO usage VALUES(?,?,?,?)', (user_id, kind, int(amount), now))
-            db.execute('DELETE FROM usage WHERE at<?', (now - 40 * 86400,))     # the summary allowance counts a calendar month
+            # the summary allowance counts a calendar month; the one-off trial credits are kept (else they would fill up again)
+            db.execute("DELETE FROM usage WHERE at<? AND kind NOT LIKE 'ai_trial%'", (now - 40 * 86400,))
 
     # ---- one account per network (new sign-ups) ------------------------------
     def ip_hash(self, ip):

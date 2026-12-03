@@ -4318,7 +4318,14 @@ class Handler(SimpleHTTPRequestHandler):
             limit = trial_credit_limit()
             if store.usage_in(user['id'], 'ai_trial', 0)[0] + amount > limit:
                 raise accounts.AccountError(402, 'Kredit coba gratis Anda sudah habis. Upgrade ke Medium atau Pro untuk lanjut.', upgrade=True)
+            part = accounts.TRIAL_FEATURE_OF.get(urlsplit(self.path).path)
+            cap = accounts.TRIAL_FEATURE_CREDITS.get(part)
+            if cap is not None and store.usage_in(user['id'], 'ai_trial:' + part, 0)[0] + amount > cap:
+                raise accounts.AccountError(402, f'Kredit coba untuk {accounts.TRIAL_FEATURE_NAMES[part]} sudah terpakai. '
+                                                 'Fitur AI lain masih bisa dicoba, atau upgrade ke Medium atau Pro.')
             store.spend(user['id'], 'ai_trial', amount, now)
+            if part:
+                store.spend(user['id'], 'ai_trial:' + part, amount, now)
             return
         limit = quota_limit(user, kind)
         if limit is None and kind != 'ai':
@@ -4390,7 +4397,9 @@ class Handler(SimpleHTTPRequestHandler):
                     out[kind]['month'] = dict(used=get_accounts().usage_in(user['id'], 'ai', start - 1)[0], limit=month_limit, resetAt=end)
         if user['plan'] not in accounts.PAID and user.get('verified', True) and not user.get('trialExpired') and trial_credit_limit() > 0:
             out['trial'] = dict(used=get_accounts().usage_in(user['id'], 'ai_trial', 0)[0], limit=trial_credit_limit(),
-                                resetAt=now + user['trialDaysLeft'] * 86400 if user.get('trialDaysLeft') else None)
+                                resetAt=now + user['trialDaysLeft'] * 86400 if user.get('trialDaysLeft') else None,
+                                parts={part: dict(used=get_accounts().usage_in(user['id'], 'ai_trial:' + part, 0)[0], limit=cap)
+                                       for part, cap in accounts.TRIAL_FEATURE_CREDITS.items()})
         # Gemini's voice this month (the account menu's Penggunaan)
         voice = speak_month_limit(user)
         if user['plan'] in accounts.PAID:

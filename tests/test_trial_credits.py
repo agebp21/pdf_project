@@ -66,6 +66,26 @@ class TrialCredits(unittest.TestCase):
             self.assertEqual(self.call('GET', '/api/auth/usage')[1]['quotas']['trial']['used'], 200, 'a refused question costs nothing')
         self.assertNotIn('ai', self.call('GET', '/api/auth/usage')[1]['quotas'], 'no 5-hour AI allowance for Basic')
 
+    def test_each_feature_has_its_own_cap(self):
+        self.assertEqual(self.call('POST', '/api/auth/register', {'email': 'f@example.com', 'password': 'secret-pass-1'})[0], 201)
+        headers = {'X-Build-Token': self.call('GET', '/api/capabilities')[1]['token']}
+        ask = lambda: self.call('POST', '/api/ask', {'text': {}, 'question': 'apa?'}, headers)
+        caps = dict(server.accounts.TRIAL_FEATURE_CREDITS, ask=100)
+        with mock.patch.object(server, 'payments_live', return_value=True), mock.patch.dict(server.accounts.TRIAL_FEATURE_CREDITS, caps):
+            self.assertNotIn(ask()[0], (402, 429, 503), 'the first question fits its cap')
+            status, body = ask()
+            self.assertEqual(status, 402); self.assertIn('Kredit coba untuk Tanya jawab', body['error'])
+            self.assertNotIn('upgrade', body, 'not the "all used up" dialog: other features are still open')
+            trial = self.call('GET', '/api/auth/usage')[1]['quotas']['trial']
+            self.assertEqual((trial['used'], trial['parts']['ask']['used'], trial['parts']['ask']['limit']), (100, 100, 100))
+            self.assertEqual(trial['parts']['summary']['used'], 0)
+        # the trial rows survive the 40-day clean-up (they never fill up again)
+        store = server.get_accounts()
+        with store.connect() as db:
+            user_id = db.execute("SELECT id FROM users WHERE email='f@example.com'").fetchone()['id']
+        store.spend(user_id, 'office', 1, now=int(__import__('time').time()) + 50 * 86400)
+        self.assertEqual(store.usage_in(user_id, 'ai_trial', 0)[0], 100)
+
     def test_expired_trial_and_zero_setting_close_it(self):
         self.assertEqual(self.call('POST', '/api/auth/register', {'email': 'e@example.com', 'password': 'secret-pass-1'})[0], 201)
         token = self.call('GET', '/api/capabilities')[1]['token']

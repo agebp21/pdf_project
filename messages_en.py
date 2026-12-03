@@ -256,6 +256,10 @@ MONTHS_EN = dict(zip(['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'J
                      ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']))
 
 PATTERNS = [
+    (r'Kredit coba untuk (.+?) sudah terpakai\. Fitur AI lain masih bisa dicoba, atau upgrade ke Medium atau Pro\.',
+     lambda m: 'Your trial credits for ' + {'Tanya jawab': 'questions', 'Ringkasan': 'summaries', 'Tulis dengan AI': 'Write with AI',
+                                            'Duo': 'Duo', 'Terjemahan AI': 'AI translation'}.get(m[1], m[1])
+               + ' are used up. Other AI features can still be tried, or upgrade to Medium or Pro.'),
     (r'Jatah konversi habis untuk sementara — terisi lagi pukul (\d\d:\d\d)\. Upgrade ke Medium atau Pro untuk jatah lebih besar\.',
      r'Your conversion allowance is used up for now — it refills at \1. Upgrade to Medium or Pro for a bigger allowance.'),
     (r'(?:Jatah AI|Kredit AI per 5 jam) habis untuk sementara — terisi lagi pukul (\d\d:\d\d)\. Upgrade ke Medium atau Pro untuk jatah lebih besar\.',
