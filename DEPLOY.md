@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **3 Des 2026 — LIVE (Akun: 3 tab + hijau MyFlipbook, db342e9):** account.html tab Akun | Paket & tagihan | Beli kredit, paket kredit selalu tampil, latar gelap jadi hijau #1E5A36, kartu kredit hijau; side-account.js?v=23 (Beli kredit -> #credits, Paket & tagihan -> #billing). Backup `/root/pdf_project-code-backup-20261203-1115.tgz`; service aktif, halaman 200, tanpa traceback.
 - **3 Des 2026 — LIVE (pengaturan akun + perangkat login, 6f7f89e):** kolom baru users (nickname, occupation, avatar) dan sessions (device, tz, last_seen) dimigrasi otomatis; endpoint /api/auth/profile, /avatar, /sessions; auth.js?v=tz1; Beli kredit tanpa Rp/1.000 kredit. Backup `/root/pdf_project-code-backup-20261203-1040.tgz`; service aktif, halaman 200, /api/auth/sessions tanpa login 401, tanpa traceback.
 - **3 Des 2026 — LIVE (kredit ringkasan sesuai panjang, 8073b18):** server.summary_credits = 150 + 8/halaman (2.500 huruf), min 200, maks 3.000 (10 hlm 230, 50 hlm 550, 100 hlm 950). Backup `/root/pdf_project-code-backup-20261203-1011.tgz`; service aktif, halaman 200, tanpa traceback.
 - **3 Des 2026 — LIVE (kredit coba per fitur, 73d2328):** TRIAL_FEATURE_CREDITS (Tanya jawab 1.500, Ringkasan 1.500, Tulis 900, Duo 500, Terjemahan AI 1.000; total 5.000), pesan per fitur tanpa dialog harga, persen per fitur di kartu Jatah pemakaian, riwayat ai_trial tidak dihapus setelah 40 hari. Backup `/root/pdf_project-code-backup-20261203-0940.tgz`; service aktif, halaman 200, tanpa traceback.
