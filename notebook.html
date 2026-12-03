@@ -156,6 +156,12 @@
   .book-list button small{font-weight:500;font-size:11.5px;color:#78716C}
   .book-list button:hover{background:#F3EFE6}
   .book-list button[aria-current=true]{background:#E7F0EA;color:#1E5A36}
+  .book-mode #draft-list{display:none!important}      /* Buat Buku: the sidebar's Buku saya picks the book (owner, 4 Dec 2026) */
+  .book-list li{position:relative}
+  .book-list li>button.book-open{padding-right:40px}
+  .book-list .book-del{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:28px;height:28px;padding:0;display:grid;place-items:center;border:1px solid #F1D5CC;border-radius:8px;background:#fff;color:#C2410C;font:700 14px/1 system-ui,sans-serif;cursor:pointer;opacity:.75}
+  .book-list li:hover .book-del,.book-list .book-del:focus-visible{opacity:1}
+  .book-list .book-del:hover{background:#FFF1EA;border-color:#C2410C}
   .book-list-h{margin:14px 0 2px 12px;font:600 12px 'Plus Jakarta Sans',system-ui,sans-serif;color:#78716C}
   .create-menu summary{list-style:none;border:1px solid #E8E2D6;border-radius:999px;background:#fff;color:#44403C;padding:6px 14px;font:700 12px 'Plus Jakarta Sans',sans-serif;cursor:pointer;letter-spacing:0}
   .create-menu summary::-webkit-details-marker{display:none}
@@ -1678,18 +1684,35 @@ window.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('langchange', () => { paintWriteAll(); paintChapterRows(); });
   const inMode = d => !!d && (window.MF_BOOK_MODE ? bookKind(d) : !bookKind(d));
   const KIND_NAME = {buku: ['E-book', 'E-book'], artikel: ['Article', 'Artikel'], jurnal: ['Journal', 'Jurnal']};
+  // delete a book from this browser (asked first); an empty Buat Buku starts a new one
+  async function deleteBook(d) {
+    const ok = await MFDialog.confirm({title: L('Delete this book?', 'Hapus buku ini?'),
+      message: L(`"${d.title || 'Untitled'}" and everything written in it are deleted from this browser. A copy saved in My Library stays there.`,
+                 `"${d.title || 'Tanpa judul'}" beserta seluruh isinya dihapus dari browser ini. Salinan yang sudah disimpan di My Library tetap ada.`),
+      ok: L('Delete', 'Hapus'), cancel: L('Cancel', 'Batal'), icon: '🗑'});
+    if (!ok) return;
+    drafts = drafts.filter(x => x.id !== d.id);
+    if (currentDraftId === d.id) currentDraftId = drafts.find(inMode)?.id || null;
+    renderDrafts(); remember();
+    if (window.MF_BOOK_MODE && !drafts.some(inMode)) newStructuredDraft('buku', 'nonfiksi', 'New e-book', 'E-book baru');
+    else if (currentDraft()) viewer.show('draft');
+  }
   function renderBookList() {
     if (!window.MF_BOOK_MODE) return;
     const list = $('#book-list'), mine = drafts.filter(inMode);
     list.hidden = !mine.length; document.querySelector('.book-list-h').hidden = !mine.length;
     list.replaceChildren(...mine.slice().reverse().map(d => {
       const li = document.createElement('li'), b = document.createElement('button'), t = document.createElement('span'), k = document.createElement('small');
-      b.type = 'button'; b.setAttribute('aria-current', String(d.id === currentDraftId));
+      b.type = 'button'; b.className = 'book-open'; b.setAttribute('aria-current', String(d.id === currentDraftId));
       t.textContent = d.title || L('New document', 'Dokumen baru');
       const n = Array.isArray(d.bookChapters) ? d.bookChapters.length : 0;
       k.textContent = L(KIND_NAME[d.kind]?.[0] || 'Document', KIND_NAME[d.kind]?.[1] || 'Dokumen') + (n ? L(` · ${n} chapters`, ` · ${n} bab`) : '');
-      b.append(t, k); li.append(b);
+      b.append(t, k);
       b.onclick = () => { currentDraftId = d.id; renderDrafts(); viewer.show('draft'); remember(); };
+      const del = document.createElement('button'); del.type = 'button'; del.className = 'book-del'; del.textContent = '×';
+      del.title = L('Delete this book', 'Hapus buku ini'); del.setAttribute('aria-label', del.title + ': ' + (d.title || ''));
+      del.onclick = () => deleteBook(d);
+      li.append(b, del);
       return li;
     }));
   }
