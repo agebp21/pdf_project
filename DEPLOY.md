@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- 2026-12-03 09:26 WIB: Basic tanpa masa aktif 7 hari, kredit coba gratis 5.000, garis di bawah ringkasan Flipbook dihapus (commit 80c5a67). Backup: `/root/pdf_project-code-backup-20261203-0926.tgz`. Cek: kedua service aktif; `/`, `/flipbook.html`, `/notebook.html`, `/harga` 200; tanpa traceback; tidak ada `QUOTA_TRIAL_CREDITS` di .env VPS.
 - **2 Des 2026 — LIVE (ringkasan lebih panjang + file ganda + Semua halaman, 462a1de):** server.py SUMMARY_PROSE (Pendek 2 paragraf ±150-220 kata, Sedang 4-5 ±400-550, Panjang 7-9 ±800-1100), SUMMARY_PROMPT_VERSION di kunci cache; notebook.html menolak file ganda (nama+ukuran sama) dan Semua halaman memilih seluruh dokumen tanpa menandai baris. Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (Ringkas... bersihkan dulu, c3a74ed):** notebook.html: tombol Ringkas... bertanya Mulai ringkasan baru?, lalu menghapus ringkasan dan menampilkan kartu awal di tengah (Batal tidak mengubah apa pun). Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (klik halaman tanpa pop-up, 27f0722):** notebook.html: mengklik halaman atau Semua halaman di sidebar tidak lagi membuka pop-up Ringkas bagian mana?; pilihan dibuka lewat tombol Ringkas... (tampilan awal memakai kartu di tengah). Cadangan kode di VPS, service direstart.
