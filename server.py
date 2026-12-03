@@ -975,7 +975,8 @@ def create_from_prompt(data):
               'berikan kerangka dan tandai [perlu dilengkapi]. '
               f'Jawab dalam {lang} kecuali pengguna meminta bahasa atau aksara lain. {SCRIPT_RULE}')
     if data['createFromPrompt'] == 'outline':
-        system += (' Hasilkan HANYA 5-10 judul bagian yang spesifik dan tidak berulang. '
+        system += (' Hasilkan HANYA judul bagian yang spesifik dan tidak berulang, sebanyak yang diminta pengguna '
+                   '(bila tidak disebut: 5-10; paling banyak 30). '
                    'Satu judul per baris, diawali angka dan titik. Tanpa pengantar atau penjelasan.')
     else:
         system += (' Tulis HANYA isi bagian yang diminta dalam beberapa paragraf. '

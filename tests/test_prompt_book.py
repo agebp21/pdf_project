@@ -14,7 +14,7 @@ class PromptBookTests(unittest.TestCase):
         system, user = chat.call_args.args[:2]
         self.assertIn('Jangan mengarang sitasi', system)
         self.assertIn('Majapahit', user)
-        self.assertIn('HANYA 5-10 judul', system)
+        self.assertIn('sebanyak yang diminta pengguna', system); self.assertIn('paling banyak 30', system)
         data['createFromPrompt'] = 'section'
         with mock.patch.object(server, 'ai_chat', return_value='Majapahit berkembang di Jawa Timur.') as chat:
             self.assertIn('Jawa Timur', server.create_from_prompt(data))

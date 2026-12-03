@@ -89,7 +89,7 @@
     slot.className = 'sh-wrap' + (slot.hasAttribute('data-static') ? '' : ' sh-sticky');
     slot.innerHTML = `<nav class="sh-nav" aria-label="Menu utama">
   <a href="/" class="sh-brand"><img src="/assets/img/logo.png?v=pro" alt="MyFlipbook Pro" width="147" height="36"><span data-i18n="nav.tag">SARVAMAYA • VERSION 1.0</span></a>
-  <div class="sh-links">${link(home ? '#grid' : '/#grid', 'nav.all', '✳ Semua alat')}${link('/flipbook.html', 'nav.flip', '▤ Flipbook')}${link('/journals.html', 'nav.journals', '🔎 Cari Jurnal &amp; Buku Digital')}${link('/notebook.html', 'nav.note', '✦ AI Ringkasan')}${link('/harga', 'nav.pricing', '★ Harga')}<a href="/library.html" class="sh-library-link" data-i18n="nav.library" hidden>📖 Perpustakaan Saya</a></div>
+  <div class="sh-links">${link(home ? '#grid' : '/#grid', 'nav.all', '✳ Semua alat')}${link('/flipbook.html', 'nav.flip', '▤ Flipbook')}${link('/notebook.html?mode=book', 'nav.book', '✎ Buat Buku')}${link('/notebook.html', 'nav.note', '✦ AI Ringkasan')}${link('/journals.html', 'nav.journals', '🔎 Cari Jurnal &amp; Buku Digital')}${link('/harga', 'nav.pricing', '★ Harga')}<a href="/library.html" class="sh-library-link" data-i18n="nav.library" hidden>📖 Perpustakaan Saya</a></div>
   <div class="sh-right"><span class="sh-extra"></span>
     <button type="button" class="sh-lang" data-lang-toggle title="Ganti bahasa / Switch language">ID</button>
     <span class="sh-free" data-i18n="nav.free">TOOL GRATIS</span>
@@ -102,7 +102,8 @@
     if (extras.some(n => n.nodeType === 1)) { spot.replaceWith(...extras); slot.querySelector('.sh-nav').classList.add('sh-extras'); } else spot.remove();
     // The page being looked at is marked in the links.
     for (const a of slot.querySelectorAll('.sh-links a')) {
-      const path = new URL(a.href, location.href).pathname;
+      const url = new URL(a.href, location.href), path = url.pathname;
+      if (/notebook\.html$/.test(path) && url.searchParams.get('mode') !== new URLSearchParams(location.search).get('mode')) continue;   // Buat Buku vs AI Ringkasan
       if (path !== '/' && (path === location.pathname || (path === '/harga' && location.pathname === '/harga'))) { a.classList.add('sh-on'); a.setAttribute('aria-current', 'page'); }
     }
     // Narrower screens: the links in a menu under ☰.
