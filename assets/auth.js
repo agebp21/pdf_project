@@ -28,7 +28,9 @@
 
   function me(refresh) {
     if (!cache || refresh) {
-      cache = fetch('/api/auth/me', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      var tz = '';
+      try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+      cache = fetch('/api/auth/me', { credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Time-Zone': tz } })
         .then(function (r) { return r.ok ? r.json() : { user: null, offline: true }; })
         .catch(function () { return { user: null, offline: true }; });
     }

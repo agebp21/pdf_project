@@ -234,6 +234,13 @@ EXACT = {
     'Ekspor tidak ditemukan.': 'Export not found.',
     'Masa coba gratis 7 hari Anda sudah habis. Upgrade ke Medium atau Pro untuk memakai fitur ini.':
         'Your 7-day free trial has ended. Upgrade to Medium or Pro to use this feature.',
+    'Belum ada foto profil.': 'No profile photo yet.',
+    'Perangkat tidak dikenal.': 'Unknown device.',
+    'Perangkat ini sudah keluar.': 'This device is already logged out.',
+    'Nama lengkap tidak boleh kosong.': 'Full name cannot be empty.',
+    'Pilihan pekerjaan tidak dikenal.': 'Unknown work option.',
+    'Foto harus PNG, JPEG, atau WebP.': 'The photo must be PNG, JPEG, or WebP.',
+    'Foto maksimal 10 MB.': 'The photo can be up to 10 MB.',
     'Kredit coba gratis Anda sudah habis. Upgrade ke Medium atau Pro untuk lanjut.':
         'Your free trial credits are used up. Upgrade to Medium or Pro to go on.',
     'Ringkasan AI hanya tersedia untuk paket Medium atau Pro.':
@@ -256,6 +263,7 @@ MONTHS_EN = dict(zip(['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'J
                      ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']))
 
 PATTERNS = [
+    (r'Maksimal (\d+) huruf\.', r'At most \1 characters.'),
     (r'Kredit coba untuk (.+?) sudah terpakai\. Fitur AI lain masih bisa dicoba, atau upgrade ke Medium atau Pro\.',
      lambda m: 'Your trial credits for ' + {'Tanya jawab': 'questions', 'Ringkasan': 'summaries', 'Tulis dengan AI': 'Write with AI',
                                             'Duo': 'Duo', 'Terjemahan AI': 'AI translation'}.get(m[1], m[1])

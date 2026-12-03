@@ -4159,6 +4159,17 @@ class Handler(SimpleHTTPRequestHandler):
     def current_user(self):
         return get_accounts().user_for(self.session_token())
 
+    def device_label(self):
+        """'Chrome (Windows)' from the browser's User-Agent, for Where you're logged in."""
+        agent = self.headers.get('User-Agent', '')
+        browser = next((name for pattern, name in ((r'EdgA?/', 'Edge'), (r'OPR/|Opera', 'Opera'), (r'SamsungBrowser', 'Samsung Internet'),
+                                                   (r'Firefox/|FxiOS', 'Firefox'), (r'Chrome/|CriOS', 'Chrome'), (r'Safari/', 'Safari'))
+                        if re.search(pattern, agent)), 'Browser')
+        system = next((name for pattern, name in ((r'Android', 'Android'), (r'iPhone|iPad|iPod', 'iOS'), (r'Windows', 'Windows'),
+                                                  (r'Mac OS X|Macintosh', 'macOS'), (r'CrOS', 'ChromeOS'), (r'Linux', 'Linux'))
+                       if re.search(pattern, agent)), '')
+        return f'{browser} ({system})' if system else browser
+
     def session_cookie(self, token):
         max_age = accounts.SESSION_SECONDS if token else 0
         secure = '; Secure' if CONFIG['secure'] else ''
@@ -4709,13 +4720,38 @@ class Handler(SimpleHTTPRequestHandler):
     def account_get(self, path):
         store = get_accounts()
         if path == '/api/auth/me':
-            self.send_json(200, {'user': self.current_user(), 'loginRequired': hosted(),
+            user = self.current_user()
+            if user:     # every page asks this: the session's device, time zone and last visit (account settings)
+                tz = self.headers.get('X-Time-Zone', '')
+                store.touch_session(self.session_token(), self.device_label(), tz if re.fullmatch(r'[A-Za-z_]+(?:/[A-Za-z0-9_+-]+){0,2}', tz) else '')
+            self.send_json(200, {'user': user, 'loginRequired': hosted(),
                                  'googleClientId': os.environ.get('GOOGLE_CLIENT_ID', '').strip() or None})
         elif path == '/api/auth/usage':
             user = self.current_user()
             if not user:
                 raise accounts.AccountError(401, 'Silakan masuk dulu.')
             self.send_json(200, self.usage_report(user))
+        elif path == '/api/auth/sessions':
+            user = self.current_user()
+            if not user:
+                raise accounts.AccountError(401, 'Silakan masuk dulu.')
+            self.send_json(200, {'sessions': store.sessions(user['id'], self.session_token())})
+        elif path == '/api/auth/avatar':
+            user = self.current_user()
+            if not user:
+                raise accounts.AccountError(401, 'Silakan masuk dulu.')
+            file = store.avatar_file(user['id'])
+            if not user.get('avatar') or not file.is_file():
+                self.send_json(404, {'error': 'Belum ada foto profil.'})
+                return
+            body = file.read_bytes()
+            kind = 'image/png' if body[:4] == b'\x89PNG' else 'image/webp' if body[8:12] == b'WEBP' else 'image/jpeg'
+            self.send_response(200)
+            self.send_header('Content-Type', kind)
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Cache-Control', 'private, max-age=86400')
+            self.end_headers()
+            self.wfile.write(body)
         elif path == '/api/auth/referral':
             user = self.current_user()
             if not user:
@@ -4792,6 +4828,13 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header('Content-Length', str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+            return
+        if path == '/api/auth/avatar':      # the profile photo, sent as the image itself
+            user = self.current_user()
+            if not user:
+                raise accounts.AccountError(401, 'Silakan masuk dulu.')
+            version = store.set_avatar(user['id'], self.read_raw(store.AVATAR_MAX))
+            self.send_json(200, {'avatar': version})
             return
         # Gateway webhooks can be larger than our own JSON requests.
         raw = self.read_body(256 * 1024 if path == '/api/billing/lemonsqueezy/webhook' else 64 * 1024)
@@ -4877,6 +4920,22 @@ class Handler(SimpleHTTPRequestHandler):
         user = self.current_user()
         if not user:
             raise accounts.AccountError(401, 'Silakan masuk dulu.')
+        if path == '/api/auth/profile':
+            store.update_profile(user['id'], data)
+            self.send_json(200, {'user': self.current_user()})
+            return
+        if path == '/api/auth/avatar/delete':
+            store.set_avatar(user['id'], None)
+            self.send_json(200, {'avatar': 0})
+            return
+        if path == '/api/auth/sessions/end':
+            store.end_session(user['id'], data.get('id'))
+            self.send_json(200, {'sessions': store.sessions(user['id'], self.session_token())})
+            return
+        if path == '/api/auth/sessions/end-all':     # every device, this one too
+            store.end_all_sessions(user['id'])
+            self.send_json(200, {'ok': True}, cookie=self.session_cookie(None))
+            return
         if path == '/api/billing/checkout':
             if payments_paused(user):
                 raise accounts.AccountError(503, 'Pembayaran online sementara dinonaktifkan. Coba lagi nanti.')

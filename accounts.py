@@ -653,6 +653,16 @@ class Accounts:
                 db.execute('ALTER TABLE users ADD COLUMN ai_credits INTEGER NOT NULL DEFAULT 0')
             if 'storage_extra_mb' not in columns:
                 db.execute('ALTER TABLE users ADD COLUMN storage_extra_mb INTEGER NOT NULL DEFAULT 0')
+            # Account settings (owner, 3 Dec 2026): what to call the member, their work, a profile photo (its version)
+            for column, kind in (('nickname', "TEXT NOT NULL DEFAULT ''"), ('occupation', "TEXT NOT NULL DEFAULT ''"),
+                                 ('avatar', 'INTEGER NOT NULL DEFAULT 0')):
+                if column not in columns:
+                    db.execute(f'ALTER TABLE users ADD COLUMN {column} {kind}')
+            # Where you're logged in: the device (from the browser), its time zone, when it was last seen
+            columns = {row['name'] for row in db.execute('PRAGMA table_info(sessions)')}
+            for column, kind in (('device', "TEXT NOT NULL DEFAULT ''"), ('tz', "TEXT NOT NULL DEFAULT ''"), ('last_seen', 'INTEGER')):
+                if column not in columns:
+                    db.execute(f'ALTER TABLE sessions ADD COLUMN {column} {kind}')
             db.executescript('''
                 CREATE UNIQUE INDEX IF NOT EXISTS users_ref_code ON users(ref_code) WHERE ref_code IS NOT NULL;
                 CREATE INDEX IF NOT EXISTS users_referred_by ON users(referred_by);
@@ -727,7 +737,11 @@ class Accounts:
                     google=bool(row['google_sub']) if 'google_sub' in row.keys() else False,
                     planName=PLANS[plan]['name'], planExpiresAt=expires if plan != FREE_PLAN else None,
                     entitlements=PLANS[plan]['entitlements'],
-                    trialDaysLeft=trial_left if plan == FREE_PLAN else None, trialExpired=trial_expired)
+                    trialDaysLeft=trial_left if plan == FREE_PLAN else None, trialExpired=trial_expired,
+                    nickname=row['nickname'] if 'nickname' in row.keys() else '',
+                    occupation=row['occupation'] if 'occupation' in row.keys() else '',
+                    avatar=row['avatar'] if 'avatar' in row.keys() else 0,
+                    accountId=f'MF-{row["id"]:0>6}')
 
     def register(self, email, password, name=''):
         email = (email or '').strip().lower()
@@ -893,7 +907,8 @@ class Accounts:
         now = int(time.time())
         with self.connect() as db:
             db.execute('DELETE FROM sessions WHERE expires_at < ?', (now,))
-            db.execute('INSERT INTO sessions VALUES(?,?,?,?)', (token_hash(token), user_id, now, now + SESSION_SECONDS))
+            db.execute('INSERT INTO sessions(token_hash, user_id, created_at, expires_at, last_seen) VALUES(?,?,?,?,?)',
+                       (token_hash(token), user_id, now, now + SESSION_SECONDS, now))
         return token
 
     def user_for(self, token):
@@ -903,6 +918,87 @@ class Accounts:
             row = db.execute('SELECT users.* FROM sessions JOIN users ON users.id = sessions.user_id '
                              'WHERE token_hash=? AND expires_at>?', (token_hash(token), int(time.time()))).fetchone()
         return self.public_user(row) if row else None
+
+    # ---- account settings & devices -----------------------------------------
+    def touch_session(self, token, device, tz):
+        """Note this session's device and time zone, and when it was last seen (at most once a minute)."""
+        if not token:
+            return
+        now = int(time.time())
+        with self.connect() as db:
+            db.execute('UPDATE sessions SET device=?, tz=CASE WHEN ?<>\'\' THEN ? ELSE tz END, last_seen=? '
+                       'WHERE token_hash=? AND (last_seen IS NULL OR last_seen<? OR device<>? OR (?<>\'\' AND tz<>?))',
+                       (device[:80], tz, tz[:60], now, token_hash(token), now - 60, device[:80], tz, tz[:60]))
+
+    def sessions(self, user_id, token):
+        """The member's signed-in devices, newest first: [{id, device, tz, createdAt, lastSeen, current}]."""
+        mine = token_hash(token) if token else ''
+        with self.connect() as db:
+            rows = db.execute('SELECT token_hash, device, tz, created_at, last_seen FROM sessions WHERE user_id=? AND expires_at>? '
+                              'ORDER BY COALESCE(last_seen, created_at) DESC', (user_id, int(time.time()))).fetchall()
+        return [dict(id=r['token_hash'][:16], device=r['device'], tz=r['tz'], createdAt=r['created_at'],
+                     lastSeen=r['last_seen'] or r['created_at'], current=r['token_hash'] == mine) for r in rows]
+
+    def end_session(self, user_id, session_id):
+        """Sign one of the member's devices out (by the id from sessions())."""
+        if not re.fullmatch(r'[0-9a-f]{16}', str(session_id or '')):
+            raise AccountError(400, 'Perangkat tidak dikenal.')
+        with self.connect() as db:
+            gone = db.execute('DELETE FROM sessions WHERE user_id=? AND substr(token_hash, 1, 16)=?', (user_id, session_id)).rowcount
+        if not gone:
+            raise AccountError(404, 'Perangkat ini sudah keluar.')
+
+    def end_all_sessions(self, user_id):
+        with self.connect() as db:
+            db.execute('DELETE FROM sessions WHERE user_id=?', (user_id,))
+
+    OCCUPATIONS = ('pelajar', 'mahasiswa', 'guru', 'dosen', 'penulis', 'penerbit', 'desainer', 'bisnis', 'pemerintah', 'lainnya')
+
+    def update_profile(self, user_id, data):
+        """Change the name, what to call the member and their work (only the fields sent)."""
+        fields = {}
+        for key, limit in (('name', 80), ('nickname', 40)):
+            if key in data:
+                value = ' '.join(str(data.get(key) or '').split())
+                if len(value) > limit:
+                    raise AccountError(400, f'Maksimal {limit} huruf.')
+                if key == 'name' and not value:
+                    raise AccountError(400, 'Nama lengkap tidak boleh kosong.')
+                fields[key] = value
+        if 'occupation' in data:
+            value = str(data.get('occupation') or '')
+            if value and value not in self.OCCUPATIONS:
+                raise AccountError(400, 'Pilihan pekerjaan tidak dikenal.')
+            fields['occupation'] = value
+        if fields:
+            with self.connect() as db:
+                db.execute('UPDATE users SET ' + ', '.join(f'{k}=?' for k in fields) + ' WHERE id=?', (*fields.values(), user_id))
+
+    AVATAR_MAX = 10 * 1024 * 1024
+
+    def avatar_file(self, user_id):
+        return self.path.parent / 'avatars' / f'{int(user_id)}'
+
+    def set_avatar(self, user_id, data):
+        """Keep a PNG, JPEG or WebP (checked by its first bytes) as the member's photo; None removes it."""
+        path = self.avatar_file(user_id)
+        if data is None:
+            path.unlink(missing_ok=True)
+            version = 0
+        else:
+            if not data or len(data) > self.AVATAR_MAX:
+                raise AccountError(400, 'Foto maksimal 10 MB.')
+            if not (data.startswith(b'\x89PNG\r\n\x1a\n') or data.startswith(b'\xff\xd8\xff')
+                    or (data[:4] == b'RIFF' and data[8:12] == b'WEBP')):
+                raise AccountError(400, 'Foto harus PNG, JPEG, atau WebP.')
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix('.tmp')
+            tmp.write_bytes(data)
+            tmp.replace(path)
+            version = int(time.time())
+        with self.connect() as db:
+            db.execute('UPDATE users SET avatar=? WHERE id=?', (version, user_id))
+        return version
 
     def logout(self, token):
         if token:

@@ -112,6 +112,40 @@
   button.invoice-link{cursor:pointer;font-family:inherit}
   .invoice-tools{display:inline-flex;gap:6px;flex-wrap:wrap}
   .fine{font-size:11.5px;margin-top:8px}
+  /* Account settings + where you're logged in (owner, 3 Dec 2026) */
+  .settings{padding:6px 22px 18px;margin:18px 0}
+  .settings h2{margin:14px 0 4px;font-size:18px}
+  .settings h3{margin:0;font-size:16px}
+  .set-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid #EFE9DC}
+  .set-row:last-of-type{border-bottom:0}
+  .set-row .lbl{display:grid;gap:2px;min-width:0}
+  .set-row .lbl small{font-size:12.5px}
+  .set-row input,.set-row select{width:min(260px,100%);padding:9px 12px;border:1px solid #E4DED0;border-radius:12px;background:#F7F4EE;font:600 13.5px 'Plus Jakarta Sans',system-ui,sans-serif;color:#1C1917}
+  .set-row input:focus,.set-row select:focus{outline:2px solid #1A3C34;outline-offset:1px;background:#fff}
+  .set-ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+  .set-saved{font-size:12px;color:#2E7D32;font-weight:700}
+  .avatar{width:44px;height:44px;border-radius:50%;border:0;padding:0;cursor:pointer;background:#6D5BD0;color:#fff;font:800 17px 'Plus Jakarta Sans',system-ui,sans-serif;display:grid;place-items:center;overflow:hidden}
+  .avatar img{width:100%;height:100%;object-fit:cover}
+  .avatar:focus-visible{outline:2px solid #1A3C34;outline-offset:2px}
+  .link-btn{border:0;background:none;padding:0;color:#1A3C34;font:700 12.5px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;text-decoration:underline}
+  .acct-id{font:600 13px ui-monospace,Consolas,monospace;color:#57534E;word-break:break-all}
+  .dev-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 6px;flex-wrap:wrap}
+  .devices{width:100%;border-collapse:collapse;font-size:13.5px}
+  .devices th{text-align:left;font-weight:600;color:#78716C;padding:8px 8px 8px 0;border-bottom:1px solid #EFE9DC}
+  .devices td{padding:11px 8px 11px 0;border-bottom:1px solid #EFE9DC;vertical-align:middle}
+  .devices tr:last-child td{border-bottom:0}
+  .devices .now{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:#E4F3C2;color:#1A3C34;font-size:11px;font-weight:800}
+  @media (max-width:640px){
+    .set-row{flex-direction:column;align-items:stretch;gap:8px}
+    .set-ctl{justify-content:flex-start}
+    .set-row input,.set-row select{width:100%}
+    .devices thead{display:none}
+    .devices tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid #EFE9DC}
+    .devices td{border:0;padding:0}
+    .devices td:nth-child(2),.devices td:nth-child(3),.devices td:nth-child(4){grid-column:1;color:#78716C;font-size:12.5px}
+    .devices td:nth-child(5){grid-column:2;grid-row:1}
+    .devices td[data-label]::before{content:attr(data-label) ': '}
+  }
   [hidden]{display:none!important}
 </style>
 </head>
@@ -127,6 +161,35 @@
       <span class="clay-muted" id="until"></span>
       <button class="clay-btn clay-btn-ghost" id="logout" type="button" data-i18n="acct.logout">Log out</button>
     </div>
+  </div>
+  <div class="clay-panel settings" id="settings" hidden>
+    <h2 class="clay-h" id="setTitle">Pengaturan akun</h2>
+    <div class="set-row">
+      <div class="lbl"><b id="setPhoto">Foto profil</b><small class="clay-muted" id="setPhotoNote">PNG, JPEG, atau WebP, maks. 10 MB.</small></div>
+      <div class="set-ctl"><button type="button" class="link-btn" id="avatarDel" hidden>Hapus</button>
+        <button type="button" class="avatar" id="avatarBtn" aria-label="Ganti foto profil"></button>
+        <input type="file" id="avatarFile" accept="image/png,image/jpeg,image/webp" hidden></div>
+    </div>
+    <div class="set-row">
+      <label class="lbl" for="setName"><b id="setNameLbl">Nama lengkap</b></label>
+      <div class="set-ctl"><span class="set-saved" data-for="name"></span><input id="setName" maxlength="80" autocomplete="name"></div>
+    </div>
+    <div class="set-row">
+      <label class="lbl" for="setNick"><b id="setNickLbl">Nama panggilan</b><small class="clay-muted" id="setNickNote">Dipakai untuk menyapa Anda di halaman ini.</small></label>
+      <div class="set-ctl"><span class="set-saved" data-for="nickname"></span><input id="setNick" maxlength="40" autocomplete="nickname"></div>
+    </div>
+    <div class="set-row">
+      <label class="lbl" for="setJob"><b id="setJobLbl">Pekerjaan Anda</b></label>
+      <div class="set-ctl"><span class="set-saved" data-for="occupation"></span><select id="setJob"></select></div>
+    </div>
+    <div class="set-row">
+      <div class="lbl"><b id="setIdLbl">ID akun</b></div>
+      <div class="set-ctl"><span class="acct-id" id="acctId"></span><button type="button" class="link-btn" id="acctIdCopy">Salin</button></div>
+    </div>
+    <div class="dev-head"><h3 id="devTitle">Perangkat yang sedang login</h3>
+      <button type="button" class="clay-btn clay-btn-ghost" id="devAll" style="padding:8px 14px;font-size:12px">Keluar dari semua perangkat</button></div>
+    <table class="devices"><thead><tr><th id="devCol1">Perangkat</th><th id="devCol2">Lokasi</th><th id="devCol3">Masuk</th><th id="devCol4">Terakhir aktif</th><th></th></tr></thead>
+      <tbody id="devRows"></tbody></table>
   </div>
   <div id="notice"></div>
   <div class="clay-panel usage" id="usage" hidden>
@@ -188,7 +251,7 @@
   </section>
 </div>
 <script defer src="/assets/site-header.js?v=3"></script>
-<script src="assets/auth.js"></script>
+<script src="assets/auth.js?v=tz1"></script>
 <script>
 (function(){
   const $=id=>document.getElementById(id);
@@ -234,7 +297,88 @@
     $('planChip').textContent=u.planName;
     $('planChip').className='chip'+(u.plan!=='basic'?' paid':'');
     $('until').textContent=u.planExpiresAt?t('acct.until','Active until')+' '+date(u.planExpiresAt):'';
+    renderSettings();
   }
+
+  // ---- Account settings + where you're logged in (owner, 3 Dec 2026) ----
+  const L=(en,idText)=>lang()==='id-ID'?idText:en;
+  const JOBS=[['','— Pilih —','— Choose —'],['pelajar','Pelajar','School student'],['mahasiswa','Mahasiswa','University student'],['guru','Guru','Teacher'],
+    ['dosen','Dosen','Lecturer'],['penulis','Penulis','Writer'],['penerbit','Penerbit','Publisher'],['desainer','Desainer','Designer'],
+    ['bisnis','Pebisnis / UMKM','Business owner'],['pemerintah','Instansi pemerintah','Government'],['lainnya','Lainnya','Other']];
+  const when=s=>new Date(s*1000).toLocaleString(lang(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const place=tz=>tz?tz.split('/').pop().replace(/_/g,' '):L('Unknown','Tidak diketahui');
+  function paintAvatar(){
+    const u=state.user,btn=$('avatarBtn');
+    btn.replaceChildren();
+    if(u.avatar){btn.append(el('img',{src:'/api/auth/avatar?v='+u.avatar,alt:''}));}
+    else btn.textContent=(u.nickname||u.name||u.email||'?').trim().charAt(0).toUpperCase();
+    $('avatarDel').hidden=!u.avatar;
+  }
+  function renderSettings(){
+    const u=state.user;
+    $('settings').hidden=false;
+    const text={setTitle:['Account settings','Pengaturan akun'],setPhoto:['Profile photo','Foto profil'],setPhotoNote:['PNG, JPEG, or WebP, up to 10 MB.','PNG, JPEG, atau WebP, maks. 10 MB.'],
+      setNameLbl:['Full name','Nama lengkap'],setNickLbl:['What should we call you?','Nama panggilan'],setNickNote:['Used to greet you on this page.','Dipakai untuk menyapa Anda di halaman ini.'],
+      setJobLbl:['What best describes your work?','Pekerjaan Anda'],setIdLbl:['Account ID','ID akun'],acctIdCopy:['Copy','Salin'],avatarDel:['Remove','Hapus'],
+      devTitle:["Where you're logged in",'Perangkat yang sedang login'],devAll:['Log out of all devices','Keluar dari semua perangkat'],
+      devCol1:['Device','Perangkat'],devCol2:['Location','Lokasi'],devCol3:['Signed in','Masuk'],devCol4:['Last active','Terakhir aktif']};
+    Object.entries(text).forEach(([id,[en,idText]])=>{$(id).textContent=L(en,idText);});
+    $('avatarBtn').setAttribute('aria-label',L('Change profile photo','Ganti foto profil'));
+    if(document.activeElement!==$('setName'))$('setName').value=u.name||'';
+    if(document.activeElement!==$('setNick'))$('setNick').value=u.nickname||'';
+    $('setJob').replaceChildren(...JOBS.map(([v,idText,en])=>el('option',{value:v,textContent:L(en,idText)})));
+    $('setJob').value=u.occupation||'';
+    $('acctId').textContent=u.accountId||'';
+    if(u.nickname)$('pageTitle').textContent=L('Hi, ','Halo, ')+u.nickname;
+    paintAvatar();
+    loadDevices();
+  }
+  async function saveProfile(field,value){
+    const mark=document.querySelector('.set-saved[data-for="'+field+'"]');
+    try{
+      const res=await MFAuth.api('POST','/api/auth/profile',{[field]:value});
+      state.user=Object.assign(state.user,res.user);
+      mark.textContent=L('Saved','Tersimpan');setTimeout(()=>{mark.textContent='';},2000);
+      $('who').textContent=state.user.name||state.user.email.split('@')[0];
+      if(field==='nickname'){$('pageTitle').textContent=state.user.nickname?L('Hi, ','Halo, ')+state.user.nickname:t('acct.title','Your account');paintAvatar();}
+    }catch(e){notice('err',e.message);}
+  }
+  [['setName','name'],['setNick','nickname']].forEach(([id,field])=>{
+    const input=$(id);
+    input.addEventListener('change',()=>{if(input.value.trim()!==(state.user[field]||''))saveProfile(field,input.value.trim());});
+    input.addEventListener('keydown',e=>{if(e.key==='Enter')input.blur();});
+  });
+  $('setJob').addEventListener('change',()=>saveProfile('occupation',$('setJob').value));
+  $('acctIdCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(state.user.accountId);$('acctIdCopy').textContent=L('Copied','Tersalin');setTimeout(()=>{$('acctIdCopy').textContent=L('Copy','Salin');},1500);}catch(e){}});
+  $('avatarBtn').addEventListener('click',()=>$('avatarFile').click());
+  $('avatarFile').addEventListener('change',async()=>{
+    const file=$('avatarFile').files[0];$('avatarFile').value='';
+    if(!file)return;
+    if(!/^image\/(png|jpeg|webp)$/.test(file.type)){notice('err',L('The photo must be PNG, JPEG, or WebP.','Foto harus PNG, JPEG, atau WebP.'));return;}
+    if(file.size>10*1024*1024){notice('err',L('The photo can be up to 10 MB.','Foto maksimal 10 MB.'));return;}
+    try{
+      const r=await fetch('/api/auth/avatar',{method:'POST',credentials:'same-origin',headers:{'Content-Type':file.type},body:file});
+      const data=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(data.error||('HTTP '+r.status));
+      state.user.avatar=data.avatar;paintAvatar();
+    }catch(e){notice('err',e.message);}
+  });
+  $('avatarDel').addEventListener('click',async()=>{try{await MFAuth.api('POST','/api/auth/avatar/delete',{});state.user.avatar=0;paintAvatar();}catch(e){notice('err',e.message);}});
+  function paintDevices(list){
+    $('devRows').replaceChildren(...list.map(s=>{
+      const end=s.current?'':el('button',{type:'button',className:'link-btn',textContent:L('Log out','Keluar')});
+      if(end)end.addEventListener('click',async()=>{end.disabled=true;try{paintDevices((await MFAuth.api('POST','/api/auth/sessions/end',{id:s.id})).sessions);}catch(e){notice('err',e.message);end.disabled=false;}});
+      const name=el('td',{},s.device||L('Unknown device','Perangkat tidak dikenal'));
+      if(s.current)name.append(el('span',{className:'now',textContent:L('Current','Sesi ini')}));
+      const cell=(label,text)=>{const td=el('td',{textContent:text});td.dataset.label=label;return td;};
+      return el('tr',{},name,cell(L('Location','Lokasi'),place(s.tz)),cell(L('Signed in','Masuk'),when(s.createdAt)),cell(L('Last active','Terakhir aktif'),when(s.lastSeen)),el('td',{},end));
+    }));
+  }
+  async function loadDevices(){try{paintDevices((await MFAuth.api('GET','/api/auth/sessions')).sessions);}catch(e){}}
+  $('devAll').addEventListener('click',async()=>{
+    if(!confirm(L('Log out of every device, this one too?','Keluar dari semua perangkat, termasuk perangkat ini?')))return;
+    try{await MFAuth.api('POST','/api/auth/sessions/end-all',{});location.href='login.html';}catch(e){notice('err',e.message);}
+  });
 
   // The plans as on the price list (seo.py plan_cards): monthly shows the month's price, yearly
   // the price per month billed once a year.
@@ -484,7 +628,6 @@
       const b=el('button',{className:'clay-btn clay-btn-dark pack',type:'button'},
         el('b',{className:'amt',textContent:n(p.questions)+' '+t('cred.questions','credits')}),
         el('span',{className:'price',textContent:money(p.amount,'IDR')}),
-        el('small',{textContent:money(Math.round(p.amount/p.questions*1000),'IDR')+(id?' / 1.000 kredit':' / 1,000 credits')}),
         el('span',{className:'buy',textContent:id?'Beli sekarang':'Buy now'}));
       if(p.id==='ai300')b.append(el('span',{className:'tag',textContent:id?'Populer':'Popular'}));
       else if(best&&p.id===best.id)b.append(el('span',{className:'tag',textContent:id?'Paling hemat':'Best value'}));
