@@ -438,7 +438,8 @@ class PaywallTests(AccountsBase):
         # Logged out still needs login.
         self.assertEqual(guest.call('POST', '/api/summary', {}, headers=headers)[0], 401)
 
-    def test_ai_disabled_until_payments_exist(self):
+    @mock.patch.object(server, 'trial_credit_limit', return_value=0)   # Basic without the trial credits (tests/test_trial_credits.py)
+    def test_ai_disabled_until_payments_exist(self, _credits):
         store = server.ACCOUNTS
         previous = (store.provider, store.usd_provider)
         store.provider = accounts.DisabledProvider()
@@ -451,8 +452,8 @@ class PaywallTests(AccountsBase):
             for route in ('/api/summary', '/api/podcast/script', '/api/highlight-summary', '/api/translate'):
                 with self.subTest(route=route):
                     status, body, _ = member.call('POST', route, {}, headers=headers)
-                    self.assertEqual(status, 503)
-                    self.assertIn('pembayaran', body['error'])
+                    # AI is Medium / Pro first (402); the podcast meets the payments gate (503). Never through.
+                    self.assertEqual((status, 'pembayaran' in body['error']), (503, True) if 'podcast' in route else (402, False))
         finally:
             store.provider, store.usd_provider = previous
 

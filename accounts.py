@@ -60,10 +60,11 @@ EMAIL_RE = re.compile(r'^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,}$')
 # Browser tools and flipbook preview / project save stay free.
 # Basic members do not receive AI access during the trial; share links keep
 # the first SHARE_FREE publishes.
-TRIAL_DAYS = 7
+# Basic no longer ends after 7 days (owner, 3 Dec 2026): they keep trying the demo; 0 = no end, a number brings the limit back.
+TRIAL_DAYS = 0
 # A Basic member with a verified email may try the AI once (owner, 2 Dec 2026): this many credits in all, for questions and
-# every AI feature that is paid in credits (not the voice, the podcast or the builds), inside the 7-day trial. About Rp1.000 of Gemini per account at worst; never renews. QUOTA_TRIAL_CREDITS overrides.
-TRIAL_CREDITS = 1_000
+# every AI feature that is paid in credits (not the voice, the podcast or the builds), with no end date. 5.000 since 3 Dec 2026 (about Rp5.000 of Gemini per account at worst); never renews. QUOTA_TRIAL_CREDITS overrides.
+TRIAL_CREDITS = 5_000
 TRIAL_AI_ROUTES = ('/api/ask', '/api/summary', '/api/highlight-summary', '/api/research', '/api/write', '/api/summary/duo', '/api/translate')
 SHARE_FREE = 3
 # Words of AI summaries a member may get per calendar month (Jakarta time) — our own usage
@@ -710,8 +711,11 @@ class Accounts:
         if plan != FREE_PLAN and (not expires or expires < time.time()):
             plan = FREE_PLAN
         created = row['created_at'] if 'created_at' in row.keys() else int(time.time())
-        trial_left = min(TRIAL_DAYS, max(0, TRIAL_DAYS - (int(time.time()) - created) // 86400))
-        trial_expired = plan == FREE_PLAN and trial_left <= 0
+        if TRIAL_DAYS:
+            trial_left = min(TRIAL_DAYS, max(0, TRIAL_DAYS - (int(time.time()) - created) // 86400))
+            trial_expired = plan == FREE_PLAN and trial_left <= 0
+        else:
+            trial_left, trial_expired = None, False
         return dict(id=row['id'], email=row['email'], name=row['name'], plan=plan,
                     verified=bool(row['verified']) if 'verified' in row.keys() else True,
                     google=bool(row['google_sub']) if 'google_sub' in row.keys() else False,

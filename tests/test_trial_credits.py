@@ -75,9 +75,13 @@ class TrialCredits(unittest.TestCase):
             self.assertNotIn('trial', self.call('GET', '/api/auth/usage')[1]['quotas'])
         with server.get_accounts().connect() as db:
             db.execute('UPDATE users SET created_at=created_at-?', (9 * 86400,))
-        status, body = self.call('POST', '/api/ask', {'text': {}, 'question': 'apa?'}, headers)
-        self.assertEqual(status, 402, 'after the 7 days'); self.assertEqual(body.get('upgrade'), '/harga', 'the way out is the price list')
-        self.assertNotIn('trial', self.call('GET', '/api/auth/usage')[1]['quotas'])
+        # no end date by default (owner, 3 Dec 2026): after 9 days the credits are still there, with no "ends" date
+        trial = self.call('GET', '/api/auth/usage')[1]['quotas']['trial']
+        self.assertEqual((trial['limit'], trial['resetAt']), (server.trial_credit_limit(), None))
+        with mock.patch.object(server.accounts, 'TRIAL_DAYS', 7):     # a day limit set again closes it
+            status, body = self.call('POST', '/api/ask', {'text': {}, 'question': 'apa?'}, headers)
+            self.assertEqual(status, 402, 'after the 7 days'); self.assertEqual(body.get('upgrade'), '/harga', 'the way out is the price list')
+            self.assertNotIn('trial', self.call('GET', '/api/auth/usage')[1]['quotas'])
 
 
 if __name__ == '__main__':

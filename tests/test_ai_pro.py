@@ -4,6 +4,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import accounts
@@ -17,8 +18,11 @@ class AiIsPro(unittest.TestCase):
     def test_trial_then_pro(self):
         store = accounts.Accounts.__new__(accounts.Accounts)       # public_user needs no database
         self.assertNotIn('ai', store.public_user(self.row(days_old=1))['entitlements'])
-        late = store.public_user(self.row(days_old=accounts.TRIAL_DAYS + 1))
-        self.assertTrue(late['trialExpired']); self.assertNotIn('ai', late['entitlements'])
+        late = store.public_user(self.row(days_old=60))       # no end date since 3 Dec 2026
+        self.assertFalse(late['trialExpired']); self.assertIsNone(late['trialDaysLeft']); self.assertNotIn('ai', late['entitlements'])
+        with mock.patch.object(accounts, 'TRIAL_DAYS', 7):     # a day limit set again
+            late = store.public_user(self.row(days_old=8))
+            self.assertTrue(late['trialExpired']); self.assertNotIn('ai', late['entitlements'])
         medium = store.public_user(self.row('medium', days_old=60, expires=time.time() + 86400))
         self.assertIn('ai', medium['entitlements'])
         # the podcast was taken out (2026-10-20): no plan and no trial has it

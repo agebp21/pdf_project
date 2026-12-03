@@ -164,8 +164,9 @@ class PodcastAudioTests(unittest.TestCase):
                 status, body, ctype = post({'lines': [{'s': 'A', 't': 'Halo'}, {'s': 'B', 't': '  '}, 'bad'], 'lang': 'ms-MY'})
                 self.assertEqual((status, body, ctype), (200, b'RIFF....fakewav', 'audio/wav'), 'a blank/malformed line is dropped')
                 self.assertEqual(make.call_args[0], ([{'s': 'A', 't': 'Halo'}], 'ms-MY'))
+                self.assertEqual(post({'lines': [{'s': 'A', 't': 'Halo'}], 'lang': 'fr'})[0], 200, 'unknown lang falls back to id-ID')
+                self.assertNotEqual(make.call_args[0][1], 'fr')
             self.assertEqual(post({'lines': []})[0], 400, 'no usable lines')
-            self.assertEqual(post({'lines': [{'s': 'A', 't': 'Halo'}], 'lang': 'fr'})[0], 200, 'unknown lang falls back to id-ID')
             with mock.patch.object(server, 'synthesize_podcast', side_effect=RuntimeError('Suara TTS belum terpasang di server (.data/piper).')):
                 self.assertEqual(post({'lines': [{'s': 'A', 't': 'Halo'}]})[0], 502)
         finally:

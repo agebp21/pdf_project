@@ -4390,7 +4390,7 @@ class Handler(SimpleHTTPRequestHandler):
                     out[kind]['month'] = dict(used=get_accounts().usage_in(user['id'], 'ai', start - 1)[0], limit=month_limit, resetAt=end)
         if user['plan'] not in accounts.PAID and user.get('verified', True) and not user.get('trialExpired') and trial_credit_limit() > 0:
             out['trial'] = dict(used=get_accounts().usage_in(user['id'], 'ai_trial', 0)[0], limit=trial_credit_limit(),
-                                resetAt=now + (user.get('trialDaysLeft') or 0) * 86400)
+                                resetAt=now + user['trialDaysLeft'] * 86400 if user.get('trialDaysLeft') else None)
         # Gemini's voice this month (the account menu's Penggunaan)
         voice = speak_month_limit(user)
         if user['plan'] in accounts.PAID:

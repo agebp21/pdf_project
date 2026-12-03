@@ -9,6 +9,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -76,6 +77,7 @@ class TrialTests(unittest.TestCase):
                 db.execute('UPDATE users SET created_at=? WHERE email=?', (int(time.time()) - age_days * 86400, email))
         return member
 
+    @mock.patch.object(accounts, 'TRIAL_DAYS', 7)   # the day limit, off by default since 3 Dec 2026
     def test_trial_flags(self):
         fresh = self.member('new@t.co')
         user = fresh.json('GET', '/api/auth/me')[1]['user']
@@ -91,7 +93,9 @@ class TrialTests(unittest.TestCase):
         self.assertEqual(user['trialExpired'], False)
         self.assertIsNone(user['trialDaysLeft'])
 
-    def test_server_gates(self):
+    @mock.patch.object(accounts, 'TRIAL_DAYS', 7)   # the day limit, off by default since 3 Dec 2026
+    @mock.patch.object(server, 'trial_credit_limit', return_value=0)   # the gates without the trial credits (own test file)
+    def test_server_gates(self, _credits):
         headers = {'X-Build-Token': server.TOKEN}
         fresh = self.member('fresh@t.co')
         self.assertEqual(fresh.call('POST', '/api/summary', {}, headers=headers)[0], 402, 'Basic trial cannot use AI summary')
@@ -112,6 +116,12 @@ class TrialTests(unittest.TestCase):
         # A dated Pro account keeps every server feature.
         pro = self.member('pro2@t.co', plan='medium', age_days=400)
         self.assertEqual(pro.call('POST', '/api/summary', {}, headers=headers)[0], 400)
+
+    def test_no_end_by_default(self):
+        old = self.member('forever@t.co', age_days=60)
+        user = old.json('GET', '/api/auth/me')[1]['user']
+        self.assertEqual((user['trialExpired'], user['trialDaysLeft']), (False, None))
+        self.assertNotEqual(old.call('POST', '/api/library/draft', b'{}', 'application/json')[0], 402, 'Basic keeps saving drafts')
 
     def test_english(self):
         self.assertEqual(messages_en.english('Masa coba gratis 7 hari Anda sudah habis. Upgrade ke Medium atau Pro untuk memakai fitur ini.'),

@@ -4,6 +4,7 @@ import json
 import tempfile
 import threading
 import unittest
+from unittest import mock
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -58,7 +59,8 @@ class AiPaidTests(unittest.TestCase):
         server.CONFIG.update(config)
         cls.temporary.cleanup()
 
-    def test_paid_passes_free_stays_out(self):
+    @mock.patch.object(server, 'trial_credit_limit', return_value=0)   # Basic without the trial credits (tests/test_trial_credits.py)
+    def test_paid_passes_free_stays_out(self, _credits):
         free, pro = Client(self.base), Client(self.base)
         free.call('POST', '/api/auth/register', {'email': 'free-gw@b.co', 'password': 'rahasia-123'})
         pro.call('POST', '/api/auth/register', {'email': 'pro-gw@b.co', 'password': 'rahasia-123'})
@@ -68,8 +70,9 @@ class AiPaidTests(unittest.TestCase):
         for route in routes:
             with self.subTest(route=route):
                 status, body = free.call('POST', route, {}, headers=headers)[:2]
-                self.assertEqual(status, 503, 'free waits for payments')
-                self.assertIn('pembayaran', body['error'])
+                # Basic stays out: AI is Medium / Pro (402), the podcast waits for payments (503)
+                self.assertEqual(status, 503 if 'podcast' in route else 402, 'free stays out')
+                self.assertIn('pembayaran' if 'podcast' in route else 'Medium atau Pro', body['error'])
                 status, _ = pro.call('POST', route, {}, headers=headers)[:2]
                 # Past the gate: bad bodies fail validation (400) or AI setup (502),
                 # never the payments gate (503).

@@ -69,7 +69,7 @@
 .book-note-card-text{flex:1 1 auto;min-height:0;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:45vh}
 .book-note-card[style*="height"] .book-note-card-text{max-height:none}
 .book-note-card .book-note-actions{flex:none}
-.book-note-card.is-chat .book-note-card-text{flex:none;max-height:none;overflow:visible;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid #e7e0d4}
+.book-note-card.is-chat .book-note-card-text{flex:none;max-height:none;overflow:visible;padding-bottom:12px;margin-bottom:12px}
 .book-note-card.is-chat .book-note-card-title{padding-right:40px}
 .book-note-card-close{position:absolute;top:8px;right:10px;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:transparent;color:#57534e;font:600 17px/32px system-ui,sans-serif;text-align:center;cursor:pointer;transition:background .15s,color .15s}
 .book-note-card-close:hover{background:#1f3d36;color:#fff}
