@@ -279,6 +279,9 @@ body.is-erasing .page,body.is-erasing .pdf-page{cursor:crosshair;cursor:var(--hl
 .book-sum-caption[hidden]{display:none}
 .book-summary-text .is-reading{background:#fff3c4;border-radius:6px;box-shadow:0 0 0 4px #fff3c4}
 .book-note-chat-msg.is-reading{outline:3px solid #f5d76e;outline-offset:2px}
+.book-note-chat-msg.is-assistant{position:relative;padding-bottom:34px}
+.book-chat-listen{position:absolute;right:6px;bottom:4px;border:1px solid #e2d9c8;border-radius:999px;background:#fff;font:700 11.5px/1 'Plus Jakarta Sans',system-ui,sans-serif;color:#1C1917;padding:5px 10px;cursor:pointer}
+.book-chat-listen:hover,.book-chat-listen[aria-pressed=true]{background:#1E5A36;border-color:#1E5A36;color:#fff}
 .book-sum-foot{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:18px}
 .book-sum-last{margin-right:auto;padding:0;border:0;background:none;color:#57534e;font-family:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
 .book-sum-go{padding:9px 18px;border:0;border-radius:999px;background:#ff5c28;color:#fff;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer}

@@ -3240,13 +3240,21 @@
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     // mode: null, 'read' (🔊 one voice, paragraph by paragraph) or 'duo' (🎙 two hosts talk it through)
     let mode = null, duoButton = null, caption = null, progress = null, progTimer = null, progState = null, dlButton = null, dlMenu = null;
+    let readAt = null, restartButton = null;
     function paintListen() {
       if (listenButton) {
-        const on = mode === 'read';
-        listenButton.textContent = on ? t('⏹ Stop', '⏹ Berhenti') : t('🔊 Listen', '🔊 Dengarkan');
-        listenButton.title = on ? t('Stop reading', 'Berhenti membaca') : t('Listen to the summary', 'Dengarkan ringkasan');
+        const on = mode === 'read', resume = !on && !!readAt;
+        listenButton.textContent = on ? t('⏹ Stop', '⏹ Berhenti') : resume ? t('▶ Continue', '▶ Lanjutkan') : t('🔊 Listen', '🔊 Dengarkan');
+        listenButton.title = on ? t('Stop reading', 'Berhenti membaca') : resume ? t('Go on from where it stopped', 'Lanjut dari posisi terakhir') : t('Listen to the summary', 'Dengarkan ringkasan');
         listenButton.setAttribute('aria-pressed', String(on));
       }
+      if (restartButton) restartButton.hidden = mode === 'read' || !readAt;
+      if (panel) [].forEach.call(panel.querySelectorAll('.book-chat-listen'), b => {
+        const on = mode === 'one' && oneAt === +b.dataset.turn;
+        b.textContent = on ? t('⏹ Stop', '⏹ Berhenti') : t('🔊 Listen', '🔊 Dengarkan'); b.setAttribute('aria-pressed', String(on));
+        b.title = on ? t('Stop', 'Berhenti') : t('Listen to this question and answer', 'Dengarkan tanya jawab ini');
+        b.setAttribute('aria-label', b.title);
+      });
       if (duoButton) {
         const on = mode === 'duo';
         duoButton.textContent = on ? t('⏹ Stop', '⏹ Berhenti') : t('🎙 Duo', '🎙 Duo');
@@ -3476,6 +3484,7 @@
     }
     function stopListen() {
       if (!mode) return;
+      if (mode === 'read' && readAt && player) readAt.time = Math.max(0, player.currentTime - 1);
       mode = null; listening = false; listenRun++; clearProgress();
       if (player) { player.pause(); player = null; }
       const v = engine(); if (v) v.stop();
@@ -3489,14 +3498,15 @@
     }
     const clean = text => text.replace(/\s*\((?:hlm|p)\.\s*[0-9][0-9–\-, ]*\)/gi, '').replace(/\s*\[[0-9, ]+\]/g, '').trim();
     // Plays pieces in turn: AI audio when it comes, else this device's voice (show(n) before each piece).
-    function play(pieces, lang, show, run) {
+    function play(pieces, lang, show, run, from) {
       const v = engine();
-      let ai = !!options.audio, i = 0;
+      let ai = !!options.audio, i = from ? from.index : 0, seek = from ? from.time || 0 : 0;
       const next = () => {
         if (run !== listenRun) return;
         show(i);
-        if (i >= pieces.length) { mode = null; listening = false; clearProgress(); paintListen(); return; }
-        const x = pieces[i++], at = i, total = pieces.length;
+        if (i >= pieces.length) { if (mode === 'read') readAt = null; mode = null; listening = false; clearProgress(); paintListen(); return; }
+        if (mode === 'read') readAt = {key: pieces[i].key, index: i, time: 0};
+        const x = pieces[i++], at = i, total = pieces.length, seekHere = seek; seek = 0;
         if (!ai) {
           setProgress(t('Reading part ', 'Membaca bagian ') + at + '/' + total, at / total, false);
           let k = 0;
@@ -3514,6 +3524,7 @@
         now.then(url => {
           if (run !== listenRun) return;
           player = new Audio(url);
+          if (seekHere) player.addEventListener('loadedmetadata', () => { if (seekHere < player.duration) player.currentTime = seekHere; }, {once: true});
           setProgress(t('Playing part ', 'Memutar bagian ') + at + '/' + total, at / total, false);
           player.onended = () => { player = null; next(); };
           player.onerror = () => { player = null; fallback(); };
@@ -3528,7 +3539,9 @@
       };
       next();
     }
-    function readPieces() {
+    const joinText = list => list.reduce((all, x) => all ? all + (/[.!?…:]$/.test(all) ? ' ' : '. ') + x : x, '');
+    const msgText = m => clean((m.querySelector('p') || m).textContent);
+    function readPieces(withChat) {
       // a heading is read with the paragraph after it
       const units = [];
       let held = [];
@@ -3540,17 +3553,17 @@
       });
       if (held.length) units.push(held);
       // then the chat under it: each question read with its answer (not the ones still waiting or failed)
-      const msgs = panel ? [].slice.call(panel.querySelectorAll('.book-note-chat-msg')) : [];
+      const msgs = withChat && panel ? [].slice.call(panel.querySelectorAll('.book-note-chat-msg')) : [];
       let question = null;
       msgs.forEach(m => {
         if (m.classList.contains('is-pending') || m.classList.contains('is-error')) { question = null; return; }
-        const text = clean(m.textContent);
+        const text = msgText(m);
         if (!text) return;
         if (m.classList.contains('is-user')) { question = {el: m, text}; return; }
         units.push(question ? [question, {el: m, text}] : [{el: m, text}]); question = null;
       });
       const all = [].slice.call(body.children).concat(msgs);
-      const pieces = units.map(u => { const text = u.map(x => x.text).reduce((all, x) => all ? all + (/[.!?…:]$/.test(all) ? ' ' : '. ') + x : x, ''); return {els: u.map(x => x.el), key: 'r:' + text, text, say: [{text}]}; });
+      const pieces = units.map(u => { const text = joinText(u.map(x => x.text)); return {els: u.map(x => x.el), key: 'r:' + text, text, say: [{text}]}; });
       return {pieces, all};
     }
     // WAV pieces (the AI voice) joined into one, a short pause between them
@@ -3586,7 +3599,7 @@
       const s = get();
       if (!options.audio || !s || !body || saving) return;
       saving = true;
-      const {pieces} = readPieces(), lang = s.lang || (idLang() ? 'id-ID' : 'en-US');
+      const {pieces} = readPieces(true), lang = s.lang || (idLang() ? 'id-ID' : 'en-US');
       try {
         const buffers = [];
         for (let i = 0; i < pieces.length; i++) {
@@ -3608,18 +3621,44 @@
         if (options.onError) options.onError((cause && cause.message) || t('The audio could not be made.', 'Audio gagal dibuat.'));
       } finally { saving = false; clearProgress(); }
     }
+    let oneAt = -1;                               // the chat answer (its turn in the log) being read alone
+    function listenOne(turn) {
+      const s = get();
+      if ((!engine() && !options.audio) || !s || !panel) return;
+      const again = mode === 'one' && oneAt === turn;
+      stopListen();
+      if (again) return;                          // its button again: stop
+      const a = panel.querySelector('.book-note-chat-msg[data-turn="' + turn + '"]');
+      if (!a) return;
+      const q = log[turn - 1] && log[turn - 1].role === 'user' ? panel.querySelector('.book-note-chat-msg[data-turn="' + (turn - 1) + '"]') : null;
+      const els = (q ? [q, a] : [a]), text = joinText(els.map(msgText).filter(Boolean));
+      if (!text) return;
+      if (options.onListen) options.onListen();
+      const run = ++listenRun, lang = s.lang || (idLang() ? 'id-ID' : 'en-US');
+      mode = 'one'; oneAt = turn; listening = true; paintListen();
+      play([{els, key: 'r:' + text, text, say: [{text}]}], lang, n => {
+        els.forEach(c => c.classList.toggle('is-reading', n < 1));
+        if (n < 1 && a.scrollIntoView) a.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+      }, run);
+    }
     function listen() {
       const s = get();
       if ((!engine() && !options.audio) || !s || !body) return;
       stopListen();
       if (options.onListen) options.onListen();          // the audio book / podcast stop first
       const {pieces, all} = readPieces();
+      let from = null;
+      if (readAt) {
+        const k = pieces.findIndex(x => x.key === readAt.key);
+        if (k >= 0) from = {index: k, time: readAt.time || 0};
+      }
+      readAt = null;
       const run = ++listenRun, lang = s.lang || (idLang() ? 'id-ID' : 'en-US');
       mode = 'read'; listening = true; paintListen();
       play(pieces, lang, n => {
         all.forEach(c => c.classList.toggle('is-reading', n < pieces.length && pieces[n].els.indexOf(c) >= 0));
         if (pieces[n] && pieces[n].els[0].scrollIntoView) pieces[n].els[0].scrollIntoView({block: 'nearest', behavior: 'smooth'});
-      }, run);
+      }, run, from);
     }
     function duo() {
       const s = get();
@@ -3789,13 +3828,17 @@
       if (options.onAsk) panel.appendChild(chat()); else { panel.classList.remove('is-chat'); body.style.maxHeight = 'none'; panel.appendChild(body); }
       const shut = el('button', 'book-note-card-close', '✕'); shut.type = 'button'; shut.title = t('Close', 'Tutup'); shut.setAttribute('aria-label', shut.title); shut.onclick = close;
       panel.appendChild(shut);
-      listenButton = duoButton = caption = progress = dlButton = null; trButton = trNote = null; tr = null;
+      listenButton = restartButton = duoButton = caption = progress = dlButton = null; trButton = trNote = null; tr = null;
       if (engine() || options.audio || options.duo || options.translate) {
         const actions = el('div', 'book-sum-actions');
         if (engine() || options.audio) {
           listenButton = el('button', 'book-sum-listen'); listenButton.type = 'button';
           listenButton.onclick = () => { if (mode === 'read') stopListen(); else listen(); };
           actions.appendChild(listenButton);
+          restartButton = el('button', 'book-sum-listen book-sum-restart', t('⟲ From the start', '⟲ Dari awal')); restartButton.type = 'button';
+          restartButton.title = t('Listen again from the beginning', 'Dengarkan lagi dari awal');
+          restartButton.onclick = () => { readAt = null; listen(); };
+          actions.appendChild(restartButton);
         }
         if (options.duo) {
           duoButton = el('button', 'book-sum-listen book-sum-duo'); duoButton.type = 'button';
@@ -3860,10 +3903,19 @@
       }
       function paintLog() {
         while (list.firstChild) list.removeChild(list.firstChild);
-        log.forEach(turn => {
+        if (mode === 'one') stopListen();          // the list is drawn again: the elements being read are gone
+        log.forEach((turn, n) => {
           const m = el('div', 'book-note-chat-msg is-' + turn.role + (turn.error ? ' is-error' : '') + (turn.pending ? ' is-pending' : ''));
-          m.appendChild(el('p', '', tr && turn.tr && turn.tr.lang === tr.lang ? turn.tr.text : turn.text)); list.appendChild(m);
+          m.dataset.turn = n;
+          m.appendChild(el('p', '', tr && turn.tr && turn.tr.lang === tr.lang ? turn.tr.text : turn.text));
+          if (turn.role === 'assistant' && !turn.pending && !turn.error && (engine() || options.audio)) {
+            const b = el('button', 'book-chat-listen', t('🔊 Listen', '🔊 Dengarkan')); b.type = 'button'; b.dataset.turn = n;
+            b.onclick = () => listenOne(n);
+            m.appendChild(b);
+          }
+          list.appendChild(m);
         });
+        paintListen();
         send.disabled = log.some(turn => turn.pending);
         paintChips();
         scroll.scrollTop = log.length ? scroll.scrollHeight : 0;
