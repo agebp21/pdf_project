@@ -985,8 +985,11 @@ def create_from_prompt(data):
                    '(bila tidak disebut: 5-10; paling banyak 30). '
                    'Satu judul per baris, diawali angka dan titik. Tanpa pengantar atau penjelasan.')
     else:
-        system += (' Tulis HANYA isi bagian yang diminta dalam beberapa paragraf. '
-                   'Jangan ulangi judul bagian dan jangan menulis bagian lain.')
+        system += (' Tulis HANYA isi bagian yang diminta, dalam paragraf-paragraf yang runtut. '
+                   'Jangan ulangi judul bagian dan jangan menulis bagian lain. '
+                   # the length asked for is a minimum (owner, 4 Dec 2026: a 175-page book came out at 65)
+                   'Bila diminta panjang tertentu (sekitar N kata), tulis SEKURANG-KURANGNYA N kata: jangan meringkas, '
+                   'kembangkan dengan penjelasan, contoh, latar, dan rincian.')
     answer = ai_chat(system, f'Judul karya: {title}\nInstruksi: {prompt}\nPermintaan: {question}', model,
                      max_tokens=1800 if data['createFromPrompt'] == 'outline' else 5000, temperature=0.4)
     if not str(answer).strip():
@@ -1066,7 +1069,10 @@ def ask_document(title, text, question, history=(), work='', include_thoughts=Fa
                   f'{cite} Isi yang tidak ada di sumber boleh ditulis dari pengetahuan umum secara akurat TANPA penanda apa pun: '
                   'JANGAN menulis "(di luar sumber)" dan jangan memberi nomor halaman untuk isi itu. Jangan mengarang data '
                   'penelitian, kutipan langsung, atau referensi. Tulis HANYA isi bagian yang diminta; jangan menulis ulang '
-                  f'bagian lain atau judul bagian. {SCRIPT_RULE} Tanpa markdown dekoratif (** atau tabel).'
+                  f'bagian lain atau judul bagian. {SCRIPT_RULE} Tanpa markdown dekoratif (** atau tabel). '
+                  # the length asked for is a minimum (owner, 4 Dec 2026: a 175-page book came out at 65)
+                  'Bila diminta panjang tertentu (sekitar N kata), tulis SEKURANG-KURANGNYA N kata: jangan meringkas, '
+                  'kembangkan dengan penjelasan, contoh, latar, dan rincian yang akurat.'
                   + (' Catatan pembaca ada di "HASIL KERJA PEMBACA".' if work else ''))
     if passage or follow_ups:
         # Three follow-up questions to click, on the answer's last line (split off by split_follow_ups).

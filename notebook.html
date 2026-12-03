@@ -157,6 +157,9 @@
   .book-list button:hover{background:#F3EFE6}
   .book-list button[aria-current=true]{background:#E7F0EA;color:#1E5A36}
   .book-mode #draft-list{display:none!important}      /* Buat Buku: the sidebar's Buku saya picks the book (owner, 4 Dec 2026) */
+  .refs-fold{display:block;margin:8px auto 0;border:1px solid #E4DED0;border-radius:999px;background:#fff;padding:6px 14px;font:700 12px 'Plus Jakarta Sans',system-ui,sans-serif;color:#1C1917;cursor:pointer}
+  .refs-fold:hover{border-color:#1E5A36;color:#1E5A36}
+  .book-mode .viewer-top{display:none!important}      /* Buat Buku: no title pill; the book's name is in the sidebar and the title field (owner, 4 Dec 2026) */
   .book-list li{position:relative}
   .book-list li>button.book-open{padding-right:40px}
   .book-list .book-del{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:28px;height:28px;padding:0;display:grid;place-items:center;border:1px solid #F1D5CC;border-radius:8px;background:#fff;color:#C2410C;font:700 14px/1 system-ui,sans-serif;cursor:pointer;opacity:.75}
@@ -284,6 +287,8 @@
   .draft-view button[aria-pressed="true"]{background:#1E5A36;border-color:#1E5A36;color:#fff}
   .draft-view .dv-note{font-size:12px;color:#78716C;flex-basis:100%}
   .draft-view .dv-add{border-style:dashed}
+  .draft-preview-box iframe{display:block;width:100%;height:calc(100dvh - 210px);min-height:60vh;border:1px solid #E4DED0;border-radius:12px;background:#fff}
+  .draft-preview-box .status{margin:6px 0}
   /* Split with the e-book, book mode (owner, 3 Dec 2026): the form on the left, the pages / text on the right */
   .book-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
   .book-split>div{min-width:0}
@@ -835,9 +840,9 @@
           <div id="book-tools" class="book-tools" hidden><div class="refs-box" id="refs-box"><div class="refs-head"><b data-en="Reading sources / theory / literature">Sumber bacaan / teori / literatur</b></div>
 <ol class="refs-list" id="refs-list"></ol><p class="refs-empty" id="refs-empty" data-en="No references yet.">Belum ada referensi.</p>
 <div class="refs-actions"><button type="button" id="refs-pdf" data-en="+ Upload reference PDF">+ Unggah PDF referensi</button><input type="file" id="refs-file" accept=".pdf" multiple hidden><button type="button" id="refs-find" data-en="+ Find journals / books">+ Cari jurnal / buku</button><button type="button" id="refs-biblio" data-en="Insert bibliography (APA 7)">Sisipkan Daftar Pustaka (APA 7)</button></div>
-<div class="refs-search" id="refs-search" hidden><div class="refs-kind" role="group"><button type="button" data-refs-kind="journal" aria-pressed="true" data-en="Journals">Jurnal</button><button type="button" data-refs-kind="book" aria-pressed="false" data-en="Books">Buku</button></div><form id="refs-form"><input id="refs-q" type="search" maxlength="200" placeholder="Kata kunci, mis. teori belajar konstruktivisme" data-en-ph="Keywords, e.g. constructivist learning theory"><button type="submit" data-en="Search">Cari</button></form><p class="refs-empty" id="refs-search-status" role="status"></p><div class="refs-results" id="refs-results"></div></div>
+<div class="refs-search" id="refs-search" hidden><div class="refs-kind" role="group"><button type="button" data-refs-kind="journal" aria-pressed="true" data-en="Journals">Jurnal</button><button type="button" data-refs-kind="book" aria-pressed="false" data-en="Books">Buku</button></div><form id="refs-form"><input id="refs-q" type="search" maxlength="200" placeholder="Kata kunci, mis. teori belajar konstruktivisme" data-en-ph="Keywords, e.g. constructivist learning theory"><button type="submit" data-en="Search">Cari</button></form><p class="refs-empty" id="refs-search-status" role="status"></p><div class="refs-results" id="refs-results"></div><button type="button" id="refs-fold" class="refs-fold" hidden data-en="▴ Fold the search">▴ Lipat pencarian</button></div>
 </div><div class="book-prompt"><label for="book-prompt" data-en="What would you like to create?">Ingin membuat karya tentang apa?</label><textarea id="book-prompt" class="field" maxlength="1000" placeholder="Contoh: Buatkan buku tentang sejarah Kerajaan Majapahit, 10 bab, 120 halaman" data-en-ph="Example: Write a book about the history of the Majapahit Kingdom, 10 chapters, 120 pages"></textarea><div id="book-options" class="book-options" hidden><label hidden><span data-en="Book length">Panjang buku</span><select id="book-length" class="field"><option value="short" data-en="Short">Pendek</option><option value="medium" selected data-en="Medium">Sedang</option><option value="long" data-en="Long">Panjang</option></select></label><label><span data-en="Writing style">Gaya penulisan</span><select id="book-style" class="field"><option value="popular" data-en="Popular nonfiction">Populer, mudah dipahami</option><option value="academic" data-en="Academic">Akademik, analitis</option><option value="narrative" data-en="Narrative">Naratif, bercerita</option><option value="educational" data-en="Educational">Edukatif, bertahap</option><option value="formal" data-en="Formal">Formal, profesional</option></select></label><label><span data-en="Chapters">Jumlah bab</span><input id="book-chapters-n" class="field" type="number" min="3" max="30" placeholder="otomatis" data-en-ph="auto"></label><label hidden><span data-en="Target pages">Target halaman</span><input id="book-pages" class="field" type="number" min="5" max="600" placeholder="mis. 175" data-en-ph="e.g. 175"></label><label class="book-source-choice"><input id="book-use-sources" type="checkbox"><span data-en="Use active notebook sources for this book">Gunakan sumber aktif notebook untuk buku ini</span></label></div><button id="book-outline" type="button" class="book-whole" data-en="✨ Create outline with AI">✨ Buat outline dengan AI</button></div><div class="book-parts" id="book-parts"><label class="bp-paper"><span class="bp-label" data-en="Paper size">Ukuran kertas</span><select id="bp-paper" class="field"></select></label><span class="bp-label" data-en="Book parts">Bagian buku</span><label><input type="checkbox" id="bp-pengantar"> <span data-en="Preface">Kata Pengantar</span></label><button type="button" id="bp-pengantar-ai" data-en="Write the preface with AI">Tulis Kata Pengantar dengan AI</button><label><input type="checkbox" id="bp-toc"> <span data-en="Contents (automatic)">Daftar Isi (otomatis)</span></label><span class="bp-note" data-en="References: automatic from the reading sources above">Daftar Pustaka: otomatis dari sumber bacaan di atas</span></div><div class="row" hidden><label for="book-template" data-en="Content template">Template karya</label><select id="book-template" class="field"><option value="nonfiksi" data-en="Nonfiction book">Buku nonfiksi</option><option value="modul" data-en="Learning module">Modul pembelajaran</option><option value="panduan" data-en="Practical guide">Panduan praktis</option><option value="artikel" data-en="Informative article">Artikel informatif</option><option value="opini" data-en="Opinion article">Artikel opini</option><option value="jurnal" data-en="Research journal">Jurnal penelitian</option><option value="tinjauan" data-en="Literature review">Tinjauan pustaka</option><option value="ajar" data-en="Textbook">Buku ajar / buku teks</option><option value="skripsi" data-en="Thesis / research report">Skripsi / laporan penelitian</option><option value="proposal" data-en="Proposal">Proposal kegiatan</option><option value="doa" data-en="Prayer collection (Arabic + Latin)">Kumpulan doa (Arab + Latin)</option></select><button id="book-apply" type="button" data-en="Use template">Pakai template</button></div><div id="book-chapters" class="book-chapters"></div><button id="book-add-chapter" type="button" data-en="+ Add section">+ Tambah bagian</button><button id="book-write-all" type="button" data-en="Write all sections with AI">Tulis semua bagian dengan AI</button></div>
-          <p id="draft-status" class="status" role="status"></p><div class="draft-view" id="draft-view" role="group" aria-label="Tampilan" data-en-aria="View"><button type="button" data-draft-view="pages" aria-pressed="true" data-en="Pages">Halaman</button><button type="button" data-draft-view="text" aria-pressed="false" data-en="Edit text">Edit teks</button><button type="button" id="media-image" class="dv-add" data-en="+ Picture">+ Gambar</button><button type="button" id="media-video" class="dv-add" data-en="+ Video">+ Video</button><input type="file" id="media-file" accept="image/png,image/jpeg,image/webp" hidden><span class="dv-note" id="draft-pages-note"></span></div><div id="draft-pages" class="draft-pages" hidden></div><div id="draft-text" class="draft-text" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Isi dokumen" data-en-aria="Document content"></div>
+          <p id="draft-status" class="status" role="status"></p><div class="draft-view" id="draft-view" role="group" aria-label="Tampilan" data-en-aria="View"><button type="button" data-draft-view="pages" aria-pressed="true" data-en="Pages">Halaman</button><button type="button" data-draft-view="text" aria-pressed="false" data-en="Edit text">Edit teks</button><button type="button" id="media-image" class="dv-add" data-en="+ Picture">+ Gambar</button><button type="button" id="media-video" class="dv-add" data-en="+ Video">+ Video</button><button type="button" data-draft-view="preview" aria-pressed="false" data-en="Preview">Pratinjau</button><input type="file" id="media-file" accept="image/png,image/jpeg,image/webp" hidden><span class="dv-note" id="draft-pages-note"></span></div><div id="draft-pages" class="draft-pages" hidden></div><div id="draft-preview-box" class="draft-preview-box" hidden><p id="draft-preview-status" class="status" role="status"></p><iframe id="draft-preview-frame" title="Pratinjau PDF" data-en-title="PDF preview" hidden></iframe></div><div id="draft-text" class="draft-text" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Isi dokumen" data-en-aria="Document content"></div>
           <div class="draft-actions draft-actions-bottom"><button id="draft-generate" class="primary" type="button" data-en="Create draft with AI">Buat draf dengan AI</button><button id="draft-insert" type="button" data-en="Add last chat answer">Tambah jawaban Chat</button><button id="draft-preview" type="button" data-en="Preview">Pratinjau</button><button id="draft-docx" type="button">DOCX</button><button id="draft-pdf" type="button">PDF</button><button id="draft-to-flipbook" type="button" data-ico="book" data-en="Make this document a flipbook">Jadikan Flipbook</button><button id="draft-library" type="button" data-en="Save to My Library">Simpan ke My Library</button></div>
         </div>
         <div class="vpanel sheet" data-panel="translate" hidden><div id="translate-pager" class="pager" hidden><button id="tr-prev" type="button" aria-label="Halaman sebelumnya" data-en-aria="Previous page">←</button><span id="tr-page"></span><button id="tr-next" type="button" aria-label="Halaman berikutnya" data-en-aria="Next page">→</button></div><div id="translate-out" class="result" hidden title="Klik untuk mengedit" data-en-title="Click to edit" contenteditable="true" spellcheck="false" aria-label="Terjemahan (bisa diedit)" data-en-aria="Translation (editable)"></div><div id="translate-tools" class="mini" hidden><button id="translate-save" type="button" data-ico="download">.txt</button></div></div>
@@ -1151,6 +1156,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const BOOK_STYLES = {popular:['populer, jelas dan mudah dipahami','accessible popular nonfiction'],academic:['akademik dan analitis; bedakan fakta dari tafsir','academic and analytical; distinguish evidence from interpretation'],narrative:['naratif dan mengalir seperti cerita nonfiksi','narrative nonfiction with a flowing story'],educational:['edukatif, bertahap, dengan penjelasan istilah','educational, step by step, explaining terms'],formal:['formal dan profesional','formal and professional']};
   // words per page by paper (about, body text with headings), for the target pages
   const WORDS_PER_PAGE = {a4: 420, a5: 210, b5: 300, unesco: 240, letter: 420};
+  const partsFor = words => words > 1300 ? Math.min(16, Math.ceil(words / 1000)) : 1;      // AI requests per chapter
   const chapterWords = d => d.targetPages > 0 && d.bookChapters?.length ? Math.round(d.targetPages * (WORDS_PER_PAGE[d.paper] || 420) / d.bookChapters.length) : 0;
   const bookSettings = d => chapterWords(d) ? `Panjang bab ini sekitar ${chapterWords(d)} kata (target buku ${d.targetPages} halaman). Gaya: ${L(BOOK_STYLES[d.bookStyle || 'popular'][1], BOOK_STYLES[d.bookStyle || 'popular'][0])}.` : d.kind === 'buku' ? `Panjang: ${L(BOOK_LENGTHS[d.bookLength || 'medium'][1], BOOK_LENGTHS[d.bookLength || 'medium'][0])}. Gaya: ${L(BOOK_STYLES[d.bookStyle || 'popular'][1], BOOK_STYLES[d.bookStyle || 'popular'][0])}.` : '';
   const chapterHeading = (d, i) => `${d.kind === 'buku' ? (d.bookLanguage === 'en' ? 'Chapter' : 'Bab') : (d.bookLanguage === 'en' ? 'Section' : 'Bagian')} ${i + 1}: ${d.bookChapters[i]}`;
@@ -1441,7 +1447,18 @@ window.addEventListener('DOMContentLoaded', () => {
     status('#draft-status', L('Reference added. Click Edit to fill in the author and year for the citation.', 'Referensi ditambahkan. Klik Ubah untuk mengisi penulis dan tahun agar sitasinya benar.'));
   });
   // + Find journals: the site's journal search (DOAJ / Crossref)
-  $('#refs-find').addEventListener('click', () => { $('#refs-search').hidden = !$('#refs-search').hidden; if (!$('#refs-search').hidden) $('#refs-q').focus(); });
+  // the search opens and folds with the same button; folded, it says how many results wait inside
+  function paintRefsFind() {
+    const open = !$('#refs-search').hidden, n = $('#refs-results').children.length, b = $('#refs-find');
+    b.textContent = open ? L('▴ Fold the search', '▴ Lipat pencarian') : n ? L(`▾ Find journals / books (${n} results)`, `▾ Cari jurnal / buku (${n} hasil)`) : L('+ Find journals / books', '+ Cari jurnal / buku');
+    b.setAttribute('aria-expanded', String(open));
+    $('#refs-fold').hidden = !open || !n;
+  }
+  $('#refs-find').addEventListener('click', () => { $('#refs-search').hidden = !$('#refs-search').hidden; if (!$('#refs-search').hidden) $('#refs-q').focus(); paintRefsFind(); });
+  $('#refs-fold').addEventListener('click', () => { $('#refs-search').hidden = true; paintRefsFind(); $('#refs-find').focus(); });
+  $('#refs-find').removeAttribute('data-en');          // its label is painted here, not by the language switch
+  new MutationObserver(paintRefsFind).observe($('#refs-results'), {childList: true});
+  document.addEventListener('langchange', paintRefsFind);
   let refsKind = 'journal';
   document.querySelectorAll('[data-refs-kind]').forEach(b => b.addEventListener('click', () => {
     refsKind = b.dataset.refsKind;
@@ -1582,8 +1599,8 @@ window.addEventListener('DOMContentLoaded', () => {
         .trim()
         // a first line that only repeats a section title (this one or another): dropped
         .replace(/^([^\n]{2,120})\n+/, (all, first) => d.bookChapters.some(t => t.trim().toLowerCase() === first.replace(/^(?:Bab|Chapter|Bagian|Section)\s+\d+:\s*/i, '').trim().toLowerCase()) ? '' : all);
-      // a long chapter (target pages): written in parts of about 1.800 words, each going on from the last
-      const words = chapterWords(d), parts = words > 2200 ? Math.min(12, Math.ceil(words / 1800)) : 1;
+      // a long chapter (target pages): written in parts of about 1.000 words, each going on from the last
+      const words = chapterWords(d), parts = partsFor(words);
       let answer = '';
       for (let k = 1; k <= parts; k++) {
         if (parts > 1) status('#draft-status', L(`Writing chapter ${i + 1}, part ${k} of ${parts}…`, `Menulis bab ${i + 1}, bagian ${k} dari ${parts}…`));
@@ -1593,6 +1610,18 @@ window.addEventListener('DOMContentLoaded', () => {
         const piece = clean(r);
         if (!piece) break;
         answer = answer ? answer + '\n\n' + piece : piece;
+      }
+      // still short of the target (the model wrote less than asked): a few more parts, going on from the end
+      const count = t => (t.match(/\S+/g) || []).length;
+      for (let more = 1; words && answer && count(answer) < words * 0.85 && more <= 4; more++) {
+        const left = Math.min(1000, words - count(answer));
+        status('#draft-status', L(`Chapter ${i + 1} is short: adding about ${left} words…`, `Bab ${i + 1} masih pendek: menambah sekitar ${left} kata…`));
+        const r = await askPart(` Bab ini sudah ditulis sebagian (akhirnya: "${answer.slice(-600)}"). Lanjutkan langsung dari akhir itu tanpa mengulang, `
+          + `tulis sekitar ${left} kata isi baru yang memperdalam pembahasan (penjelasan, contoh, latar, detail)` + (count(answer) + left >= words * 0.85 ? ', lalu tutup bab dengan rangkuman singkat.' : '; jangan menutup bab.'));
+        if (currentDraftId !== draftId) return false;
+        const piece = clean(r);
+        if (!piece) break;
+        answer += '\n\n' + piece;
       }
       if (!answer) throw Error(L('AI did not write this section.', 'AI belum menghasilkan isi bagian.'));
       const current = bookRange(d, i);
@@ -1666,7 +1695,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!await makeOutline()) return;
     const dd = currentDraft(); if (!dd) return;
     const chapters = dd.bookChapters.length, words = chapterWords(dd);
-    const calls = chapters * (words > 2200 ? Math.ceil(words / 1800) : 1) + (dd.bookFront?.pengantar ? 1 : 0);
+    const calls = chapters * partsFor(words) + (dd.bookFront?.pengantar ? 1 : 0);
     const now = await MFDialog.confirm({title: L(`Outline ready: ${chapters} chapters`, `Outline siap: ${chapters} bab`),
       message: L(`Write every chapter now${dd.targetPages ? ` (~${dd.targetPages} pages)` : ''}? ${calls} AI requests, about ${calls * 100} credits, a few minutes. Or arrange the chapters first and write them one by one.`,
                  `Tulis isi semua bab sekarang${dd.targetPages ? ` (±${dd.targetPages} halaman)` : ''}? ${calls} permintaan AI, ±${(calls * 100).toLocaleString('id-ID')} kredit, beberapa menit. Atau atur bab dulu lalu tulis satu per satu.`),
@@ -1893,13 +1922,11 @@ window.addEventListener('DOMContentLoaded', () => {
     } catch (e) { failed('#draft-status', e); }
     finally { button.disabled = false; }
   });
+  // Pratinjau at the bottom: the same in-page preview view (owner, 4 Dec 2026: no new window)
   $('#draft-preview').addEventListener('click', () => {
     const d = currentDraft(); if (!d?.text.trim()) { status('#draft-status', L('Write this document first.', 'Isi dokumen ini dulu.'), true); return; }
-    const win = window.open('', '_blank'); if (!win) { status('#draft-status', L('Allow popups to open the preview.', 'Izinkan popup untuk membuka pratinjau.'), true); return; }
-    win.document.write(`<p style="font:16px sans-serif;padding:40px;color:#57534E">${L('Preparing the pages…', 'Menyiapkan halaman…')}</p>`);
-    status('#draft-status', L('Preparing the preview pages…', 'Menyiapkan halaman pratinjau…'));
-    draftFlipbookPdf(d).then(({pdf}) => { win.location.replace(URL.createObjectURL(pdf)); status('#draft-status', ''); })
-      .catch(() => coverJpegUrl(d).catch(() => '').then(cover => { win.document.open(); win.document.write(draftPreviewHtml(d, false, cover)); win.document.close(); status('#draft-status', ''); }));
+    draftView = 'preview'; paintDraftView();
+    $('#draft-view').scrollIntoView({block: 'nearest', behavior: 'smooth'});
   });
   // ---- Arabic script in the outputs (owner, 3 Dec 2026): a line with Arabic letters is a right-to-left block ----
   const AR = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
@@ -2312,19 +2339,41 @@ window.addEventListener('DOMContentLoaded', () => {
       const left = document.createElement('div'), right = document.createElement('div');
       left.className = 'split-left'; right.className = 'split-right';
       const actions = sheet.querySelector('.draft-actions');
-      left.append(...[...sheet.children].filter(el => !['draft-view', 'draft-pages', 'draft-text'].includes(el.id) && el !== actions));
-      right.append($('#draft-view'), $('#draft-pages'), $('#draft-text'));
+      left.append(...[...sheet.children].filter(el => !['draft-view', 'draft-pages', 'draft-text', 'draft-preview-box'].includes(el.id) && el !== actions));
+      right.append($('#draft-view'), $('#draft-pages'), $('#draft-text'), $('#draft-preview-box'));
       if (actions) right.append(actions);
       sheet.append(splitBox); splitBox.append(left, right);
     }
     document.documentElement.classList.toggle('split-on', on);
     return on;
   }
+  // the finished PDF (cover, page numbers, contents) in the panel; the plain pages when the PDF cannot be made
+  let previewRun = 0, previewUrl = '';
+  async function makePreview() {
+    const d = currentDraft(), run = ++previewRun, frame = $('#draft-preview-frame');
+    frame.hidden = true;
+    if (!d?.text.trim()) { status('#draft-preview-status', L('Write this document first.', 'Isi dokumen ini dulu.'), true); return; }
+    status('#draft-preview-status', L('Preparing the preview pages…', 'Menyiapkan halaman pratinjau…'));
+    try {
+      const {pdf} = await draftFlipbookPdf(d);
+      if (run !== previewRun || draftView !== 'preview') return;
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = URL.createObjectURL(pdf);
+      frame.removeAttribute('srcdoc'); frame.src = previewUrl;
+    } catch (e) {
+      const cover = await coverJpegUrl(d).catch(() => '');
+      if (run !== previewRun || draftView !== 'preview') return;
+      frame.removeAttribute('src'); frame.srcdoc = draftPreviewHtml(d, false, cover);
+    }
+    frame.hidden = false; status('#draft-preview-status', '');
+  }
   function paintDraftView() {
     splitOn();
     const d = currentDraft(), pages = draftView === 'pages' && !!d;
     document.querySelectorAll('[data-draft-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.draftView === draftView)));
-    $('#draft-pages').hidden = !pages; $('#draft-text').hidden = pages;
+    const pv = draftView === 'preview' && !!d;
+    $('#draft-pages').hidden = !pages; $('#draft-text').hidden = pages || pv; $('#draft-preview-box').hidden = !pv;
+    if (pv) { $('#draft-pages-note').textContent = ''; makePreview(); return; }
     $('#draft-pages-note').textContent = pages ? L('Click "Edit text" to change the text.', 'Klik "Edit teks" untuk mengubah tulisan.') : '';
     if (pages) schedulePages(0);
   }
