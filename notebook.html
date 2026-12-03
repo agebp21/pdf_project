@@ -233,6 +233,9 @@
     .viewer-main{display:block;grid-column:1;grid-row:1;min-width:0}
     .viewer-body>.vpanel.source-document:not([hidden]){grid-column:2;grid-row:1;position:sticky;top:0;align-self:start;height:calc(100dvh - var(--cl-top, 68px) - 64px);overflow:auto;max-width:none;box-sizing:border-box;padding:0 12px 24px 20px;border-left:1px solid #EFE9DC}
     .source-document .source-pages>*:not(.is-current){display:none}
+    /* several chosen pages at once: a grid sized to fit the pane (owner, 4 Dec 2026) */
+    .source-document .source-pages.is-multi{grid-template-columns:repeat(var(--cols,2),var(--pw,200px));gap:var(--gap,12px);justify-content:center;align-content:start}
+    .source-document .source-pages.is-multi .source-page-number{margin-top:4px;font-size:10.5px}
     .doc-pager{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:12px;padding:6px 0 10px;background:#FBFAF7;font:600 13px 'Plus Jakarta Sans',system-ui,sans-serif;color:#44403C}
     .doc-pager button{width:32px;height:32px;border:1px solid #E8E2D6;border-radius:999px;background:#fff;color:#1C1917;font-size:15px;cursor:pointer}
     .doc-pager button:hover:not(:disabled){border-color:#FF5C28;color:#C2410C}
@@ -2507,12 +2510,38 @@ window.addEventListener('DOMContentLoaded', () => {
   // The original document beside the chat shows one page at a time (owner, 2 Dec 2026): the page clicked in the Pages list,
   // page 1 to begin with; ← → turn the page. On a narrow screen the pages stay one long scroll and this only scrolls to it.
   let docPage = 1;
+  const MULTI_MAX = 60;                 // chosen pages shown together at most (more: the first 60)
   function scrollDocTo(pageNumber) {
     const kids = [...$('#source-pages').children];
     const wide = !!(window.notebookSplit && window.notebookSplit());
     const pane = wide ? document.querySelector('.source-document') : document.querySelector('.viewer-body');
     if (!kids.length) { pane.scrollTop = 0; return; }
     docPage = Math.max(1, Math.min(kids.length, Math.round(pageNumber) || 1));
+    const list = $('#source-pages');
+    const many = wide ? [...chosenPages].filter(n => n >= 1 && n <= kids.length).sort((a, b) => a - b).slice(0, MULTI_MAX) : [];
+    if (many.length > 1) {
+      // the grid: the column count that gives the biggest pages while every page fits in the pane
+      kids.forEach((k, i) => k.classList.toggle('is-current', many.includes(i + 1)));
+      const aspect = (() => { const m = /([\d.]+)\s*\/\s*([\d.]+)/.exec(kids[many[0] - 1].firstChild.style.aspectRatio || ''); return m ? +m[1] / +m[2] : 0.707; })();
+      const gap = many.length > 12 ? 8 : 12, label = 20;
+      const cs = getComputedStyle(pane);
+      const W = pane.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 6;
+      const H = pane.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (($('#doc-pager').offsetHeight) || 48) - 10;
+      let best = {cols: 1, pw: 0};
+      for (let cols = 1; cols <= many.length; cols++) {
+        const rows = Math.ceil(many.length / cols);
+        const pw = Math.floor(Math.min((W - gap * (cols - 1)) / cols, ((H - gap * (rows - 1)) / rows - label) * aspect));
+        if (pw > best.pw) best = {cols, pw};
+      }
+      list.classList.add('is-multi');
+      list.style.setProperty('--cols', best.cols); list.style.setProperty('--pw', Math.max(40, best.pw) + 'px'); list.style.setProperty('--gap', gap + 'px');
+      $('#dp-page').textContent = L(`Pages ${formatPages(many)} (${many.length})`, `Halaman ${formatPages(many)} (${many.length})`);
+      $('#doc-pager').hidden = false;
+      $('#dp-prev').disabled = true; $('#dp-next').disabled = true;
+      pane.scrollTop = 0;
+      return;
+    }
+    list.classList.remove('is-multi');
     kids.forEach((k, i) => k.classList.toggle('is-current', i === docPage - 1));
     $('#dp-page').textContent = `${docPage} / ${kids.length}`;
     $('#doc-pager').hidden = !wide;
@@ -2855,7 +2884,7 @@ window.addEventListener('DOMContentLoaded', () => {
         $('#sc-pages').value = formatPages([...chosenPages].sort((x, y) => x - y));
         document.querySelector('input[name=sc-scope][value=pages]').checked = true;
         paintPicked();      // no pop-up: the options open with the Summarize… button (owner, 2 Dec 2026)
-        if (window.notebookSplit && window.notebookSplit()) { if (previewState?.source === doc) scrollDocTo(page); else showDocument(doc, page); }
+        if (window.notebookSplit && window.notebookSplit()) { if (previewState?.source === doc) scrollDocTo(chosenPages.has(page) || !chosenPages.size ? page : Math.min(...chosenPages)); else showDocument(doc, page); }
       });
       button.addEventListener('dblclick', () => showDocument(doc, page));
       const row = document.createElement('div'); row.className = 'page-row'; row.append(button);
@@ -2873,7 +2902,9 @@ window.addEventListener('DOMContentLoaded', () => {
     chosenPages.clear(); lastPicked = 0; $('#sc-pages').value = '';
     document.querySelector('input[name=sc-scope][value=' + (every ? 'pages' : 'all') + ']').checked = true;
     paintPicked();
+    if (window.notebookSplit && window.notebookSplit() && previewState?.source === doc) scrollDocTo(docPage);
   });
+  addEventListener('resize', () => { if (chosenPages.size > 1 && previewState?.source === doc && window.notebookSplit && window.notebookSplit()) scrollDocTo(docPage); });
   document.querySelectorAll('input[name=sc-scope]').forEach(r => r.addEventListener('change', () => paintPicked()));
   function paintPicked() {
     const all = $('#pages-all'), every = !!doc?.pages && document.querySelector('input[name=sc-scope][value=all]').checked;
@@ -3176,6 +3207,7 @@ window.addEventListener('DOMContentLoaded', () => {
     document.querySelector('input[name=sc-scope][value=pages]').checked = true;
     chosenPages.clear(); parsePages($('#sc-pages').value, doc?.pages || 0).forEach(p => chosenPages.add(p));
     paintPicked();
+    if (window.notebookSplit && window.notebookSplit() && previewState?.source === doc && chosenPages.size) scrollDocTo(Math.min(...chosenPages));
   });
   // "Summarize…" clears the screen first (owner, 2 Dec 2026): the summary on it goes, and the options come back in the middle
   $('#sc-open').addEventListener('click', async () => {
