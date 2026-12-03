@@ -1697,15 +1697,21 @@ window.addEventListener('DOMContentLoaded', () => {
         coverPart.push(new Paragraph({children: [new ImageRun({type: 'jpg', data: await jpg.arrayBuffer(), transformation: {width: 600, height: 849}})]}));
       }
       const lines = d.text.split(/\n+/).map(x => x.trim()).filter(Boolean);
-      const children = [...coverPart, new Paragraph({text: d.title, heading: HeadingLevel.TITLE, pageBreakBefore: coverPart.length > 0}), ...lines.map(x => AR.test(x) && TextRun ? new Paragraph({bidirectional: true, alignment: AlignmentType?.RIGHT, children: [new TextRun({text: x, rightToLeft: true, font: 'Traditional Arabic', size: 36})]}) : new Paragraph({text: x, heading: /^(?:Bab|Chapter|Bagian|Section)\s+\d+:|^(?:abstrak|pendahuluan|metode|hasil|pembahasan|kesimpulan|daftar pustaka|kata pengantar|daftar isi|preface|table of contents|references|latar belakang|tujuan|penutup)\b/i.test(x) ? HeadingLevel.HEADING_1 : undefined}))];
+      const children = [...coverPart, new Paragraph({text: d.title, heading: HeadingLevel.TITLE, pageBreakBefore: coverPart.length > 0}), ...lines.map((x, li) => AR.test(x) && TextRun ? new Paragraph({bidirectional: true, alignment: AlignmentType?.RIGHT, children: [new TextRun({text: x, rightToLeft: true, bold: true, font: 'Traditional Arabic', size: 48})]}) : isSubTitle(x, true, lines[li + 1] || '') && TextRun && !/^(?:Bab|Chapter|Bagian|Section)\s+\d+:/i.test(x) ? new Paragraph({children: [new TextRun({text: x, bold: true, size: 26})]}) : LABEL.test(x) && TextRun ? new Paragraph({children: [new TextRun({text: x.match(LABEL)[0], bold: true}), new TextRun({text: x.slice(x.match(LABEL)[0].length)})]}) : new Paragraph({text: x, heading: /^(?:Bab|Chapter|Bagian|Section)\s+\d+:|^(?:abstrak|pendahuluan|metode|hasil|pembahasan|kesimpulan|daftar pustaka|kata pengantar|daftar isi|preface|table of contents|references|latar belakang|tujuan|penutup)\b/i.test(x) ? HeadingLevel.HEADING_1 : undefined}))];
       const blob = await Packer.toBlob(new Document({creator: 'MyFlipbook', title: d.title, sections: [{children}]}));
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = d.title.replace(/[\\/:*?"<>|]+/g, '-') + '.docx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     } catch (e) { status('#draft-status', L('Could not make the Word file.', 'Gagal membuat file Word.'), true); }
   });
-  $('#draft-pdf').addEventListener('click', () => {
-    const d = currentDraft(); if (!d?.text.trim()) return;
-    const win = window.open('', '_blank'); if (!win) { status('#draft-status', L('Allow popups to export PDF.', 'Izinkan popup untuk ekspor PDF.'), true); return; }
-    coverJpegUrl(d).catch(() => '').then(cover => { win.document.write(draftPreviewHtml(d, true, cover)); win.document.close(); });
+  $('#draft-pdf').addEventListener('click', async () => {
+    const d = currentDraft(), button = $('#draft-pdf'); if (!d?.text.trim()) return;
+    button.disabled = true; status('#draft-status', L('Making the PDF…', 'Membuat PDF…'));
+    try {
+      const {pdf, name} = await draftFlipbookPdf(d);
+      const a = Object.assign(document.createElement('a'), {href: URL.createObjectURL(pdf), download: name});
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+      status('#draft-status', L('PDF downloaded.', 'PDF terunduh.'));
+    } catch (e) { failed('#draft-status', e); }
+    finally { button.disabled = false; }
   });
   $('#draft-preview').addEventListener('click', () => {
     const d = currentDraft(); if (!d?.text.trim()) { status('#draft-status', L('Write this document first.', 'Isi dokumen ini dulu.'), true); return; }
@@ -1714,10 +1720,14 @@ window.addEventListener('DOMContentLoaded', () => {
   });
   // ---- Arabic script in the outputs (owner, 3 Dec 2026): a line with Arabic letters is a right-to-left block ----
   const AR = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
-  const AR_CSS = ".ar{display:block;direction:rtl;text-align:right;font-family:'Amiri','Noto Naskh Arabic','Scheherazade New','Traditional Arabic','DejaVu Sans',serif;font-size:1.55em;line-height:2.1;margin:.35em 0}";
+  const AR_CSS = ".sub{font-size:1.08em}h2{font-weight:800}.ar{display:block;direction:rtl;text-align:right;font-family:'Amiri','Noto Naskh Arabic','Scheherazade New','Traditional Arabic','DejaVu Sans',serif;font-size:2em;font-weight:700;line-height:2.2;margin:.4em 0}";
   const escHtml = t => String(t).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
   // a paragraph: Arabic lines as blocks, the others joined by line breaks
-  const arHtml = text => String(text).split('\n').map((l, i, all) => AR.test(l) ? `<span class="ar" dir="rtl" lang="ar">${escHtml(l)}</span>` : escHtml(l) + (i < all.length - 1 && !AR.test(all[i + 1]) ? '<br>' : '')).join('');
+  // a sub-title: a short line without closing punctuation that is not a label (e.g. "Doa Sebelum Tidur")
+  const LABEL = /^(Latin|Artinya|Arti|Terjemah(?:an)?|Transliterasi|Sumber|Dalil|Meaning|Translation|Source)\s*:/i;
+  const isSubTitle = (l, first, next) => first && (next === undefined || AR.test(next) || LABEL.test(next)) && l.length <= 80 && !/[.,;:!?)\]"”]$/.test(l.trim()) && !LABEL.test(l) && !/^[•\-*\d]/.test(l.trim()) && !AR.test(l);
+  const lineHtml = (l, i, next) => isSubTitle(l, i === 0, next) ? `<strong class="sub">${escHtml(l)}</strong>` : escHtml(l).replace(LABEL, m => `<b>${m}</b>`);
+  const arHtml = text => String(text).split('\n').map((l, i, all) => AR.test(l) ? `<span class="ar" dir="rtl" lang="ar">${escHtml(l)}</span>` : lineHtml(l, i, all[i + 1]) + (i < all.length - 1 && !AR.test(all[i + 1]) ? '<br>' : '')).join('');
   // plain text (pre-wrap): the same, the newline after an Arabic block dropped
   const arPlain = text => String(text).split('\n').map(l => AR.test(l) ? `<span class="ar" dir="rtl" lang="ar">${escHtml(l)}</span>` : escHtml(l) + '\n').join('');
 
@@ -1892,14 +1902,27 @@ window.addEventListener('DOMContentLoaded', () => {
 
   function draftPreviewHtml(d, print, cover = '') {
     const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-    return `<!doctype html><html lang="${d.bookLanguage === 'en' ? 'en' : 'id'}"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>body{font:12pt/1.65 Arial,Helvetica,sans-serif;max-width:750px;margin:50px auto;padding:0 20px;color:#222}h1{text-align:center;font-size:20pt}h2{font-size:16pt;break-after:avoid;margin:2em 0 .8em}pre{white-space:pre-wrap;font:inherit}${AR_CSS}@page{size:A4;margin:22mm}${cover ? COVER_CSS + '@media screen{.mf-cover{width:auto;height:auto;margin:0 auto 40px;max-width:520px;box-shadow:0 10px 30px rgba(0,0,0,.18)}.mf-cover img{width:100%;height:auto}}' : ''}</style></head><body>${coverSection(cover)}<h1>${esc(d.title)}</h1>${structuredDraft(d) ? bookBodyHtml(d) : `<pre>${arPlain(d.text)}</pre>`}${print ? '<script>onload=()=>print()<\/script>' : ''}</body></html>`;
+    return `<!doctype html><html lang="${d.bookLanguage === 'en' ? 'en' : 'id'}"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>body{font:12pt/1.65 Arial,Helvetica,sans-serif;max-width:750px;margin:50px auto;padding:0 20px;color:#222}h1{text-align:center;font-size:20pt}h2{font-size:16pt;break-after:avoid;margin:2em 0 .8em}pre{white-space:pre-wrap;font:inherit}${AR_CSS}${TOC_CSS}@page{size:A4;margin:22mm}${cover ? COVER_CSS + '@media screen{.mf-cover{width:auto;height:auto;margin:0 auto 40px;max-width:520px;box-shadow:0 10px 30px rgba(0,0,0,.18)}.mf-cover img{width:100%;height:auto}}' : ''}</style></head><body>${coverSection(cover)}<h1>${esc(d.title)}</h1>${structuredDraft(d) ? bookBodyHtml(d) : `<pre>${arPlain(d.text)}</pre>`}${print ? '<script>onload=()=>print()<\/script>' : ''}</body></html>`;
   }
-  function bookBodyHtml(d) {
+  const TOC_CSS = '.toc-row{display:flex;gap:6px;align-items:baseline;margin:.12em 0}.toc-row .t{flex:none;max-width:86%}.toc-row .dots{flex:1;border-bottom:1.5px dotted #9ca3af;transform:translateY(-.3em)}.toc-row .n{flex:none;min-width:2.2ch;text-align:right;font-variant-numeric:tabular-nums}.toc-row.ch{font-weight:700;margin-top:.45em}';
+  // the heading a contents line stands for: "• Bab 1 — Pendahuluan" -> "Bab 1: Pendahuluan"
+  const tocTarget = line => line.replace(/^•\s*/, '').replace(/^((?:Bab|Chapter|Bagian|Section)\s+\d+)\s+—\s+/, '$1: ');
+  function tocHtml(lines, pages) {
+    return '<div class="toc">' + lines.map((l, i) => {
+      const text = l.replace(/^•\s*/, ''), chapter = /^(?:Bab|Chapter|Bagian|Section)\s+\d+/.test(text);
+      // null: the first pass keeps the numbers' room (hidden); undefined (preview): no numbers
+      const n = pages === null ? '<span style="visibility:hidden">00</span>' : pages ? (pages[i] || '') : '';
+      return `<div class="toc-row${chapter ? ' ch' : ''}"><span class="t">${escHtml(text)}</span>${pages === undefined ? '' : '<span class="dots"></span>'}<span class="n">${n}</span></div>`;
+    }).join('') + '</div>';
+  }
+  function bookBodyHtml(d, tocPages = undefined) {
     const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
     const blocks = d.text.split(/\n\s*\n/).map(b => b.trim());
     const isHead = b => (/^(?:Bab|Chapter|Bagian|Section)\s+\d+:/i.test(b) || /^(?:Kata Pengantar|Daftar Isi|Daftar Pustaka|Preface|Table of Contents|References)$/i.test(b)) && !b.includes('\n');
     return blocks.map((part, i) => {
       if (!part) return '';
+      // the contents (every line "• …", right after the Daftar Isi heading): rows with page numbers
+      if (i > 0 && /^(?:Daftar Isi|Table of Contents)$/i.test(blocks[i - 1]) && part.split('\n').every(l => /^•/.test(l.trim()))) return tocHtml(part.split('\n').map(l => l.trim()), tocPages);
       // a preface not written yet (its heading straight before the next heading) stays out of the book
       if (/^(?:Kata Pengantar|Preface)$/i.test(part) && (i + 1 >= blocks.length || isHead(blocks.slice(i + 1).find(Boolean) || ''))) return '';
       return (/^(?:Bab|Chapter|Bagian|Section)\s+\d+:/i.test(part) || /^(?:Kata Pengantar|Daftar Isi|Daftar Pustaka|Preface|Table of Contents|References)$/i.test(part)) && !part.includes('\n') ? `<h2>${esc(part)}</h2>` : `<p>${arHtml(part)}</p>`;
@@ -1927,15 +1950,15 @@ window.addEventListener('DOMContentLoaded', () => {
       out.addPage([W,H]).drawImage(image, {x:0,y:0,width:W,height:H});
     }
     async function line(text, size=12, bold=false, centered=false) {
-      const rtl = AR.test(text), px = rtl ? size * 1.45 : size;
+      const rtl = AR.test(text), px = rtl ? size * 1.9 : size;
       if (y + px*1.8 > H-M) { await finish(); begin(); }
       ctx.fillStyle = '#1C1917'; ctx.direction = rtl ? 'rtl' : 'ltr';
-      ctx.font = rtl ? `${px}px "Amiri", "Traditional Arabic", "Segoe UI", serif` : `${bold ? 'bold ' : ''}${size}px Arial, Helvetica, sans-serif`;
+      ctx.font = rtl ? `bold ${px}px "Amiri", "Traditional Arabic", "Segoe UI", serif` : `${bold ? 'bold ' : ''}${size}px Arial, Helvetica, sans-serif`;
       ctx.textAlign = centered ? 'center' : rtl ? 'right' : 'left';
       ctx.fillText(text, centered ? W/2 : rtl ? W-M : M, y); ctx.textAlign = 'left'; ctx.direction = 'ltr'; y += px*(rtl ? 1.9 : 1.65);
     }
     async function wrapped(text, size=12, bold=false, centered=false) {
-      const max = W-2*M; ctx.font = AR.test(text) ? `${size*1.45}px "Amiri", "Traditional Arabic", "Segoe UI", serif` : `${bold ? 'bold ' : ''}${size}px Georgia, serif`;
+      const max = W-2*M; ctx.font = AR.test(text) ? `bold ${size*1.9}px "Amiri", "Traditional Arabic", "Segoe UI", serif` : `${bold ? 'bold ' : ''}${size}px Georgia, serif`;
       let row = '';
       for (const word of String(text).split(/\s+/)) {
         if (!word) continue;
@@ -1950,27 +1973,58 @@ window.addEventListener('DOMContentLoaded', () => {
       if (row) await line(row,size,bold,centered);
     }
     begin(); await wrapped(d.title || L('New document', 'Dokumen baru'),20,true,true); y += 22;
-    for (const raw of d.text.split('\n')) {
-      const part = raw.trim();
+    const rows = d.text.split('\n');
+    for (const [ri, raw] of rows.entries()) {
+      const part = raw.trim(), nextLine = (rows.slice(ri + 1).find(x => x.trim()) || '').trim();
       if (!part) { y += 10; continue; }
       const heading = (/^(?:Bab|Chapter|Bagian|Section)\s+\d+:|^(?:abstrak|pendahuluan|metode|hasil|pembahasan|kesimpulan|daftar pustaka|kata pengantar|daftar isi|preface|table of contents|references|latar belakang|tujuan|penutup)\b/i.test(part)) && part.length < 100;
-      await wrapped(part,heading?14:12,heading); y += heading?7:3;
+      const sub = !heading && isSubTitle(part, true, nextLine);      // a sub-title (e.g. a prayer's name): bold
+      await wrapped(part,heading?14:sub?12.5:12,heading||sub||LABEL.test(part)); y += heading?7:3;
     }
     await finish();
     return new Blob([await out.save()], {type:'application/pdf'});
   }
   // The draft as a PDF for Flipbook / My Library (with its cover): {pdf, name}
+  async function headingPages(pdfBlob, headings) {
+    if (!window.pdfjsLib) return [];
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'assets/vendor/pdf.worker.min.js';
+    const doc = await pdfjsLib.getDocument({data: new Uint8Array(await pdfBlob.arrayBuffer())}).promise;
+    try {
+      const norm = t => t.replace(/\s+/g, ' ').trim().toLowerCase();
+      const texts = [];
+      for (let i = 1; i <= doc.numPages; i++) texts.push(norm((await (await doc.getPage(i)).getTextContent()).items.map(x => x.str).join(' ')));
+      // the contents write chapters as "Bab 1 — …", the headings "Bab 1: …", so a chapter is found only where it starts;
+      // the preface is the first page with its title (it comes before the contents), the references the last one
+      return headings.map(h => {
+        const key = norm(h).slice(0, 60);
+        const back = /^(daftar pustaka|references)$/.test(key);
+        const pages = texts.map((t, i) => t.includes(key) ? i + 1 : 0).filter(Boolean);
+        return (back ? pages[pages.length - 1] : pages[0]) || 0;
+      });
+    } finally { doc.destroy(); }
+  }
   async function draftFlipbookPdf(d) {
     const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
     const cover = await coverJpegUrl(d).catch(() => '');
-    const html = `<!doctype html><html lang="${d.bookLanguage === 'en' ? 'en' : 'id'}"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>${cover ? COVER_CSS : ''}@page{size:A4;margin:20mm}body{font:12pt/1.65 Arial,Helvetica,sans-serif;color:#1C1917}h1{text-align:center;font-size:21pt;line-height:1.3;margin:0 0 22mm}h2{font-size:16pt;break-after:avoid;margin:2em 0 .8em}article{overflow-wrap:anywhere}article.plain{white-space:pre-wrap}${AR_CSS}p{margin:0 0 1em}</style></head><body>${coverSection(cover)}<h1>${esc(d.title)}</h1><article class="${structuredDraft(d) ? '' : 'plain'}">${structuredDraft(d) ? bookBodyHtml(d) : arPlain(d.text)}</article></body></html>`;
-    let pdf;
+    const htmlFor = tocPages => `<!doctype html><html lang="${d.bookLanguage === 'en' ? 'en' : 'id'}"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>${cover ? COVER_CSS : ''}@page{size:A4;margin:20mm}body{font:12pt/1.65 Arial,Helvetica,sans-serif;color:#1C1917}h1{text-align:center;font-size:21pt;line-height:1.3;margin:0 0 22mm}h2{font-size:16pt;break-after:avoid;margin:2em 0 .8em}article{overflow-wrap:anywhere}article.plain{white-space:pre-wrap}${AR_CSS}${TOC_CSS}p{margin:0 0 1em}</style></head><body>${coverSection(cover)}<h1>${esc(d.title)}</h1><article class="${structuredDraft(d) ? '' : 'plain'}">${structuredDraft(d) ? bookBodyHtml(d, tocPages) : arPlain(d.text)}</article></body></html>`;
+    const toServer = async html => {
+      const c = await caps();
+      const response = await fetch('/api/convert/html-to-pdf', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'text/html; charset=utf-8','X-Build-Token':c.token,'X-Filename':'document.html','X-Page-Size':'a4','X-Margin':'20'}, body:html});
+      if (!response.ok) { const data = await response.json().catch(() => ({})); throw Object.assign(Error(data.error || L('Could not create the PDF.', 'PDF gagal dibuat.')), {status:response.status,upgrade:data.upgrade}); }
+      return response.blob();
+    };
+    let pdf, onServer = true;
+    try { pdf = await toServer(htmlFor(null)); }
+    catch (e) { if (e.status && ![502,503,504].includes(e.status)) throw e; pdf = await draftPdfInBrowser(d); onServer = false; }
+    // Daftar Isi with page numbers: read where each part landed, then print once more with the numbers
+    const tocBlock = structuredDraft(d) && d.bookFront?.toc ? (d.text.match(/(?:^|\n)(?:Daftar Isi|Table of Contents)[ \t]*\n\n((?:•[^\n]*\n?)+)/) || [])[1] : '';
+    if (onServer && tocBlock) {
       try {
-        const c = await caps();
-        const response = await fetch('/api/convert/html-to-pdf', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'text/html; charset=utf-8','X-Build-Token':c.token,'X-Filename':'document.html','X-Page-Size':'a4','X-Margin':'20'}, body:html});
-        if (!response.ok) { const data = await response.json().catch(() => ({})); throw Object.assign(Error(data.error || L('Could not create the PDF.', 'PDF gagal dibuat.')), {status:response.status,upgrade:data.upgrade}); }
-        pdf = await response.blob();
-      } catch (e) { if (e.status && ![502,503,504].includes(e.status)) throw e; pdf = await draftPdfInBrowser(d); }
+        const lines = tocBlock.trim().split('\n').map(l => l.trim()).filter(Boolean);
+        const pages = await headingPages(pdf, lines.map(tocTarget));
+        if (pages.some(Boolean)) pdf = await toServer(htmlFor(pages));
+      } catch (e) {}      // without numbers is still a good PDF
+    }
     if ((await pdf.slice(0,5).text()) !== '%PDF-') throw Error(L('The PDF is invalid.', 'PDF yang dihasilkan tidak valid.'));
     const name = (d.title.trim() || L('New document', 'Dokumen baru')).replace(/[\\/:*?"<>|]+/g,'-').slice(0,120) + '.pdf';
     return {pdf, name};
