@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **4 Des 2026 — LIVE (halaman terpilih bersama, 2c4109b):** AI Ringkasan: beberapa halaman terpilih tampil sekaligus dalam kisi di samping chat tanpa gulir (makin banyak makin kecil, s.d. 60). Backup `/root/pdf_project-code-backup-20261204-0019.tgz`.
 - **3 Des 2026 — LIVE (tab stabilo, 9f5fc6a):** stabilo kembali jadi catatan kutipan di tab pinggir halaman (onQuote/onUnquote/onRecolor), tab tetap terang saat mode stabilo. flipbook.js?v=hl-tab1, book-effects.css?v=hl-bright1. Backup `/root/pdf_project-code-backup-20261203-2359.tgz`.
 - **3 Des 2026 — LIVE (Dengarkan lanjut + per tanya jawab, 1abe20e):** kartu ringkasan flipbook: Dengarkan menyimpan posisi (Lanjutkan / Dari awal), tombol 🔊 Dengarkan di setiap jawaban chat, Dengarkan besar = ringkasan saja. layout.js/book-effects.css ?v=listen-each1. Backup `/root/pdf_project-code-backup-20261203-2339.tgz`.
 - **3 Des 2026 — LIVE (Buat Buku dua kolom + unduh ringkasan, 40ee437):** Buat Buku tanpa kolom Target halaman, layar dua kolom (formulir e-book | Halaman/Edit teks + Gambar + Video); flipbook Dengarkan membaca chat, ringkasan sebagian halaman = "halaman ini" (scope=pages), Unduh: .docx, .pdf, .wav, .mp3 (/api/audio/mp3, ffmpeg VPS). layout.js/flipbook.js ?v=dl-docs1. Backup `/root/pdf_project-code-backup-20261203-2321.tgz`.
