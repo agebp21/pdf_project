@@ -960,7 +960,7 @@ def create_from_prompt(data):
     if not isinstance(data, dict) or data.get('createFromPrompt') not in ('outline', 'section'):
         raise ValueError('Permintaan tidak valid.')
     prompt = ' '.join(str(data.get('prompt') or '').split())[:1000]
-    question = ' '.join(str(data.get('question') or '').split())[:1200]
+    question = ' '.join(str(data.get('question') or '').split())[:WRITE_MAX_QUESTION]
     if len(prompt) < 8 or len(question) < 8:
         raise ValueError('Tulis topik atau instruksi karya terlebih dahulu.')
     lang = 'English' if data.get('language') == 'en' else 'Bahasa Indonesia'
@@ -973,7 +973,7 @@ def create_from_prompt(data):
               'Untuk klaim sejarah atau akademik yang spesifik dan belum diverifikasi, gunakan bahasa hati-hati '
               'atau penanda [perlu verifikasi]. Untuk bagian metode/hasil jurnal tanpa penelitian asli, '
               'berikan kerangka dan tandai [perlu dilengkapi]. '
-              f'Jawab dalam {lang}.')
+              f'Jawab dalam {lang} kecuali pengguna meminta bahasa atau aksara lain. {SCRIPT_RULE}')
     if data['createFromPrompt'] == 'outline':
         system += (' Hasilkan HANYA 5-10 judul bagian yang spesifik dan tidak berulang. '
                    'Satu judul per baris, diawali angka dan titik. Tanpa pengantar atau penjelasan.')
@@ -987,13 +987,22 @@ def create_from_prompt(data):
     return str(answer).strip()
 
 
-def ask_document(title, text, question, history=(), work='', include_thoughts=False, passage='', follow_ups=False):
+# Writing a section of a book / article / journal (Buat karya, mode=write): any language or script the writer asks for.
+SCRIPT_RULE = ('Ikuti bahasa dan aksara yang diminta pengguna, termasuk lebih dari satu bahasa sekaligus (mis. Arab, Latin, '
+               'Inggris, Mandarin, Jawa). Bila isi memuat doa, ayat, hadis, atau zikir: tulis teks Arab lengkap dengan harakat '
+               'di barisnya sendiri, lalu baris "Latin: ..." (transliterasi), lalu baris "Artinya: ..." (terjemahan), dan sebut '
+               'sumbernya (mis. HR. Bukhari, QS. Al-Baqarah: 201) hanya bila kamu yakin; teks keagamaan harus persis seperti '
+               'lafal yang dikenal, jangan mengarang lafal.')
+WRITE_MAX_QUESTION = 3000
+
+
+def ask_document(title, text, question, history=(), work='', include_thoughts=False, passage='', follow_ups=False, writing=False):
     """An answer to a reader's question, from the document (and the reader's own notes on it,
     `work`) only, with source+page references. One or several sources: `text` carries bare
     `[Halaman N]` tags for one source, `[Sumber I: Name — Halaman N]` tags for several (see
     `Handler.sources_text`) — the citation instruction below matches whichever it finds.
     `include_thoughts=True` returns `(answer, thoughts)` instead of just the answer string."""
-    question = ' '.join(str(question or '').split())[:1000]
+    question = ' '.join(str(question or '').split())[:WRITE_MAX_QUESTION if writing else 1000]     # a section's whole instruction
     if len(question) < 2:
         raise ValueError('Tulis pertanyaan Anda dulu.')
     model = (os.environ.get('ASK_MODEL', '').strip() or os.environ.get('SUMMARY_MODEL', '').strip()
@@ -1043,6 +1052,15 @@ def ask_document(title, text, question, history=(), work='', include_thoughts=Fa
                   f'konteks. Jawab dalam bahasa yang sama dengan pertanyaan (jangan mengulang pertanyaannya). {ANSWER_DEPTH} '
                   'Draf artikel boleh panjang dengan judul dan paragraf. Catatan pembaca ada di "HASIL KERJA PEMBACA". '
                   'Tanpa ** atau tabel.')
+    if writing:
+        # Buat karya: a writer, not a reading assistant; general knowledge needs no "(di luar sumber)" on every sentence
+        system = ('Kamu penulis profesional yang menyusun SATU bagian karya (buku, artikel, jurnal, modul, proposal) sesuai '
+                  'permintaan pengguna. Gunakan isi SUMBER bila relevan dan beri rujukan untuk fakta yang diambil dari sumber. '
+                  f'{cite} Isi yang tidak ada di sumber boleh ditulis dari pengetahuan umum secara akurat TANPA penanda apa pun: '
+                  'JANGAN menulis "(di luar sumber)" dan jangan memberi nomor halaman untuk isi itu. Jangan mengarang data '
+                  'penelitian, kutipan langsung, atau referensi. Tulis HANYA isi bagian yang diminta; jangan menulis ulang '
+                  f'bagian lain atau judul bagian. {SCRIPT_RULE} Tanpa markdown dekoratif (** atau tabel).'
+                  + (' Catatan pembaca ada di "HASIL KERJA PEMBACA".' if work else ''))
     if passage or follow_ups:
         # Three follow-up questions to click, on the answer's last line (split off by split_follow_ups).
         system += (f' Sesudah jawaban (juga sesudah draf), tulis satu baris terakhir yang diawali "{FOLLOW_UPS}:" lalu tiga '
@@ -1055,7 +1073,7 @@ def ask_document(title, text, question, history=(), work='', include_thoughts=Fa
             + (f'HASIL KERJA PEMBACA:\n{work}\n\n' if work else '')
             + (f'Percakapan sebelumnya:\n{turns}\n' if turns else '') + f'PERMINTAAN TERAKHIR (jawab ini): {question}')
     # a passage chat may write a whole new article draft
-    reply = ai_chat(system, user, model, max_tokens=6000 if passage else 3500, include_thoughts=include_thoughts)
+    reply = ai_chat(system, user, model, max_tokens=6000 if passage or writing else 3500, include_thoughts=include_thoughts)
     thoughts = ''
     if include_thoughts:
         reply, thoughts = reply
@@ -5083,7 +5101,8 @@ class Handler(SimpleHTTPRequestHandler):
             history = data.get('history') if isinstance(data.get('history'), list) else []
             # a question about one highlighted passage stays inside the book (no web search)
             passage = data.get('passage') if isinstance(data.get('passage'), str) else ''
-            request = None if passage else wants_external_research(data.get('question'), history)
+            writing = data.get('mode') == 'write'
+            request = None if passage or writing else wants_external_research(data.get('question'), history)
             if request:
                 results, origin = external_references(request)
                 auto_add = any(len(item.get('abstract', '').split()) >= 40 for item in results)
@@ -5097,7 +5116,8 @@ class Handler(SimpleHTTPRequestHandler):
             # followUps: the AI also offers three next questions to click (AI Summarizer chat)
             follow = bool(passage) or data.get('followUps') is True
             answer, thoughts = ask_document(str(data.get('title') or 'Dokumen')[:200], text, data.get('question'),
-                                            history, data.get('work'), include_thoughts=True, passage=passage, follow_ups=follow)
+                                            history, data.get('work'), include_thoughts=True, passage=passage, follow_ups=follow,
+                                            writing=data.get('mode') == 'write')
         except (ValueError, UnicodeDecodeError) as cause:
             self.send_json(400, {'error': 'Permintaan tidak valid.' if isinstance(cause, (json.JSONDecodeError, UnicodeDecodeError)) else str(cause)})
             return
