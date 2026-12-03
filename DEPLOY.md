@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **3 Des 2026 — LIVE (kredit coba per fitur, 73d2328):** TRIAL_FEATURE_CREDITS (Tanya jawab 1.500, Ringkasan 1.500, Tulis 900, Duo 500, Terjemahan AI 1.000; total 5.000), pesan per fitur tanpa dialog harga, persen per fitur di kartu Jatah pemakaian, riwayat ai_trial tidak dihapus setelah 40 hari. Backup `/root/pdf_project-code-backup-20261203-0940.tgz`; service aktif, halaman 200, tanpa traceback.
 - **3 Des 2026 — LIVE (Basic tanpa batas hari + kredit coba 5.000 + garis ringkasan, 80c5a67):** Basic tanpa masa aktif 7 hari, kredit coba gratis 5.000, garis di bawah ringkasan Flipbook dihapus. Backup: `/root/pdf_project-code-backup-20261203-0926.tgz`. Cek: kedua service aktif; `/`, `/flipbook.html`, `/notebook.html`, `/harga` 200; tanpa traceback; tidak ada `QUOTA_TRIAL_CREDITS` di .env VPS.
 - **2 Des 2026 — LIVE (ringkasan lebih panjang + file ganda + Semua halaman, 462a1de):** server.py SUMMARY_PROSE (Pendek 2 paragraf ±150-220 kata, Sedang 4-5 ±400-550, Panjang 7-9 ±800-1100), SUMMARY_PROMPT_VERSION di kunci cache; notebook.html menolak file ganda (nama+ukuran sama) dan Semua halaman memilih seluruh dokumen tanpa menandai baris. Cadangan kode di VPS, service direstart.
 - **2 Des 2026 — LIVE (Ringkas... bersihkan dulu, c3a74ed):** notebook.html: tombol Ringkas... bertanya Mulai ringkasan baru?, lalu menghapus ringkasan dan menampilkan kartu awal di tengah (Batal tidak mengubah apa pun). Cadangan kode di VPS, service direstart.
