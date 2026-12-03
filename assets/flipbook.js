@@ -315,7 +315,10 @@
         pages: newElements, words: bookWords, text: bookText, button: $('#highlight'),
         // On a translated edition the highlighter takes the translated words.
         edition: () => { const shown = editions?.current(), lang = shown && shown !== bookLang ? shown : liveLang; return lang && bookVersionWords[lang] ? {lang, words: bookVersionWords[lang]} : null; },
-        // A highlight only colours the text; it no longer adds a quote note on the page edge (owner, 1 Dec 2026).
+        // The highlight's tab on the page edge is back (owner, 3 Dec 2026): the highlighted text becomes a quote note there,
+        // removed with the highlight, recoloured with it.
+        onQuote: (index, said, color) => notes.quote(index, said, color), onUnquote: (index, said) => notes.unquote(index, said),
+        onRecolor: (index, said, color) => notes.tint(index, said, color),
         // AI summary / translation of a highlight: off (owner, 1 Dec 2026). The AI now lives in
         // ✨ Ringkas buku and 🌐 Translate on the toolbar, both Premium (Medium/Pro).
         summarize: false, onSummary: (index, said, color) => notes.summary(index, said, color, highlightSummary),
