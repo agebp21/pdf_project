@@ -1567,6 +1567,8 @@
     })();
   }
   const source = new URLSearchParams(location.search).get('source');
+  const saveToLibrary = new URLSearchParams(location.search).get('save') === 'library' && window.parent !== window;
+  const tellOpener = data => { try { window.parent.postMessage(Object.assign({type: 'mf-library-saved'}, data), location.origin); } catch (e) {} };
   // A new title is worth keeping too (debounced into the draft).
   const titleInput = $('#export-title');
   if (titleInput) titleInput.addEventListener('input', queueDraft);
@@ -1591,8 +1593,14 @@
         if (await openPdf(entry.blob, entry.name)) {
           await FlipbookTransfer.remove(source);
           history.replaceState(null, '', location.pathname);
-        }
-      } catch (cause) { error(cause.message); }
+          // ?save=library (AI Ringkasan "Simpan ke My Library", in a hidden frame): keep the book in My Library
+          // right away and tell the page that opened it (owner, 3 Dec 2026)
+          if (saveToLibrary) {
+            const id = (await archiveMember()) ? await archiveBook() : null;
+            tellOpener(id ? {ok: true, id} : {ok: false, error: $('#archive-status').textContent.replace(/^My Library: /, '') || L('Log in first.', 'Masuk dulu.')});
+          }
+        } else if (saveToLibrary) tellOpener({ok: false, error: L('The document could not be opened.', 'Dokumen gagal dibuka.')});
+      } catch (cause) { error(cause.message); if (saveToLibrary) tellOpener({ok: false, error: cause.message}); }
     })();
   }
 })();

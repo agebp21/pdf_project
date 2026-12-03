@@ -106,6 +106,8 @@
   .src-status{flex:none;font-size:11px;color:#A8A29E}
   .src-remove{flex:0 0 25px;border:1px solid #E8E2D4;background:#fff;border-radius:8px;width:25px;height:25px;color:#B42318;cursor:pointer;font-size:17px;line-height:1}
   .src-remove:hover{background:#FDE8E8;color:#B91C1C}
+  .doc-card .doc-text{flex:1;min-width:0}
+  .doc-remove{margin-left:auto;align-self:flex-start}
   #select-all-row{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:#57534E;padding:0 4px}
   .research-pick{display:grid;gap:8px;margin:4px 0}
   .research-pick .row{justify-content:flex-end}
@@ -238,6 +240,31 @@
   .draft-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
   .draft-actions button{border:1px solid #E4DED0;background:#fff;border-radius:999px;padding:8px 13px;font:700 12px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
   .draft-actions button:hover{border-color:#FF5C28;color:#C2410C}
+  /* E-book cover (owner, 3 Dec 2026): none, an image, or a designed cover with the school's logo */
+  .cover-tools{margin:0 0 12px;border:1px solid #EFE9DC;border-radius:14px;background:#FFFDF8}
+  .cover-tools>summary{cursor:pointer;padding:10px 14px;font:700 13px 'Plus Jakarta Sans',sans-serif;list-style:none;display:flex;align-items:center;gap:8px}
+  .cover-tools>summary::-webkit-details-marker{display:none}
+  .cover-tools>summary .cv-state{font-weight:600;color:#78716C}
+  .cover-tools>summary::after{content:'▾';margin-left:auto;color:#78716C}
+  .cover-tools[open]>summary::after{content:'▴'}
+  .cover-grid{display:grid;grid-template-columns:150px 1fr;gap:16px;padding:4px 14px 14px}
+  .cover-grid canvas{width:150px;height:212px;border-radius:6px;box-shadow:0 6px 18px rgba(28,25,23,.16);background:#F3EFE6}
+  .cover-form{display:grid;gap:10px;align-content:start;min-width:0}
+  .cover-modes{display:flex;gap:6px;flex-wrap:wrap}
+  .cover-modes button,.cover-themes button,.cover-form .cv-btn{border:1px solid #E4DED0;background:#fff;border-radius:999px;padding:7px 12px;font:700 12px 'Plus Jakarta Sans',sans-serif;cursor:pointer;color:#1C1917}
+  .cover-modes button[aria-pressed="true"]{background:#1E5A36;border-color:#1E5A36;color:#fff}
+  .cover-form label{display:grid;gap:4px;font:600 12px 'Plus Jakarta Sans',sans-serif;color:#57534E}
+  .cover-form label{min-width:0}
+  .cover-form textarea{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #E4DED0;border-radius:10px;font:600 13px/1.45 'Plus Jakarta Sans',sans-serif;background:#fff;resize:vertical}
+  .cover-form input[type=text]{width:100%;box-sizing:border-box;min-width:0;padding:8px 10px;border:1px solid #E4DED0;border-radius:10px;font:600 13px 'Plus Jakarta Sans',sans-serif;background:#fff}
+  .cover-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .cover-themes{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .cover-themes button{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #E4DED0}
+  .cover-themes button[aria-pressed="true"]{box-shadow:0 0 0 2px #1C1917}
+  .cover-logo{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .cover-logo img{height:34px;max-width:90px;object-fit:contain;border:1px solid #EFE9DC;border-radius:6px;background:#fff}
+  .cover-note{font-size:11.5px;color:#78716C;margin:0}
+  @media (max-width:640px){.cover-grid{grid-template-columns:1fr}.cover-grid canvas{justify-self:center}.cover-row{grid-template-columns:1fr}}
   .draft-actions .primary{background:#1A3C34;border-color:#1A3C34;color:#fff}
   .book-tools{display:grid;gap:10px;margin:12px 0 18px;padding:14px;border:1px solid #E4DED0;border-radius:14px;background:#FCFAF6}
   .book-tools[hidden]{display:none}
@@ -599,6 +626,11 @@
   .sources .page-nav{border-top:0;padding-top:4px;max-height:none;overflow:visible}   /* one scrollbar: the sidebar scrolls, the page list does not */
   .sources .page-nav h3{font-size:12.5px;font-weight:600;color:#78716C;padding:0 10px}
   .sources .page-nav button{border:0;background:transparent;border-radius:10px;font-weight:500;font-size:13px;color:#1C1917}
+  /* a smaller page list (owner, 3 Dec 2026) */
+  .sources .page-nav button{padding:6px 10px;margin:0 0 2px;font-size:12px;line-height:1.3}
+  .sources .page-nav button span{margin-top:1px;font-size:11px}
+  .sources .page-nav .pages-all{font-size:11px;padding:1px 9px}
+  .sources .page-nav h3{font-size:11.5px}
   .sources .page-nav button:hover,.sources .page-nav button:focus-visible{background:#F3EFE6;border:0}
   .sources .doc-card{border:0!important;box-shadow:none!important}
   /* Create menu lives in the sidebar, above My Library (owner, 2 Dec 2026): a plain row that opens its items in place. */
@@ -633,7 +665,7 @@
       <ul id="sources-list" class="src-list"></ul>
       <div id="page-nav" class="page-nav" hidden><div class="page-nav-head"><h3 data-en="Pages">Halaman</h3><button id="pages-all" class="pages-all" type="button" data-en="All pages">Semua halaman</button></div><div id="page-nav-list"></div></div>
       <div id="doc" class="doc" hidden>
-        <div class="doc-card"><span class="doc-ico" data-ico="doc" aria-hidden="true"></span><div class="doc-text"><span id="doc-name" class="doc-name"></span><span id="doc-meta" class="doc-meta"></span></div></div>
+        <div class="doc-card"><span class="doc-ico" data-ico="doc" aria-hidden="true"></span><div class="doc-text"><span id="doc-name" class="doc-name"></span><span id="doc-meta" class="doc-meta"></span></div><button type="button" id="doc-remove" class="src-remove doc-remove" title="Hapus dokumen" aria-label="Hapus dokumen">×</button></div>
         <span class="doc-btns"><button id="to-flipbook" class="clay-btn clay-btn-ghost" type="button" data-ico="book" data-en="Make a flipbook">Jadikan Flipbook</button></span>
         <button id="to-editor" class="clay-btn clay-btn-ghost" type="button" data-ico="edit" data-en="Edit this PDF">Edit PDF ini</button>
       </div>
@@ -686,8 +718,29 @@
         <div class="vpanel sheet source-document" data-panel="document" hidden><div id="doc-pager" class="doc-pager" hidden><button id="dp-prev" type="button" aria-label="Halaman sebelumnya" data-en-aria="Previous page">←</button><span id="dp-page"></span><button id="dp-next" type="button" aria-label="Halaman berikutnya" data-en-aria="Next page">→</button></div><div id="source-pages" class="source-pages"></div><p id="source-preview-status" class="status" role="status"></p></div>
         <div class="vpanel sheet" data-panel="draft" hidden>
           <div class="draft-controls"><select id="draft-list" class="field" aria-label="Pilih dokumen" data-en-aria="Choose document"></select><select id="draft-kind" class="field" aria-label="Jenis dokumen" data-en-aria="Document type"><option value="laporan" data-en="Report">Laporan</option><option value="proposal" data-en="Proposal">Proposal</option><option value="jurnal" data-en="Journal">Jurnal</option><option value="artikel" data-en="Article">Artikel</option><option value="buku" data-en="E-book">E-book</option></select><input id="draft-title" class="field" type="text" maxlength="150" placeholder="Judul dokumen" data-en-ph="Document title" aria-label="Judul dokumen" data-en-aria="Document title"></div>
+          <details id="cover-tools" class="cover-tools"><summary><span data-en="Cover">Sampul</span> <span id="cover-state" class="cv-state"></span></summary>
+            <div class="cover-grid"><canvas id="cover-preview" width="300" height="424" aria-label="Pratinjau sampul" data-en-aria="Cover preview"></canvas>
+              <div class="cover-form">
+                <div class="cover-modes" role="group" aria-label="Jenis sampul" data-en-aria="Cover type"><button type="button" data-cover-mode="none" data-en="No cover">Tanpa sampul</button><button type="button" data-cover-mode="image" data-en="Image">Gambar</button><button type="button" data-cover-mode="design" data-en="Design + pictures">Desain + gambar</button></div>
+                <div data-cover-for="image" hidden><button type="button" class="cv-btn" id="cover-image-btn" data-en="Choose cover image">Pilih gambar sampul</button><input type="file" id="cover-image" accept="image/png,image/jpeg,image/webp" hidden>
+                  <p class="cover-note" data-en="JPG, PNG or WebP. A portrait (A4) picture fits best; it fills the whole first page.">JPG, PNG, atau WebP. Gambar tegak (A4) paling pas; gambar memenuhi seluruh halaman pertama.</p></div>
+                <div data-cover-for="design" hidden style="display:grid;gap:10px">
+                  <label><span data-en="Cover title (empty = the document title)">Judul sampul (kosong = judul dokumen)</span><input type="text" id="cover-title" maxlength="160"></label>
+                  <label><span data-en="School / institution name">Nama sekolah / instansi</span><input type="text" id="cover-inst" maxlength="120"></label>
+                  <div class="cover-logo"><button type="button" class="cv-btn" id="cover-art-btn" data-en="Add picture">Tambah gambar</button><img id="cover-art-img" alt="" hidden><button type="button" class="cv-btn" id="cover-art-del" hidden data-en="Remove picture">Hapus gambar</button><input type="file" id="cover-art" accept="image/png,image/jpeg,image/webp" hidden></div>
+                  <p class="cover-note" data-en="Any picture: an illustration, a photo, a product… It sits in the middle of the cover.">Gambar apa saja: ilustrasi, foto, produk… Diletakkan di tengah sampul.</p>
+                  <div class="cover-logo"><button type="button" class="cv-btn" id="cover-logo-btn" data-en="Add logo">Tambah logo</button><img id="cover-logo-img" alt="" hidden><button type="button" class="cv-btn" id="cover-logo-del" hidden data-en="Remove logo">Hapus logo</button><input type="file" id="cover-logo" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></div>
+                  <p class="cover-note" data-en="A small logo on top: school, company, community…">Logo kecil di atas: sekolah, kantor, komunitas…</p>
+                  <label><span data-en="Subtitle">Subjudul</span><input type="text" id="cover-sub" maxlength="160"></label>
+                  <label><span data-en="Free text (one line per row), e.g. Submitted to …, Prepared by …">Teks bebas (satu baris per baris), mis. Diajukan kepada …, Disusun oleh …</span><textarea id="cover-extra" rows="3" maxlength="400"></textarea></label>
+                  <div class="cover-row"><label><span data-en="Author">Penulis</span><input type="text" id="cover-author" maxlength="120"></label><label><span data-en="Year">Tahun</span><input type="text" id="cover-year" maxlength="20"></label></div>
+                  <div class="cover-themes" role="group" aria-label="Warna sampul" data-en-aria="Cover colour"><span class="cover-note" data-en="Colour">Warna</span></div>
+
+                </div>
+              </div></div>
+          </details>
           <div id="book-tools" class="book-tools" hidden><div class="book-prompt"><label for="book-prompt" data-en="What would you like to create?">Ingin membuat karya tentang apa?</label><textarea id="book-prompt" class="field" maxlength="1000" placeholder="Contoh: Buatkan buku tentang sejarah Kerajaan Majapahit" data-en-ph="Example: Write a book about the history of the Majapahit Kingdom"></textarea><div id="book-options" class="book-options" hidden><label><span data-en="Book length">Panjang buku</span><select id="book-length" class="field"><option value="short" data-en="Short">Pendek</option><option value="medium" selected data-en="Medium">Sedang</option><option value="long" data-en="Long">Panjang</option></select></label><label><span data-en="Writing style">Gaya penulisan</span><select id="book-style" class="field"><option value="popular" data-en="Popular nonfiction">Populer, mudah dipahami</option><option value="academic" data-en="Academic">Akademik, analitis</option><option value="narrative" data-en="Narrative">Naratif, bercerita</option><option value="educational" data-en="Educational">Edukatif, bertahap</option><option value="formal" data-en="Formal">Formal, profesional</option></select></label><label class="book-source-choice"><input id="book-use-sources" type="checkbox"><span data-en="Use active notebook sources for this book">Gunakan sumber aktif notebook untuk buku ini</span></label></div><button id="book-outline" type="button" data-en="Create outline with AI">Buat kerangka dengan AI</button></div><div class="row"><label for="book-template" data-en="Content template">Template karya</label><select id="book-template" class="field"><option value="nonfiksi" data-en="Nonfiction book">Buku nonfiksi</option><option value="modul" data-en="Learning module">Modul pembelajaran</option><option value="panduan" data-en="Practical guide">Panduan praktis</option><option value="artikel" data-en="Informative article">Artikel informatif</option><option value="opini" data-en="Opinion article">Artikel opini</option><option value="jurnal" data-en="Research journal">Jurnal penelitian</option><option value="tinjauan" data-en="Literature review">Tinjauan pustaka</option></select><button id="book-apply" type="button" data-en="Use template">Pakai template</button></div><p class="status" data-en="Use a prompt or add sources, then write each section with AI. Check factual claims before publishing.">Tulis prompt atau tambah sumber, lalu isi tiap bagian dengan AI. Periksa fakta sebelum diterbitkan.</p><div id="book-chapters" class="book-chapters"></div><button id="book-add-chapter" type="button" data-en="+ Add section">+ Tambah bagian</button><button id="book-write-all" type="button" data-en="Write all sections with AI">Tulis semua bagian dengan AI</button></div>
-          <div class="draft-actions"><button id="draft-generate" class="primary" type="button" data-en="Create draft with AI">Buat draf dengan AI</button><button id="draft-insert" type="button" data-en="Add last chat answer">Tambah jawaban Chat</button><button id="draft-preview" type="button" data-en="Preview">Pratinjau</button><button id="draft-docx" type="button">DOCX</button><button id="draft-pdf" type="button">PDF</button><button id="draft-to-flipbook" type="button" data-ico="book" data-en="Make this document a flipbook">Jadikan Flipbook</button></div>
+          <div class="draft-actions"><button id="draft-generate" class="primary" type="button" data-en="Create draft with AI">Buat draf dengan AI</button><button id="draft-insert" type="button" data-en="Add last chat answer">Tambah jawaban Chat</button><button id="draft-preview" type="button" data-en="Preview">Pratinjau</button><button id="draft-docx" type="button">DOCX</button><button id="draft-pdf" type="button">PDF</button><button id="draft-to-flipbook" type="button" data-ico="book" data-en="Make this document a flipbook">Jadikan Flipbook</button><button id="draft-library" type="button" data-en="Save to My Library">Simpan ke My Library</button></div>
           <p id="draft-status" class="status" role="status"></p><div id="draft-text" class="draft-text" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Isi dokumen" data-en-aria="Document content"></div>
         </div>
         <div class="vpanel sheet" data-panel="translate" hidden><div id="translate-pager" class="pager" hidden><button id="tr-prev" type="button" aria-label="Halaman sebelumnya" data-en-aria="Previous page">←</button><span id="tr-page"></span><button id="tr-next" type="button" aria-label="Halaman berikutnya" data-en-aria="Next page">→</button></div><div id="translate-out" class="result" hidden title="Klik untuk mengedit" data-en-title="Click to edit" contenteditable="true" spellcheck="false" aria-label="Terjemahan (bisa diedit)" data-en-aria="Translation (editable)"></div><div id="translate-tools" class="mini" hidden><button id="translate-save" type="button" data-ico="download">.txt</button></div></div>
@@ -1200,6 +1253,7 @@ window.addEventListener('DOMContentLoaded', () => {
     $('#draft-insert').hidden = structuredDraft(d);
     if (structuredDraft(d)) renderBookChapters();
     $('#draft-tab').textContent = d.title || L('New document', 'Dokumen baru');
+    paintCover();
   }
   $('#draft-plus').addEventListener('click', () => {
     const d = {id: crypto.randomUUID(), title: L('New document', 'Dokumen baru'), kind: 'laporan', text: '', scope: sourceKey()};
@@ -1291,9 +1345,15 @@ window.addEventListener('DOMContentLoaded', () => {
     const d = currentDraft(); if (!d?.text.trim()) return;
     try {
       if (!window.docx) await new Promise((ok, fail) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/docx@9.7.1/dist/index.iife.js'; s.onload = ok; s.onerror = fail; document.head.append(s); });
-      const {Document, Packer, Paragraph, HeadingLevel} = window.docx;
+      const {Document, Packer, Paragraph, HeadingLevel, ImageRun} = window.docx;
+      const coverCanvas = await renderCover(d).catch(() => null);
+      const coverPart = [];
+      if (coverCanvas && ImageRun) {
+        const jpg = await new Promise(ok => coverCanvas.toBlob(ok, 'image/jpeg', 0.9));
+        coverPart.push(new Paragraph({children: [new ImageRun({type: 'jpg', data: await jpg.arrayBuffer(), transformation: {width: 600, height: 849}})]}));
+      }
       const lines = d.text.split(/\n+/).map(x => x.trim()).filter(Boolean);
-      const children = [new Paragraph({text: d.title, heading: HeadingLevel.TITLE}), ...lines.map(x => new Paragraph({text: x, heading: /^(?:Bab|Chapter|Bagian|Section)\s+\d+:|^(?:abstrak|pendahuluan|metode|hasil|pembahasan|kesimpulan|daftar pustaka|latar belakang|tujuan|penutup)\b/i.test(x) ? HeadingLevel.HEADING_1 : undefined}))];
+      const children = [...coverPart, new Paragraph({text: d.title, heading: HeadingLevel.TITLE, pageBreakBefore: coverPart.length > 0}), ...lines.map(x => new Paragraph({text: x, heading: /^(?:Bab|Chapter|Bagian|Section)\s+\d+:|^(?:abstrak|pendahuluan|metode|hasil|pembahasan|kesimpulan|daftar pustaka|latar belakang|tujuan|penutup)\b/i.test(x) ? HeadingLevel.HEADING_1 : undefined}))];
       const blob = await Packer.toBlob(new Document({creator: 'MyFlipbook', title: d.title, sections: [{children}]}));
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = d.title.replace(/[\\/:*?"<>|]+/g, '-') + '.docx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     } catch (e) { status('#draft-status', L('Could not make the Word file.', 'Gagal membuat file Word.'), true); }
@@ -1301,16 +1361,185 @@ window.addEventListener('DOMContentLoaded', () => {
   $('#draft-pdf').addEventListener('click', () => {
     const d = currentDraft(); if (!d?.text.trim()) return;
     const win = window.open('', '_blank'); if (!win) { status('#draft-status', L('Allow popups to export PDF.', 'Izinkan popup untuk ekspor PDF.'), true); return; }
-    win.document.write(draftPreviewHtml(d, true)); win.document.close();
+    coverJpegUrl(d).catch(() => '').then(cover => { win.document.write(draftPreviewHtml(d, true, cover)); win.document.close(); });
   });
   $('#draft-preview').addEventListener('click', () => {
     const d = currentDraft(); if (!d?.text.trim()) { status('#draft-status', L('Write this document first.', 'Isi dokumen ini dulu.'), true); return; }
     const win = window.open('', '_blank'); if (!win) { status('#draft-status', L('Allow popups to open the preview.', 'Izinkan popup untuk membuka pratinjau.'), true); return; }
-    win.document.write(draftPreviewHtml(d, false)); win.document.close();
+    coverJpegUrl(d).catch(() => '').then(cover => { win.document.write(draftPreviewHtml(d, false, cover)); win.document.close(); });
   });
-  function draftPreviewHtml(d, print) {
+  // ---- E-book cover (owner, 3 Dec 2026): drawn once on a canvas (A4, 1190 x 1684) and used by every output ----
+  const COVER_THEMES = {hijau: ['#1E5A36', '#337A51', '#fff'], biru: ['#1E3A8A', '#2563EB', '#fff'], merah: ['#7F1D1D', '#B91C1C', '#fff'],
+    ungu: ['#4C1D95', '#7C3AED', '#fff'], hitam: ['#1C1917', '#44403C', '#fff'], krem: ['#FBF5EA', '#EFE3CC', '#1C1917']};
+  const cleanText = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+  const cleanImage = v => typeof v === 'string' && /^data:image[/](png|jpeg|webp|svg[+]xml);base64,/.test(v) && v.length < 6000000 ? v : '';
+  function cleanCover(c) {
+    if (!c || typeof c !== 'object') return null;
+    const mode = ['image', 'design'].includes(c.mode) ? c.mode : 'none';
+    return {mode, image: cleanImage(c.image), logo: cleanImage(c.logo), art: cleanImage(c.art), inst: cleanText(c.inst, 120), sub: cleanText(c.sub, 160), title: cleanText(c.title, 160), extra: cleanText(c.extra, 400),
+      author: cleanText(c.author, 120), year: cleanText(c.year, 20), theme: COVER_THEMES[c.theme] ? c.theme : 'hijau'};
+  }
+  const coverOf = d => (d.cover = cleanCover(d.cover) || cleanCover({}));
+  const loadImg = src => new Promise((ok, fail) => { const img = new Image(); img.onload = () => ok(img); img.onerror = () => fail(Error(L('The image could not be read.', 'Gambar tidak bisa dibaca.'))); img.src = src; });
+  async function fileToDataUrl(file, maxSide, type) {
+    if (!/^image[/]/.test(file.type)) throw Error(L('Choose a picture (JPG, PNG or WebP).', 'Pilih file gambar (JPG, PNG, atau WebP).'));
+    if (file.size > 15 * 1024 * 1024) throw Error(L('The picture can be up to 15 MB.', 'Gambar maksimal 15 MB.'));
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await loadImg(url), k = Math.min(1, maxSide / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round((img.naturalWidth || img.width) * k)); c.height = Math.max(1, Math.round((img.naturalHeight || img.height) * k));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL(type, 0.88);
+    } finally { URL.revokeObjectURL(url); }
+  }
+  function coverLines(ctx, text, max) {
+    const out = []; let row = '';
+    for (const word of String(text).split(/ +/)) {
+      if (!word) continue;
+      const next = row ? row + ' ' + word : word;
+      if (ctx.measureText(next).width <= max || !row) row = next; else { out.push(row); row = word; }
+    }
+    if (row) out.push(row);
+    return out;
+  }
+  // The cover as a canvas, or null (no cover / an image cover without its image yet)
+  async function renderCover(d, target) {
+    const c = coverOf(d);
+    if (c.mode === 'none' || (c.mode === 'image' && !c.image)) return null;
+    const W = 1190, H = 1684, canvas = target || document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (c.mode === 'image') {
+      const img = await loadImg(c.image), k = Math.max(W / img.width, H / img.height);
+      ctx.drawImage(img, (W - img.width * k) / 2, (H - img.height * k) / 2, img.width * k, img.height * k);
+      return canvas;
+    }
+    const [from, to, ink] = COVER_THEMES[c.theme];
+    const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, to); g.addColorStop(1, from);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 0.08; ctx.fillStyle = ink === '#fff' ? '#fff' : '#1E5A36';
+    ctx.beginPath(); ctx.arc(W * 0.92, H * 0.08, 360, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(W * 0.05, H * 0.97, 300, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1; ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    let y = 170;
+    if (c.logo) {
+      try {
+        const logo = await loadImg(c.logo), k = Math.min(260 / logo.width, 220 / logo.height);
+        const w = logo.width * k, h = logo.height * k;
+        ctx.drawImage(logo, (W - w) / 2, y, w, h); y += h + 60;
+      } catch (e) {}
+    }
+    if (c.inst) {
+      ctx.font = '600 40px "Plus Jakarta Sans", Arial, sans-serif';
+      for (const line of coverLines(ctx, c.inst, W - 240).slice(0, 3)) { ctx.fillText(line, W / 2, y + 40); y += 54; }
+      y += 10;
+    }
+    ctx.globalAlpha = 0.5; ctx.fillRect(W / 2 - 60, Math.max(y + 30, 560), 120, 6); ctx.globalAlpha = 1;
+    const title = (c.title.trim() || d.title || L('New document', 'Dokumen baru')).trim();
+    let size = 96; ctx.font = `800 ${size}px "Plus Jakarta Sans", Arial, sans-serif`;
+    let lines = coverLines(ctx, title, W - 200);
+    while (lines.length > 4 && size > 56) { size -= 8; ctx.font = `800 ${size}px "Plus Jakarta Sans", Arial, sans-serif`; lines = coverLines(ctx, title, W - 200); }
+    lines = lines.slice(0, 5);
+    const art = c.art ? await loadImg(c.art).catch(() => null) : null;
+    let ty = Math.max(y + (art ? 90 : 140), art ? 520 : 700) + size;
+    lines.forEach(line => { ctx.fillText(line, W / 2, ty); ty += size * 1.15; });
+    if (c.sub) {
+      ctx.font = '500 44px "Plus Jakarta Sans", Arial, sans-serif'; ctx.globalAlpha = 0.9; ty += 30;
+      coverLines(ctx, c.sub, W - 260).slice(0, 3).forEach(line => { ctx.fillText(line, W / 2, ty); ty += 58; });
+      ctx.globalAlpha = 1;
+    }
+    if (art) {
+      const extraRows = c.extra.split('\n').filter(x => x.trim()).length;
+      const top = ty + 20, bottom = H - (c.author ? 300 : 200) - (c.year ? 40 : 0) - extraRows * 50, maxW = W - 220, maxH = bottom - top;
+      if (maxH > 120) {
+        const k = Math.min(maxW / art.width, maxH / art.height), w = art.width * k, h = art.height * k, x = (W - w) / 2, top2 = top + (maxH - h) / 2;
+        if (c.art.startsWith('data:image/jpeg')) {      // a photo: a rounded card with a soft shadow; a PNG (cut-out, logo-like) as it is
+          ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12;
+          ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, top2, w, h, 24) : ctx.rect(x, top2, w, h); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
+          ctx.save(); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, top2, w, h, 24) : ctx.rect(x, top2, w, h); ctx.clip();
+          ctx.drawImage(art, x, top2, w, h); ctx.restore();
+        } else ctx.drawImage(art, x, top2, w, h);
+        ctx.fillStyle = ink; ctx.textAlign = 'center';
+      }
+    }
+    let by = H - 150;
+    if (c.year) { ctx.font = '600 38px "Plus Jakarta Sans", Arial, sans-serif'; ctx.fillText(c.year, W / 2, by); by -= 64; }
+    if (c.author) { ctx.font = '700 46px "Plus Jakarta Sans", Arial, sans-serif'; coverLines(ctx, c.author, W - 240).slice(0, 2).reverse().forEach(line => { ctx.fillText(line, W / 2, by); by -= 58; }); }
+    const extra = c.extra.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 8);
+    if (extra.length) {
+      by -= 20; ctx.font = '500 36px "Plus Jakarta Sans", Arial, sans-serif'; ctx.globalAlpha = 0.92;
+      const rows = []; extra.forEach(line => rows.push(...coverLines(ctx, line, W - 240)));
+      rows.slice(0, 10).reverse().forEach(line => { ctx.fillText(line, W / 2, by); by -= 50; });
+      ctx.globalAlpha = 1;
+    }
+    return canvas;
+  }
+  const coverJpegUrl = async d => { const canvas = await renderCover(d); return canvas ? canvas.toDataURL('image/jpeg', 0.9) : ''; };
+  // the cover page in the HTML outputs (print, preview, flipbook PDF): a full-bleed first page
+  const COVER_CSS = '@page cover{margin:0}.mf-cover{page:cover;break-after:page;width:210mm;height:297mm;margin:0;padding:0}.mf-cover img{display:block;width:210mm;height:297mm;object-fit:cover}';
+  const coverSection = url => url ? `<section class="mf-cover"><img src="${url}" alt=""></section>` : '';
+  async function paintCover() {
+    const d = currentDraft(); if (!d) return;
+    const c = coverOf(d);
+    document.querySelectorAll('[data-cover-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.coverMode === c.mode)));
+    document.querySelectorAll('[data-cover-for]').forEach(box => { box.hidden = box.dataset.coverFor !== c.mode; });
+    $('#cover-state').textContent = c.mode === 'image' ? (c.image ? L('· image', '· gambar') : L('· choose an image', '· pilih gambar')) : c.mode === 'design' ? L('· design', '· desain') : L('· none', '· tidak ada');
+    [['#cover-title', 'title'], ['#cover-extra', 'extra'], ['#cover-inst', 'inst'], ['#cover-sub', 'sub'], ['#cover-author', 'author'], ['#cover-year', 'year']].forEach(([id, key]) => { if (document.activeElement !== $(id)) $(id).value = c[key]; });
+    $('#cover-logo-img').hidden = !c.logo; if (c.logo) $('#cover-logo-img').src = c.logo;
+    $('#cover-logo-del').hidden = !c.logo;
+    $('#cover-art-img').hidden = !c.art; if (c.art) $('#cover-art-img').src = c.art;
+    $('#cover-art-del').hidden = !c.art;
+    document.querySelectorAll('[data-cover-theme]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.coverTheme === c.theme)));
+    const preview = $('#cover-preview'), ctx = preview.getContext('2d');
+    try {
+      const canvas = await renderCover(d);
+      ctx.clearRect(0, 0, preview.width, preview.height);
+      if (canvas) ctx.drawImage(canvas, 0, 0, preview.width, preview.height);
+      else { ctx.fillStyle = '#F3EFE6'; ctx.fillRect(0, 0, preview.width, preview.height); ctx.fillStyle = '#A8A29E'; ctx.font = '600 22px "Plus Jakarta Sans", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(L('No cover', 'Tanpa sampul'), preview.width / 2, preview.height / 2); }
+    } catch (e) { status('#draft-status', e.message, true); }
+  }
+  Object.keys(COVER_THEMES).forEach(key => {
+    const b = Object.assign(document.createElement('button'), {type: 'button', title: key});
+    b.dataset.coverTheme = key; b.style.background = `linear-gradient(135deg, ${COVER_THEMES[key][1]}, ${COVER_THEMES[key][0]})`;
+    b.addEventListener('click', () => { const d = currentDraft(); if (!d) return; coverOf(d).theme = key; remember(); paintCover(); });
+    document.querySelector('.cover-themes').append(b);
+  });
+  document.querySelectorAll('[data-cover-mode]').forEach(b => b.addEventListener('click', () => {
+    const d = currentDraft(); if (!d) return; coverOf(d).mode = b.dataset.coverMode; remember(); paintCover();
+    if (b.dataset.coverMode === 'image' && !d.cover.image) $('#cover-image').click();
+  }));
+  [['#cover-title', 'title'], ['#cover-extra', 'extra'], ['#cover-inst', 'inst'], ['#cover-sub', 'sub'], ['#cover-author', 'author'], ['#cover-year', 'year']].forEach(([id, key]) => $(id).addEventListener('input', () => {
+    const d = currentDraft(); if (!d) return; coverOf(d)[key] = $(id).value; remember(); paintCover();
+  }));
+  $('#draft-title').addEventListener('input', () => setTimeout(paintCover, 0));
+  $('#cover-image-btn').addEventListener('click', () => $('#cover-image').click());
+  $('#cover-logo-btn').addEventListener('click', () => $('#cover-logo').click());
+  $('#cover-image').addEventListener('change', async () => {
+    const file = $('#cover-image').files[0], d = currentDraft(); $('#cover-image').value = '';
+    if (!file || !d) return;
+    try { const c = coverOf(d); c.image = await fileToDataUrl(file, 1684, 'image/jpeg'); c.mode = 'image'; remember(); paintCover(); }
+    catch (e) { status('#draft-status', e.message, true); }
+  });
+  $('#cover-logo').addEventListener('change', async () => {
+    const file = $('#cover-logo').files[0], d = currentDraft(); $('#cover-logo').value = '';
+    if (!file || !d) return;
+    try { coverOf(d).logo = await fileToDataUrl(file, 600, 'image/png'); remember(); paintCover(); }
+    catch (e) { status('#draft-status', e.message, true); }
+  });
+  $('#cover-art-btn').addEventListener('click', () => $('#cover-art').click());
+  $('#cover-art').addEventListener('change', async () => {
+    const file = $('#cover-art').files[0], d = currentDraft(); $('#cover-art').value = '';
+    if (!file || !d) return;
+    try { coverOf(d).art = await fileToDataUrl(file, 1200, /png|webp/.test(file.type) ? 'image/png' : 'image/jpeg'); remember(); paintCover(); }
+    catch (e) { status('#draft-status', e.message, true); }
+  });
+  $('#cover-art-del').addEventListener('click', () => { const d = currentDraft(); if (!d) return; coverOf(d).art = ''; remember(); paintCover(); });
+  $('#cover-logo-del').addEventListener('click', () => { const d = currentDraft(); if (!d) return; coverOf(d).logo = ''; remember(); paintCover(); });
+  document.addEventListener('langchange', () => paintCover());
+
+  function draftPreviewHtml(d, print, cover = '') {
     const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-    return `<!doctype html><html lang="${d.bookLanguage === 'en' ? 'en' : 'id'}"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>body{font:12pt/1.65 Arial,Helvetica,sans-serif;max-width:750px;margin:50px auto;padding:0 20px;color:#222}h1{text-align:center;font-size:20pt}h2{font-size:16pt;break-after:avoid;margin:2em 0 .8em}pre{white-space:pre-wrap;font:inherit}@page{size:A4;margin:22mm}</style></head><body><h1>${esc(d.title)}</h1>${structuredDraft(d) ? bookBodyHtml(d) : `<pre>${esc(d.text)}</pre>`}${print ? '<script>onload=()=>print()<\/script>' : ''}</body></html>`;
+    return `<!doctype html><html lang="${d.bookLanguage === 'en' ? 'en' : 'id'}"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>body{font:12pt/1.65 Arial,Helvetica,sans-serif;max-width:750px;margin:50px auto;padding:0 20px;color:#222}h1{text-align:center;font-size:20pt}h2{font-size:16pt;break-after:avoid;margin:2em 0 .8em}pre{white-space:pre-wrap;font:inherit}@page{size:A4;margin:22mm}${cover ? COVER_CSS + '@media screen{.mf-cover{width:auto;height:auto;margin:0 auto 40px;max-width:520px;box-shadow:0 10px 30px rgba(0,0,0,.18)}.mf-cover img{width:100%;height:auto}}' : ''}</style></head><body>${coverSection(cover)}<h1>${esc(d.title)}</h1>${structuredDraft(d) ? bookBodyHtml(d) : `<pre>${esc(d.text)}</pre>`}${print ? '<script>onload=()=>print()<\/script>' : ''}</body></html>`;
   }
   function bookBodyHtml(d) {
     const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
@@ -1322,6 +1551,12 @@ window.addEventListener('DOMContentLoaded', () => {
   async function draftPdfInBrowser(d) {
     if (!window.PDFLib) await new Promise((ok, fail) => { const s = document.createElement('script'); s.src = 'assets/vendor/pdf-lib.min.js'; s.onload = ok; s.onerror = fail; document.head.append(s); });
     const out = await PDFLib.PDFDocument.create(); out.setTitle(d.title || L('New document', 'Dokumen baru'));
+    const coverCanvas = d.cover ? await renderCover(d).catch(() => null) : null;
+    if (coverCanvas) {
+      const jpg = await new Promise(ok => coverCanvas.toBlob(ok, 'image/jpeg', 0.9));
+      const image = await out.embedJpg(await jpg.arrayBuffer());
+      out.addPage([595, 842]).drawImage(image, {x: 0, y: 0, width: 595, height: 842});
+    }
     const W = 595, H = 842, M = 56, scale = 2, canvas = document.createElement('canvas');
     canvas.width = W * scale; canvas.height = H * scale;
     const ctx = canvas.getContext('2d');
@@ -1364,27 +1599,77 @@ window.addEventListener('DOMContentLoaded', () => {
     await finish();
     return new Blob([await out.save()], {type:'application/pdf'});
   }
-  $('#draft-to-flipbook').addEventListener('click', async () => {
-    const d = currentDraft(), button = $('#draft-to-flipbook');
-    if (!d?.text.trim()) { status('#draft-status', L('Write this document first.', 'Isi dokumen ini dulu.'), true); return; }
+  // The draft as a PDF for Flipbook / My Library (with its cover): {pdf, name}
+  async function draftFlipbookPdf(d) {
     const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-    const html = `<!doctype html><html lang="${d.bookLanguage === 'en' ? 'en' : 'id'}"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>@page{size:A4;margin:20mm}body{font:12pt/1.65 Arial,Helvetica,sans-serif;color:#1C1917}h1{text-align:center;font-size:21pt;line-height:1.3;margin:0 0 22mm}h2{font-size:16pt;break-after:avoid;margin:2em 0 .8em}article{overflow-wrap:anywhere}article.plain{white-space:pre-wrap}p{margin:0 0 1em}</style></head><body><h1>${esc(d.title)}</h1><article class="${structuredDraft(d) ? '' : 'plain'}">${structuredDraft(d) ? bookBodyHtml(d) : esc(d.text)}</article></body></html>`;
-    button.disabled = true;
-    status('#draft-status', L('Making the flipbook PDF…', 'Menyiapkan PDF untuk Flipbook…'));
-    try {
-      let pdf;
+    const cover = await coverJpegUrl(d).catch(() => '');
+    const html = `<!doctype html><html lang="${d.bookLanguage === 'en' ? 'en' : 'id'}"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>${cover ? COVER_CSS : ''}@page{size:A4;margin:20mm}body{font:12pt/1.65 Arial,Helvetica,sans-serif;color:#1C1917}h1{text-align:center;font-size:21pt;line-height:1.3;margin:0 0 22mm}h2{font-size:16pt;break-after:avoid;margin:2em 0 .8em}article{overflow-wrap:anywhere}article.plain{white-space:pre-wrap}p{margin:0 0 1em}</style></head><body>${coverSection(cover)}<h1>${esc(d.title)}</h1><article class="${structuredDraft(d) ? '' : 'plain'}">${structuredDraft(d) ? bookBodyHtml(d) : esc(d.text)}</article></body></html>`;
+    let pdf;
       try {
         const c = await caps();
         const response = await fetch('/api/convert/html-to-pdf', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'text/html; charset=utf-8','X-Build-Token':c.token,'X-Filename':'document.html','X-Page-Size':'a4','X-Margin':'20'}, body:html});
         if (!response.ok) { const data = await response.json().catch(() => ({})); throw Object.assign(Error(data.error || L('Could not create the PDF.', 'PDF gagal dibuat.')), {status:response.status,upgrade:data.upgrade}); }
         pdf = await response.blob();
       } catch (e) { if (e.status && ![502,503,504].includes(e.status)) throw e; pdf = await draftPdfInBrowser(d); }
-      if ((await pdf.slice(0,5).text()) !== '%PDF-') throw Error(L('The PDF is invalid.', 'PDF yang dihasilkan tidak valid.'));
+    if ((await pdf.slice(0,5).text()) !== '%PDF-') throw Error(L('The PDF is invalid.', 'PDF yang dihasilkan tidak valid.'));
+    const name = (d.title.trim() || L('New document', 'Dokumen baru')).replace(/[\\/:*?"<>|]+/g,'-').slice(0,120) + '.pdf';
+    return {pdf, name};
+  }
+  $('#draft-to-flipbook').addEventListener('click', async () => {
+    const d = currentDraft(), button = $('#draft-to-flipbook');
+    if (!d?.text.trim()) { status('#draft-status', L('Write this document first.', 'Isi dokumen ini dulu.'), true); return; }
+    button.disabled = true;
+    status('#draft-status', L('Making the flipbook PDF…', 'Menyiapkan PDF untuk Flipbook…'));
+    try {
+      const {pdf, name} = await draftFlipbookPdf(d);
       if (sessionOwner) await saveSession();
-      const name = (d.title.trim() || L('New document', 'Dokumen baru')).replace(/[\\/:*?"<>|]+/g,'-').slice(0,120) + '.pdf';
       const id = await FlipbookTransfer.save(pdf, name);
       location.href = 'flipbook.html?source=' + encodeURIComponent(id);
     } catch (e) { failed('#draft-status', e); button.disabled = false; }
+  });
+  // Simpan ke My Library (owner, 3 Dec 2026): the draft becomes a flipbook in a hidden frame
+  // (flipbook.html?save=library keeps it in My Library and answers with a message), without leaving this page.
+  $('#draft-library').addEventListener('click', async () => {
+    const d = currentDraft(), button = $('#draft-library');
+    if (!d?.text.trim()) { status('#draft-status', L('Write this document first.', 'Isi dokumen ini dulu.'), true); return; }
+    let user = null;
+    try { user = (await (await fetch('/api/auth/me', {credentials: 'same-origin', cache: 'no-store'})).json()).user; } catch (e) {}
+    if (!user) {
+      status('#draft-status', L('Log in first to save to My Library.', 'Masuk dulu untuk menyimpan ke My Library.'), true);
+      if (window.MFAuth?.loginPopup) MFAuth.loginPopup(() => button.click());
+      return;
+    }
+    if (!['medium', 'pro'].includes(user.plan)) {
+      status('#draft-status', L('My Library comes with Medium or Pro.', 'My Library tersedia untuk paket Medium atau Pro.'), true);
+      if (window.MFDialog && await MFDialog.confirm({title: L('My Library is for Medium or Pro', 'My Library untuk Medium atau Pro'), message: L('Upgrade to keep your e-books in My Library.', 'Upgrade untuk menyimpan e-book Anda di My Library.'), ok: L('See plans', 'Lihat paket'), cancel: L('Later', 'Nanti')})) location.href = '/harga';
+      return;
+    }
+    button.disabled = true;
+    status('#draft-status', L('Saving to My Library…', 'Menyimpan ke My Library…'));
+    let frame = null, listener = null;
+    try {
+      const {pdf, name} = await draftFlipbookPdf(d);
+      const id = await FlipbookTransfer.save(pdf, name);
+      const result = await new Promise((ok, fail) => {
+        const timer = setTimeout(() => fail(Error(L('Saving took too long. Try again.', 'Penyimpanan terlalu lama. Coba lagi.'))), 180000);
+        listener = e => { if (e.origin === location.origin && e.source === frame?.contentWindow && e.data?.type === 'mf-library-saved') { clearTimeout(timer); ok(e.data); } };
+        addEventListener('message', listener);
+        frame = Object.assign(document.createElement('iframe'), {src: 'flipbook.html?source=' + encodeURIComponent(id) + '&save=library', title: 'My Library', tabIndex: -1});
+        frame.setAttribute('aria-hidden', 'true');
+        frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1200px;height:900px;border:0;opacity:0;pointer-events:none';
+        document.body.append(frame);
+      });
+      if (!result.ok) throw Error(result.error || L('Saving failed.', 'Gagal menyimpan.'));
+      status('#draft-status', L('Saved in My Library.', 'Tersimpan di My Library.'));
+      const link = Object.assign(document.createElement('a'), {href: 'library.html', textContent: L(' Open My Library →', ' Buka My Library →')});
+      link.style.cssText = 'font-weight:700;color:#1E5A36;margin-left:6px';
+      $('#draft-status').append(link);
+    } catch (e) { failed('#draft-status', e); }
+    finally {
+      button.disabled = false;
+      if (listener) removeEventListener('message', listener);
+      if (frame) setTimeout(() => frame.remove(), 500);
+    }
   });
   const title = () => doc ? doc.name.replace(/\.pdf$/i, '') : L('Document', 'Dokumen');
   const allText = (s = doc) => Object.keys(s.text).map(k => s.text[k].join(' ')).join(' ');
@@ -1801,6 +2086,10 @@ window.addEventListener('DOMContentLoaded', () => {
     $('#doc').hidden = true; $('#drop').hidden = sources.length > 0;
     ['#translate-out', '#translate-pager', '#translate-tools'].forEach(s => { $(s).hidden = true; });
   }
+  // the open document's card has its own × (owner, 3 Dec 2026)
+  $('#doc-remove').addEventListener('click', () => { if (doc) removeSource(doc.id); });
+  const paintDocRemove = () => { const t = L('Remove document', 'Hapus dokumen'); $('#doc-remove').title = t; $('#doc-remove').setAttribute('aria-label', t); };
+  paintDocRemove(); document.addEventListener('langchange', paintDocRemove);
   async function removeSource(id) {
     const i = sources.findIndex(s => s.id === id);
     if (i < 0) return;
@@ -1944,9 +2233,16 @@ window.addEventListener('DOMContentLoaded', () => {
     const out = $('#translate-out'), done = doc && doc.translations[$('#translate-target').value];
     if (done && out.dataset.page) { done[+out.dataset.page] = boxText(out).replace(/\n\n/g, '\n'); remember(); }
   });
+  // Edit PDF opens in a new window (owner, 3 Dec 2026): AI Ringkasan stays open behind it
   $('#to-editor').addEventListener('click', async () => {
-    try { const id = await FlipbookTransfer.save(doc.blob, doc.name); location.href = 'editor.html?source=' + encodeURIComponent(id); }
-    catch (cause) { status('#load-status', cause.message, true); }
+    const win = window.open('', '_blank');
+    if (!win) { status('#load-status', L('Allow pop-ups to open the PDF editor in a new window.', 'Izinkan pop-up agar editor PDF terbuka di jendela baru.'), true); return; }
+    win.opener = null;
+    try {
+      const id = await FlipbookTransfer.save(doc.blob, doc.name);
+      if (win.closed) { await FlipbookTransfer.remove(id); return; }
+      win.location.replace('editor.html?source=' + encodeURIComponent(id));
+    } catch (cause) { win.close(); status('#load-status', cause.message, true); }
   });
   // Text with its page references, "(hlm. 12)" / "(p. 3-4)", as links to that page of the document.
   const REF = /\((?:hlm\.?|hal\.?|halaman|pp?\.|pages?)\s*(\d+)(?:\s*[-–,]\s*\d+)*\)/gi;
@@ -2789,7 +3085,7 @@ window.addEventListener('DOMContentLoaded', () => {
     let list = saved.sources;
     if (!list && saved.blob && saved.text) list = [{id: 1, name: saved.name, blob: saved.blob, pages: saved.pages, text: saved.text, chapters: saved.chapters || [],
       highlights: saved.highlights || [], translations: saved.translations || {}, ocrDone: saved.ocrDone, ocred: saved.ocred || 0, active: true}];
-    drafts = Array.isArray(saved.drafts) ? saved.drafts.filter(d => d && typeof d.id === 'string' && ['laporan','proposal','jurnal','artikel','buku'].includes(d.kind)).slice(0, 50).map(d => ({id:d.id, title:String(d.title || '').slice(0,150), kind:d.kind, text:String(d.text || '').slice(0,100000), prompt:String(d.prompt || '').slice(0,1000), scope:String(d.scope || ''), bookTemplate:BOOK_TEMPLATES[d.bookTemplate] ? d.bookTemplate : 'nonfiksi', bookLength:BOOK_LENGTHS[d.bookLength] ? d.bookLength : 'medium', bookStyle:BOOK_STYLES[d.bookStyle] ? d.bookStyle : 'popular', useSources:d.useSources === true, bookLanguage:d.bookLanguage === 'en' ? 'en' : 'id', bookChapters:Array.isArray(d.bookChapters) ? d.bookChapters.filter(x => typeof x === 'string').slice(0,24).map(x => x.slice(0,100)) : []})) : [];
+    drafts = Array.isArray(saved.drafts) ? saved.drafts.filter(d => d && typeof d.id === 'string' && ['laporan','proposal','jurnal','artikel','buku'].includes(d.kind)).slice(0, 50).map(d => ({id:d.id, title:String(d.title || '').slice(0,150), kind:d.kind, text:String(d.text || '').slice(0,100000), prompt:String(d.prompt || '').slice(0,1000), scope:String(d.scope || ''), bookTemplate:BOOK_TEMPLATES[d.bookTemplate] ? d.bookTemplate : 'nonfiksi', bookLength:BOOK_LENGTHS[d.bookLength] ? d.bookLength : 'medium', bookStyle:BOOK_STYLES[d.bookStyle] ? d.bookStyle : 'popular', useSources:d.useSources === true, bookLanguage:d.bookLanguage === 'en' ? 'en' : 'id', bookChapters:Array.isArray(d.bookChapters) ? d.bookChapters.filter(x => typeof x === 'string').slice(0,24).map(x => x.slice(0,100)) : [], cover:cleanCover(d.cover)})) : [];
     drafts.forEach(d => syncDraftLanguage(d, window.I18N?.get() === 'en' ? 'en' : 'id'));
     currentDraftId = drafts.some(d => d.id === saved.currentDraftId) ? saved.currentDraftId : drafts[0]?.id || null;
     renderDrafts();
@@ -2806,8 +3102,9 @@ window.addEventListener('DOMContentLoaded', () => {
     $('#doc-name').textContent = doc.name; $('#drop').hidden = true; $('#doc').hidden = false;
     docReady(doc, doc.ocred);
     $('#translate-target').value = Object.keys(doc.translations).find(k => Object.keys(doc.translations[k]).length) || (doc.lang === 'en-US' ? 'id-ID' : 'en-US');
-    const matchingScope = !saved.scopeKey || saved.scopeKey === sourceKey();
-    summary = matchingScope ? saved.summary || null : null;
+    // Every visit starts clean (owner, 3 Dec 2026): the documents come back, the last summary and chat do not;
+    // the opening view (Ringkas: length, style) sits in the middle.
+    summary = null;
     quiz = saved.quiz || null; quizAt = 0;
     cards = saved.cards || null; cardAt = 0;
     table = saved.table || null;
@@ -2815,7 +3112,7 @@ window.addEventListener('DOMContentLoaded', () => {
     infographic = saved.infographic || null;
     if (window.NotebookWork) NotebookWork.load(saved.work);
     clearChat();
-    const restoredTurns = matchingScope ? saved.asked || [] : [];
+    const restoredTurns = [];
     restoredTurns.forEach((turn, i, all) => { if (turn.role === 'user' && all[i + 1]) showAnswer(turn.text, all[i + 1].text, all[i + 1].citations || all[i + 1].sources || [], all[i + 1].thoughts, all[i + 1].webSources); });
     asked = restoredTurns.slice();
     showTranslation();
