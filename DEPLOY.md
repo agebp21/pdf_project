@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **4 Des 2026 — LIVE (pratinjau di panel + panjang buku, 4df8f29):** Buat Buku: Pratinjau di samping + Video (PDF di panel, tanpa jendela baru), Cari jurnal bisa dilipat, pil judul dihapus; panjang buku sesuai target (bagian ~1.000 kata, tambahan otomatis bila bab < 85%, server: panjang minimal). Juga 4 Des 00:44: kredit AI 7 hari akun owner (id 1) direset atas permintaan owner, backup DB `/root/myflipbook-db-backup-20261204-0044.sqlite3`. Backup kode `/root/pdf_project-code-backup-20261204-0100.tgz`.
 - **4 Des 2026 — LIVE (hapus buku, 0f17f78):** Buat Buku: tombol × hapus di daftar Buku saya (konfirmasi; kosong -> e-book baru), dropdown pilihan dokumen disembunyikan di mode buku. Backup `/root/pdf_project-code-backup-20261204-0025.tgz`.
 - **4 Des 2026 — LIVE (halaman terpilih bersama, 2c4109b):** AI Ringkasan: beberapa halaman terpilih tampil sekaligus dalam kisi di samping chat tanpa gulir (makin banyak makin kecil, s.d. 60). Backup `/root/pdf_project-code-backup-20261204-0019.tgz`.
 - **3 Des 2026 — LIVE (tab stabilo, 9f5fc6a):** stabilo kembali jadi catatan kutipan di tab pinggir halaman (onQuote/onUnquote/onRecolor), tab tetap terang saat mode stabilo. flipbook.js?v=hl-tab1, book-effects.css?v=hl-bright1. Backup `/root/pdf_project-code-backup-20261203-2359.tgz`.
