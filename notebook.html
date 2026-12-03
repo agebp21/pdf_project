@@ -20,7 +20,7 @@
 <script src="assets/i18n.js"></script>
 <script defer src="/assets/site-header.js?v=3"></script>
 <script defer src="assets/auth.js?v=tz1"></script>
-<script defer src="assets/side-account.js?v=23"></script>
+<script defer src="assets/side-account.js?v=24"></script>
 <script defer src="assets/mf-dialog.js"></script>
 <script defer src="assets/trial-end.js?v=1"></script>
 <script defer src="assets/add-source.js"></script>
@@ -103,6 +103,12 @@
   .src-main:hover{background:#FAF4E8}
   .src-main .doc-ico{flex:none}
   .src-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .src-body{flex:1;min-width:0;display:grid;gap:1px}
+  .sources .src-list{flex:none}     /* the sidebar is a flex column: the list must not shrink to nothing when the page list is long */
+  .src-meta{font-size:11px;font-weight:500;color:#78716C;white-space:normal;line-height:1.35}
+  .src-meta:empty{display:none}
+  /* the open file's card under the list is gone: its details are in the list (owner, 3 Dec 2026) */
+  #doc .doc-card,#select-all-row{display:none!important}
   .src-status{flex:none;font-size:11px;color:#A8A29E}
   .src-remove{flex:0 0 25px;border:1px solid #E8E2D4;background:#fff;border-radius:8px;width:25px;height:25px;color:#B42318;cursor:pointer;font-size:17px;line-height:1}
   .src-remove:hover{background:#FDE8E8;color:#B91C1C}
@@ -1889,6 +1895,10 @@ window.addEventListener('DOMContentLoaded', () => {
   function docReady(source, ocred) {
     const words = allText(source).split(/\s+/).filter(Boolean).length;
     source.lang = FlipbookSpeech.lang(allText(source).slice(0, 20000));
+    source.meta = L(`${source.pages} pages · ${words.toLocaleString('en-US')} words · ${NAMES[source.lang]}`, `${source.pages} halaman · ${words.toLocaleString('id-ID')} kata · ${NAMES[source.lang]}`)
+      + (ocred ? L(` · ${ocred} pages read with OCR`, ` · ${ocred} halaman dibaca OCR`) : '');
+    const row = document.querySelector(`.src-meta[data-src="${source.id}"]`);
+    if (row) row.textContent = source.meta;
     if (doc === source) {
       $('#doc-meta').textContent = L(`${source.pages} pages · ${words.toLocaleString('en-US')} words · ${NAMES[source.lang]}`, `${source.pages} halaman · ${words.toLocaleString('id-ID')} kata · ${NAMES[source.lang]}`)
         + (ocred ? L(` · ${ocred} pages read with OCR`, ` · ${ocred} halaman dibaca OCR`) : '');
@@ -1988,18 +1998,19 @@ window.addEventListener('DOMContentLoaded', () => {
   function renderSources() {
     $('#sources-list').replaceChildren(...sources.map(s => {
       const li = document.createElement('li'); li.className = 'src-item' + (s.id === openId ? ' open' : '');
-      const check = Object.assign(document.createElement('input'), {type: 'checkbox', checked: s.active});
-      check.title = L('In scope for Summary / Ask / Write', 'Dipakai untuk Ringkasan / Tanya / Tulis');
-      check.addEventListener('click', e => e.stopPropagation());
-      check.addEventListener('change', () => { s.active = check.checked; renderSources(); remember(); });
-      const main = Object.assign(document.createElement('button'), {type: 'button', className: 'src-main'});
+      s.active = true;      // no tick boxes (owner, 3 Dec 2026): every file in the notebook is used; x takes one out
+      const main = Object.assign(document.createElement('button'), {type: 'button', className: 'src-main', title: s.name});
       const icon = Object.assign(document.createElement('span'), {className: 'doc-ico', ariaHidden: 'true'}); icon.dataset.ico = 'doc';
-      main.append(icon, Object.assign(document.createElement('span'), {className: 'src-text', textContent: s.name}));
+      if (!s.meta && s.pages && s.text && !s.status) docReady(s, s.ocred);
+      const meta = Object.assign(document.createElement('span'), {className: 'src-meta', textContent: s.meta || ''}); meta.dataset.src = s.id;
+      const body = Object.assign(document.createElement('span'), {className: 'src-body'});
+      body.append(Object.assign(document.createElement('span'), {className: 'src-text', textContent: s.name}), meta);
+      main.append(icon, body);
       if (s.status) main.append(Object.assign(document.createElement('span'), {className: 'src-status', textContent: s.status}));
       main.addEventListener('click', () => openSource(s.id));
       const remove = Object.assign(document.createElement('button'), {type: 'button', className: 'src-remove', textContent: '×', title: L('Remove source', 'Hapus sumber'), ariaLabel: L(`Remove ${s.name}`, `Hapus ${s.name}`)});
       remove.addEventListener('click', e => { e.stopPropagation(); removeSource(s.id); });
-      li.append(check, main, remove);
+      li.append(main, remove);
       return li;
     }));
     $('#select-all-row').hidden = sources.length < 2;

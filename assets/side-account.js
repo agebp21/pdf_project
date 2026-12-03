@@ -88,7 +88,9 @@ body.fb-chat aside .side-acct-usage a.u-more,.side-acct-menu .side-acct-usage a.
   const when = (sec, withDay) => {
     if (!sec) return '';
     const d = new Date(sec * 1000), loc = L('en-GB', 'id-ID');
-    return withDay ? d.toLocaleDateString(loc, {day: 'numeric', month: 'long'}) : d.toLocaleTimeString(loc, {hour: '2-digit', minute: '2-digit'});
+    const time = d.toLocaleTimeString(loc, {hour: '2-digit', minute: '2-digit'});
+    // a day away: the date and the time it refills (owner, 3 Dec 2026: "4 Desember pukul 09.15")
+    return withDay ? d.toLocaleDateString(loc, {day: 'numeric', month: 'long'}) + L(' at ', ' pukul ') + time : time;
   };
   // one allowance: label, "used / limit" and a bar (or "no limit"), a line on when it refills
   function meter(panel, label, used, limit, note, shown, unit) {
