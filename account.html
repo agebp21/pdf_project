@@ -27,9 +27,9 @@
   .verified.no{background:#FFF7ED;color:#9A3412}
   .plan-now{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
   .chip{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:5px 11px;border-radius:999px;background:#E4F3C2;color:#1A3C34}
-  .chip.paid{background:#1A3C34;color:#FFF7EA}
+  .chip.paid{background:#1E5A36;color:#fff}
   .notice{margin:16px 0 0;padding:14px 16px;border-radius:16px;font-size:13px;line-height:1.5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-  .notice.info{background:#1A3C34;color:#FFF7EA}
+  .notice.info{background:#1E5A36;color:#fff}
   .notice.warn{background:#FFF7ED;border:1px solid #FED7AA;color:#9A3412}
   .notice.ok{background:#EFF6EC;border:1px solid #BBD8B0;color:#1A3C34}
   .notice.err{background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C}
@@ -91,14 +91,23 @@
   .credits{padding:16px 22px;margin:18px 0}
   .credits h2{margin:0 0 6px;font-size:17px}
   .credits .packs{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
-  .credits .pack{display:grid;gap:2px;text-align:left;padding:10px 16px}
-  .credits .pack small{font-weight:400;opacity:.85}
+  /* light, warm cards instead of black buttons (owner, 3 Dec 2026) */
+  .credits .pack{display:grid;gap:2px;text-align:left;padding:10px 16px;cursor:pointer;border:1.5px solid #1E5A36;border-radius:14px;
+    background:linear-gradient(150deg,#337A51 0%,#1E5A36 100%);color:#fff;font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+    box-shadow:0 4px 14px rgba(28,25,23,.05);transition:transform .15s,border-color .15s,box-shadow .15s}
+  .credits .pack:hover{transform:translateY(-2px);border-color:#E4F3C2;box-shadow:0 10px 24px rgba(26,60,52,.25)}
+  .credits .pack:focus-visible{outline:2px solid #1A3C34;outline-offset:2px}
+  .credits .pack:disabled{opacity:.6;cursor:wait;transform:none}
+  .credits .pack b{color:#fff}
+  .credits .pack small{font-weight:600;color:#E4F3C2}
+  .credits .pack.hot{border-color:#B6E36B;background:linear-gradient(150deg,#3E875C 0%,#1E5A36 100%)}
+  @media (prefers-reduced-motion:reduce){.credits .pack{transition:none}.credits .pack:hover{transform:none}}
   .credits .packs.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
   .credits .packs.menu .pack{position:relative;padding:16px 16px 14px;gap:4px;border-radius:16px;align-content:start}
   .credits .packs.menu .pack .amt{font-size:20px;line-height:1.2}
-  .credits .packs.menu .pack .price{font-size:15px;font-weight:700}
+  .credits .packs.menu .pack .price{font-size:15px;font-weight:700;color:#E4F3C2}
   .credits .packs.menu .pack .tag{position:absolute;top:-9px;right:12px;background:#C0392B;color:#fff;font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px}
-  .credits .packs.menu .pack .buy{margin-top:8px;font-size:13px;font-weight:700}
+  .credits .packs.menu .pack .buy{justify-self:start;margin-top:10px;padding:6px 14px;border-radius:999px;font-size:12.5px;font-weight:800;color:#fff;background:linear-gradient(90deg,#ff5c28,#c026d3)}
   .referral{padding:18px 22px;margin:18px 0}
   .referral h2{margin:0 0 4px;font-size:18px}
   .referral .ref-link{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
@@ -146,6 +155,21 @@
     .devices td:nth-child(5){grid-column:2;grid-row:1}
     .devices td[data-label]::before{content:attr(data-label) ': '}
   }
+  /* Akun | Billing tabs (owner, 3 Dec 2026): the plans and the payment history live under Billing */
+  .acct-tabs{display:flex;gap:4px;padding:4px;margin:4px 0 18px;background:#fff;border:1px solid #E5E0D8;border-radius:999px;width:max-content;max-width:100%}
+  .acct-tabs button{min-height:40px;padding:0 20px;border:0;border-radius:999px;background:transparent;font:700 14px 'Plus Jakarta Sans',system-ui,sans-serif;color:#1C1A17;cursor:pointer}
+  .acct-tabs button[aria-selected="true"]{background:#1C1A17;color:#fff}
+  .acct-tabs button:focus-visible{outline:2px solid #1A3C34;outline-offset:2px}
+  /* Beli kredit tab with nothing to buy (Basic, or payments off): a pointer to the plans */
+  #paneCredits .credits-empty{display:none}
+  #paneCredits:not(:has(.credits:not(.credits-empty):not([hidden]))) .credits-empty{display:block}
+  /* MyFlipbook green instead of black behind text on this page (owner, 3 Dec 2026) */
+  .clay-btn-dark{background:linear-gradient(180deg,#286F47,#1E5A36);border-color:#1E5A36;color:#fff;box-shadow:0 10px 22px rgba(30,90,54,.22),inset 0 1px 0 rgba(255,255,255,.25)}
+  .acct-tabs button[aria-selected="true"],#plansSection .cycle button.on{background:#1E5A36;color:#fff}
+  .credits .packs.menu .pack .buy{background:#E4F3C2;color:#1F5A38}
+  .plans3 .badge.mine{background:#1E5A36;color:#fff}
+  .plans3 .pc{background:#1E5A36}
+  .credits .pack:hover{border-color:#E4F3C2;box-shadow:0 10px 24px rgba(26,60,52,.25)}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -154,6 +178,13 @@
   <header data-site-header><a href="library.html" class="clay-btn clay-btn-ghost" style="padding:8px 16px;font-size:12px">📚 My Library</a></header>
 
   <h1 class="clay-h" id="pageTitle" data-i18n="acct.title">Your account</h1>
+  <div class="acct-tabs" role="tablist" id="acctTabs" hidden>
+    <button type="button" role="tab" id="tabAccount" aria-controls="paneAccount" aria-selected="true">Akun</button>
+    <button type="button" role="tab" id="tabBilling" aria-controls="paneBilling" aria-selected="false">Paket &amp; tagihan</button>
+    <button type="button" role="tab" id="tabCredits" aria-controls="paneCredits" aria-selected="false">Beli kredit</button>
+  </div>
+  <div id="notice"></div>
+  <div id="paneAccount" role="tabpanel" aria-labelledby="tabAccount">
   <div class="clay-panel profile" id="profile" hidden>
     <div class="who"><b id="who"></b><span class="clay-muted" id="email"></span><span class="verified" id="verified" hidden></span></div>
     <div class="plan-now">
@@ -191,20 +222,9 @@
     <table class="devices"><thead><tr><th id="devCol1">Perangkat</th><th id="devCol2">Lokasi</th><th id="devCol3">Masuk</th><th id="devCol4">Terakhir aktif</th><th></th></tr></thead>
       <tbody id="devRows"></tbody></table>
   </div>
-  <div id="notice"></div>
   <div class="clay-panel usage" id="usage" hidden>
     <h2 class="clay-h" id="usageTitle"></h2>
     <div id="usageRows"></div>
-  </div>
-  <div class="clay-panel credits" id="ai-credits" hidden>
-    <h2 class="clay-h" data-i18n="cred.title">Buy credits</h2>
-    <p class="clay-muted" id="creditsNote"></p>
-    <div class="packs" id="creditPacks"></div>
-  </div>
-  <div class="clay-panel credits" id="storage" hidden>
-    <h2 class="clay-h" id="storageTitle">Ruang My Library</h2>
-    <p class="clay-muted" id="storageNote"></p>
-    <div class="packs" id="storagePacks"></div>
   </div>
   <div class="clay-panel referral" id="referral" hidden>
     <h2 class="clay-h" data-i18n="ref.title">Invite friends, get Medium free</h2>
@@ -215,6 +235,23 @@
     <div class="stats"><span><b id="refSignups">0</b> <span data-i18n="ref.signups">signed up</span></span><span><b id="refSubscribed">0</b> <span data-i18n="ref.subscribed">subscribed</span></span><span><b id="refRewards">0</b> <span data-i18n="ref.rewards">months earned</span></span></div>
   </div>
 
+  </div>
+  <div id="paneCredits" role="tabpanel" aria-labelledby="tabCredits">
+  <div class="clay-panel credits credits-empty"><h2 class="clay-h" id="credEmptyTitle">Beli kredit</h2>
+    <p class="clay-muted" id="credEmptyText">Kredit tambahan dan ruang My Library bisa dibeli dengan paket Medium atau Pro.</p>
+    <button type="button" class="clay-btn clay-btn-dark" id="credEmptyGo">Lihat paket</button></div>
+  <div class="clay-panel credits" id="ai-credits" hidden>
+    <h2 class="clay-h" data-i18n="cred.title">Buy credits</h2>
+    <p class="clay-muted" id="creditsNote"></p>
+    <div class="packs" id="creditPacks"></div>
+  </div>
+  <div class="clay-panel credits" id="storage" hidden>
+    <h2 class="clay-h" id="storageTitle">Ruang My Library</h2>
+    <p class="clay-muted" id="storageNote"></p>
+    <div class="packs" id="storagePacks"></div>
+  </div>
+  </div>
+  <div id="paneBilling" role="tabpanel" aria-labelledby="tabBilling">
   <section id="plansSection">
     <div class="phead">
       <h2 class="ptitle" data-i18n="acct.plans">Plans</h2>
@@ -249,6 +286,7 @@
       <tbody id="orders"></tbody>
     </table></div>
   </section>
+  </div>
 </div>
 <script defer src="/assets/site-header.js?v=3"></script>
 <script src="assets/auth.js?v=tz1"></script>
@@ -297,7 +335,32 @@
     $('planChip').textContent=u.planName;
     $('planChip').className='chip'+(u.plan!=='basic'?' paid':'');
     $('until').textContent=u.planExpiresAt?t('acct.until','Active until')+' '+date(u.planExpiresAt):'';
-    renderSettings();
+    renderSettings();paintTabs();
+  }
+
+  // ---- Akun | Billing tabs ----
+  // Akun | Paket & tagihan | Beli kredit: the same three as the account menu in the sidebar
+  const linkedTab=()=>/^#(ai-credits|storage|credits)$/.test(location.hash)?'credits'
+    :/^#(billing|plans|plansSection|ordersSection)$/.test(location.hash)||/[?&](order|cycle|promo|plan)=/.test(location.search)?'billing':'account';
+  const TABS={account:['tabAccount','paneAccount',''],billing:['tabBilling','paneBilling','#billing'],credits:['tabCredits','paneCredits','#credits']};
+  function showTab(name,remember){
+    Object.entries(TABS).forEach(([key,[tab,pane]])=>{$(pane).hidden=key!==name;$(tab).setAttribute('aria-selected',String(key===name));});
+    if(remember)try{history.replaceState(null,'',location.pathname+location.search+TABS[name][2]);}catch(e){}
+  }
+  Object.entries(TABS).forEach(([key,[tab]])=>$(tab).addEventListener('click',()=>showTab(key,true)));
+  $('credEmptyGo').addEventListener('click',()=>showTab('billing',true));
+  window.addEventListener('hashchange',()=>{if(state.user)showTab(linkedTab());});
+  function paintTabs(){
+    const id=lang()==='id-ID';
+    $('tabAccount').textContent=id?'Akun':'Account';
+    $('tabBilling').textContent=id?'Paket & tagihan':'Plans & billing';
+    $('tabCredits').textContent=id?'Beli kredit':'Buy credits';
+    $('credEmptyTitle').textContent=id?'Beli kredit':'Buy credits';
+    $('credEmptyText').textContent=id?'Kredit tambahan dan ruang My Library bisa dibeli dengan paket Medium atau Pro.':'Extra credits and My Library space come with Medium or Pro.';
+    $('credEmptyGo').textContent=id?'Lihat paket':'See plans';
+    $('acctTabs').hidden=!state.user;
+    showTab(state.user?linkedTab():'billing');
+    if(state.user&&/^#(plans|plansSection|ordersSection)$/.test(location.hash))setTimeout(()=>{const t=document.getElementById(location.hash.slice(1)==='plans'?'plansSection':location.hash.slice(1));if(t)t.scrollIntoView();},50);
   }
 
   // ---- Account settings + where you're logged in (owner, 3 Dec 2026) ----
@@ -548,7 +611,7 @@
       if(state.paymentsEnabled.IDR===false&&state.paymentsEnabled.USD===false)notice('warn',t('acct.disabled','Online payment is not enabled on this server yet.'));
       else notice('info',t('acct.guest','Log in or create an account to subscribe. The free tools need no account.'),login);
       if(window.I18N)I18N.apply();
-      renderPlans();renderPromo();
+      renderPlans();renderPromo();paintTabs();
       return;
     }
     $('ordersSection').hidden=false;
@@ -569,6 +632,7 @@
     }
     renderProfile();renderPlans();renderOrders();renderOrderNotice();renderPromo();
     renderReferral();
+    renderCredits(null,true);      // the Beli kredit tab right away; renderUsage repaints it with the balance
     renderUsage();renderStorage();
   }
   // Allowance per rolling window (like Claude's limits): what is left and when it refills.
@@ -619,23 +683,24 @@
   function renderCredits(credits,monthLeft){
     const box=$('ai-credits'),packs=$('creditPacks');
     if(!state.aiPacks||!state.aiPacks.length||state.paymentsEnabled.IDR===false){box.hidden=true;return;}
-    $('creditsNote').textContent=t('cred.balance','Balance: {n} questions.').replace('{n}',credits.toLocaleString())+' '
+    const paid=state.user&&['medium','pro'].includes(state.user.plan);
+    $('creditsNote').textContent=!paid?(lang()==='id-ID'?'Kredit tambahan khusus member Medium atau Pro. Pilih paket dulu, lalu beli kredit kapan saja.':'Extra credits are for Medium or Pro members. Choose a plan first, then buy credits any time.')
+      :(credits==null?'':t('cred.balance','Balance: {n} questions.').replace('{n}',credits.toLocaleString())+' ')
       +(monthLeft?t('cred.note','Used only after this month\'s AI quota runs out; credits never expire.'):t('cred.now','This month\'s AI quota is used up: buy credits to go on now.'));
     packs.className='packs menu';
     const id=lang()==='id-ID',n=x=>Number(x).toLocaleString('id-ID');
     const best=state.aiPacks.reduce((a,p)=>!a||p.amount/p.questions<a.amount/a.questions?p:a,null);
     packs.replaceChildren(...state.aiPacks.map(p=>{
-      const b=el('button',{className:'clay-btn clay-btn-dark pack',type:'button'},
+      const b=el('button',{className:'pack',type:'button'},
         el('b',{className:'amt',textContent:n(p.questions)+' '+t('cred.questions','credits')}),
         el('span',{className:'price',textContent:money(p.amount,'IDR')}),
         el('span',{className:'buy',textContent:id?'Beli sekarang':'Buy now'}));
-      if(p.id==='ai300')b.append(el('span',{className:'tag',textContent:id?'Populer':'Popular'}));
-      else if(best&&p.id===best.id)b.append(el('span',{className:'tag',textContent:id?'Paling hemat':'Best value'}));
-      b.addEventListener('click',()=>checkout(p.id,b,'credit'));
+      if(p.id==='ai300'){b.classList.add('hot');b.append(el('span',{className:'tag',textContent:id?'Populer':'Popular'}));}
+      else if(best&&p.id===best.id){b.classList.add('hot');b.append(el('span',{className:'tag',textContent:id?'Paling hemat':'Best value'}));}
+      b.addEventListener('click',()=>paid?checkout(p.id,b,'credit'):showTab('billing',true));
       return b;
     }));
     box.hidden=false;
-    if(location.hash==='#ai-credits')box.scrollIntoView({block:'center'});
   }
 
   // My Library space (Medium/Pro): more space once the plan's is full; bought here, in Rupiah, once.
@@ -648,13 +713,12 @@
     $('storageNote').textContent=(use&&use.maxBytes?'Terpakai '+gb(use.bytes)+' GB dari '+gb(use.maxBytes)+' GB'+(use.extraBytes?' (termasuk '+gb(use.extraBytes)+' GB tambahan). ':'. '):'')
       +'Ruang tambahan dibeli sekali dan tidak kedaluwarsa; berlaku selama paket Anda aktif. Buku tidak pernah dihapus otomatis.';
     packs.replaceChildren(...state.storagePacks.map(p=>{
-      const b=el('button',{className:'clay-btn clay-btn-dark pack',type:'button'},
+      const b=el('button',{className:'pack',type:'button'},
         el('b',{textContent:'+'+p.gb+' GB'}),el('small',{textContent:money(p.amount,'IDR')}));
       b.addEventListener('click',()=>checkout(p.id,b,'credit'));
       return b;
     }));
     box.hidden=false;
-    if(location.hash==='#storage')box.scrollIntoView({block:'center'});
   }
 
   function renderPromo(){

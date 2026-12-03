@@ -202,8 +202,8 @@ body.fb-chat aside .side-acct-usage a.u-more,.side-acct-menu .side-acct-usage a.
     menu.append(mail);
     if (!paid) menu.appendChild(item('⭐', L('Upgrade plan', 'Upgrade paket'), 'account.html#plansSection', 'up'));
     menu.append(item('⚙️', L('Account settings', 'Pengaturan akun'), 'account.html'),
-      item('💳', L('Plan & billing', 'Paket & tagihan'), 'account.html#plansSection', '', user.planName || ''),
-      item('🪙', L('Buy credits', 'Beli kredit'), paid ? 'account.html#ai-credits' : 'account.html#plansSection'),
+      item('💳', L('Plan & billing', 'Paket & tagihan'), 'account.html#billing', '', user.planName || ''),
+      item('🪙', L('Buy credits', 'Beli kredit'), 'account.html#credits'),
       use, panel,
       item('📚', L('My Library', 'Perpustakaan Saya'), 'library.html'),
       lang, item('❓', L('Help & tutorials', 'Bantuan & tutorial'), '/artikel'), el('hr'), out);
