@@ -86,6 +86,15 @@ class TrialCredits(unittest.TestCase):
         store.spend(user_id, 'office', 1, now=int(__import__('time').time()) + 50 * 86400)
         self.assertEqual(store.usage_in(user_id, 'ai_trial', 0)[0], 100)
 
+    def test_summary_costs_by_length(self):
+        self.assertEqual(self.call('POST', '/api/auth/register', {'email': 's@example.com', 'password': 'secret-pass-1'})[0], 201)
+        headers = {'X-Build-Token': self.call('GET', '/api/capabilities')[1]['token']}
+        body = json.dumps({'title': 'B', 'text': {'1': ['x' * 22_000]}}).encode()       # ~9 pages of 2.500 characters
+        with mock.patch.object(server, 'payments_live', return_value=True):
+            self.call('POST', '/api/summary', body, dict(headers, **{'Content-Type': 'application/json'}))
+        self.assertEqual(self.call('GET', '/api/auth/usage')[1]['quotas']['trial']['used'], server.summary_credits(len(body)))
+        self.assertGreater(server.summary_credits(len(body)), 200)
+
     def test_expired_trial_and_zero_setting_close_it(self):
         self.assertEqual(self.call('POST', '/api/auth/register', {'email': 'e@example.com', 'password': 'secret-pass-1'})[0], 201)
         token = self.call('GET', '/api/capabilities')[1]['token']

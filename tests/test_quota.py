@@ -119,6 +119,9 @@ class Quota(unittest.TestCase):
         # owner 2 Dec 2026): credits from earlier windows of the week still count; used up -> 429 naming the date it refills.
         self.assertEqual((server.accounts.AI_WEEK['medium'], server.accounts.AI_WEEK['pro']), (5_800, 17_400))
         self.assertEqual(server.CREDIT_COST['/api/ask'], 100); self.assertEqual(server.CREDIT_COST['/api/summary'], 200)
+        # a summary costs by its length (owner, 3 Dec 2026): 10 / 50 / 100 pages, a short note, a huge book
+        self.assertEqual([server.summary_credits(p * 2500) for p in (10, 50, 100)], [230, 550, 950])
+        self.assertEqual((server.summary_credits(300), server.summary_credits(0), server.summary_credits(5_000_000)), (200, 200, 3000))
         self.assertEqual(self.call('POST', '/api/auth/register', {'email': 'm@example.com', 'password': 'secret-pass-1'})[0], 201)
         server.get_accounts().grant_plan('m@example.com', 'medium', 30)
         token = self.call('GET', '/api/capabilities')[1]['token']

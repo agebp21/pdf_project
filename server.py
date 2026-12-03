@@ -269,6 +269,17 @@ CREDIT_COST = {
     '/api/podcast/script': 100, '/api/podcast/audio': 100, '/api/video-overview': 200,
 }
 CREDIT_PER_PAGE = 50          # AI translation, per page sent
+# A summary costs by the length of the text (owner, 3 Dec 2026, "supaya untung"): a long book is read part by part, so on
+# gemini-3.5-flash-lite (US$0,30 / 2,50) a 100-page book costs ~Rp750 of Gemini. 150 + 8 per page (2.500 characters
+# of the request), at least CREDIT_COST: 10 pages 230, 50 pages 550, 100 pages 950 credits, ~Rp0,8 of Gemini per credit.
+# At most SUMMARY_CREDIT_MAX (from ~356 pages), so a thick book still fits Medium's 5.000 credits per 5 hours.
+SUMMARY_CREDIT_BASE, SUMMARY_CREDIT_PAGE, SUMMARY_PAGE_CHARS, SUMMARY_CREDIT_MAX = 150, 8, 2_500, 3_000
+
+
+def summary_credits(size):
+    """Credits for one /api/summary request of `size` bytes."""
+    pages = -(-max(0, int(size)) // SUMMARY_PAGE_CHARS)
+    return min(SUMMARY_CREDIT_MAX, max(CREDIT_COST['/api/summary'], SUMMARY_CREDIT_BASE + SUMMARY_CREDIT_PAGE * pages))
 SUMMARY_ROUTES = ('/api/summary', '/api/highlight-summary')     # what counts against the monthly summary words
 
 
@@ -5779,8 +5790,13 @@ class Handler(SimpleHTTPRequestHandler):
                 if self.path in SUMMARY_ROUTES:
                     self.summary_allowance()                                # the month's summary words first
                 if self.path != '/api/translate':                       # AI translation: per page, in translate_route
+                    try:
+                        size = int(self.headers.get('Content-Length', '0') or 0)
+                    except ValueError:
+                        size = 0
                     self.quota('ai' if feature == 'podcast' else feature,  # the podcast spends the AI allowance too
-                               CREDIT_COST.get(self.path, 100) if feature in ('ai', 'podcast') else 1)
+                               (summary_credits(size) if self.path == '/api/summary' else CREDIT_COST.get(self.path, 100))
+                               if feature in ('ai', 'podcast') else 1)
             except accounts.AccountError as cause:
                 self.send_json(cause.status, {'error': str(cause), **({'upgrade': '/harga'} if cause.upgrade else {})})
                 return

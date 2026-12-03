@@ -140,7 +140,7 @@ PLANS = {
 }
 PAID = ('medium', 'pro')
 # AI credits (owner, 1 Dec 2026, "skema aman"): every AI feature costs credits by how much Gemini it
-# uses (server.CREDIT_COST: a question 100, a summary 200, ...). 25.000 / 75.000 a month is about
+# uses (server.CREDIT_COST: a question 100, a summary 200 or more by its length (server.summary_credits), ...). 25.000 / 75.000 a month is about
 # the 300 / 700 questions of before, so the margin stays where it was. Old balances were counted in
 # questions; the 'ai_credits_v2' step below multiplies them by CREDIT_SCALE once.
 CREDIT_SCALE = 100
