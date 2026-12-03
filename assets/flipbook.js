@@ -932,13 +932,18 @@
     if (weekOut && !credits) return {out: true, used: m.limit, limit: m.limit,
       text: L(`This week's credits are used up · refill on ${day}`, `Kredit minggu ini habis · terisi lagi ${day}`),
       link: {text: L('Buy credits', 'Beli kredit'), href: 'account.html#ai-credits'}};
+    // when the week's credits refill: day and time (owner, 3 Dec 2026)
+    const weekAt = m && m.resetAt ? new Date(m.resetAt * 1000).toLocaleDateString(L('en-GB', 'id-ID'), {day: 'numeric', month: 'short'})
+      + L(' at ', ' pukul ') + new Date(m.resetAt * 1000).toLocaleTimeString(L('en-GB', 'id-ID'), {hour: '2-digit', minute: '2-digit'}) : '';
     const left = Math.max(0, ai.limit - ai.used);
     const at = ai.resetAt ? new Date(ai.resetAt * 1000).toLocaleTimeString(L('en-GB', 'id-ID'), {hour: '2-digit', minute: '2-digit'}) : '';
-    return {out: !left, used: ai.used, limit: ai.limit, text: (left
-      ? L(`Credits used: ${pc(ai)}%`, `Kredit terpakai: ${pc(ai)}%`) + (at ? L(` · refills at ${at}`, ` · terisi lagi pukul ${at}`) : '')
-      : L(`Credits used up · refill at ${at}`, `Kredit habis · terisi lagi pukul ${at}`))
+    // the bar: whichever allowance is fuller
+    const fuller = m && !weekOut && m.used / m.limit > ai.used / ai.limit ? m : ai;
+    return {out: !left, used: fuller.used, limit: fuller.limit, text: (left
+      ? L(`5-hour credits: ${pc(ai)}%`, `Kredit 5 jam: ${pc(ai)}%`)
+      : L(`5-hour credits used up · refill at ${at}`, `Kredit 5 jam habis · terisi lagi pukul ${at}`))
       + (weekOut ? L(` · using extra credits: ${n(credits)} left`, ` · memakai kredit tambahan: sisa ${n(credits)}`)
-        : m && m.used >= m.limit * 0.8 ? L(` · this week ${pc(m)}%`, ` · minggu ini ${pc(m)}%`) : '')};
+        : m ? L(` · This week: ${pc(m)}%`, ` · Minggu ini: ${pc(m)}%`) + (weekAt ? L(` (refills ${weekAt})`, ` (terisi lagi ${weekAt})`) : '') : '')};
   }
   // Chat under a highlight's note: the question about that passage, answered by the server's
   // AI (ASK_MODEL, Gemini) from its page and the pages beside it; page citations stay as "hlm. N".

@@ -22,14 +22,17 @@ const allowance = make('aiAllowance', fs.readFileSync(path.join(root, 'assets/fl
 const aiLeft = make('aiLeft', fs.readFileSync(path.join(root, 'notebook.html'), 'utf8'));
 const end = Date.UTC(2026, 11, 1, 0, 0) / 1000 - 7 * 3600;      // 1 December, Jakarta
 const day = new Date(end * 1000).toLocaleDateString('id-ID', { day: 'numeric', month: 'long' });
+// the week's refill, day and time (owner, 3 Dec 2026)
+const wk = new Date(end * 1000).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) + ' pukul ' + new Date(end * 1000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 const at = n => ({ limited: true, quotas: { ai: { used: 3, limit: 50, resetAt: null, week: { used: n, limit: 600, resetAt: end } } } });
 
 (async () => {
   usage = at(100);
-  assert.equal((await allowance()).text, 'Kredit terpakai: 6%', 'early in the month: the 5-hour line only');
+  assert.equal((await allowance()).text, `Kredit 5 jam: 6% · Minggu ini: 17% (terisi lagi ${wk})`, 'both allowances named, the week with its refill');
   usage = at(500);
   let a = await allowance();
-  assert.equal(a.text, 'Kredit terpakai: 6% · minggu ini 83%', 'past 80% of the month: said too');
+  assert.equal(a.text, `Kredit 5 jam: 6% · Minggu ini: 83% (terisi lagi ${wk})`, 'past 80% of the week');
+  assert.equal(a.used / a.limit, 500 / 600, 'the bar follows the fuller allowance (the week)');
   assert.equal(a.out, false);
   usage = at(600);
   a = await allowance();
@@ -39,9 +42,9 @@ const at = n => ({ limited: true, quotas: { ai: { used: 3, limit: 50, resetAt: n
   usage = at(600); usage.quotas.ai.credits = 42;
   a = await allowance();
   assert.equal(a.out, false); assert.equal(a.link, undefined);
-  assert.equal(a.text, 'Kredit terpakai: 6% · memakai kredit tambahan: sisa 42');
+  assert.equal(a.text, 'Kredit 5 jam: 6% · memakai kredit tambahan: sisa 42');
   await aiLeft();
-  assert.equal(w.document.querySelector('#ai-left span').textContent, 'Kredit terpakai: 6% · memakai kredit tambahan: sisa 42');
+  assert.equal(w.document.querySelector('#ai-left span').textContent, 'Kredit 5 jam: 6% · memakai kredit tambahan: sisa 42');
   assert.equal(w.document.querySelector('#ai-left .ai-buy'), null);
   usage = at(600);
 
@@ -56,10 +59,10 @@ const at = n => ({ limited: true, quotas: { ai: { used: 3, limit: 50, resetAt: n
   assert.ok(out.querySelector('.ai-bar').classList.contains('is-out'));
   usage = at(500);
   await aiLeft();
-  assert.equal(out.querySelector('span').textContent, 'Kredit terpakai: 6% · minggu ini 83%');
-  assert.equal(out.querySelector('.ai-bar i').style.width, '6%');
+  assert.equal(out.querySelector('span').textContent, `Kredit 5 jam: 6% · Minggu ini: 83% (terisi lagi ${wk})`);
+  assert.equal(out.querySelector('.ai-bar i').style.width, '83%', 'the fuller allowance');
   assert.ok(!out.classList.contains('is-out'));
   usage = { limited: true, quotas: { ai: { used: 3, limit: 50, resetAt: null } } };
-  assert.equal((await allowance()).text, 'Kredit terpakai: 6%', 'no monthly limit: as before');
+  assert.equal((await allowance()).text, 'Kredit 5 jam: 6%', 'no weekly limit: the 5-hour line only');
   console.log('PASS ai month: both chats show the monthly AI quota near its end and when used up');
 })().catch(e => { console.error(e); process.exit(1); });

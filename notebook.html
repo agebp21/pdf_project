@@ -2989,15 +2989,18 @@ window.addEventListener('DOMContentLoaded', () => {
     const credits = ai.credits || 0, weekOut = !!m && m.used >= m.limit, stopped = ai.trial ? ai.used >= ai.limit : weekOut && !credits;
     const left = stopped ? 0 : Math.max(0, ai.limit - ai.used);
     const at = ai.resetAt ? new Date(ai.resetAt * 1000).toLocaleTimeString(L('en-GB', 'id-ID'), {hour: '2-digit', minute: '2-digit'}) : '';
+    // when the week's credits refill: day and time (owner, 3 Dec 2026)
+    const weekAt = m && m.resetAt ? new Date(m.resetAt * 1000).toLocaleDateString(L('en-GB', 'id-ID'), {day: 'numeric', month: 'short'})
+      + L(' at ', ' pukul ') + new Date(m.resetAt * 1000).toLocaleTimeString(L('en-GB', 'id-ID'), {hour: '2-digit', minute: '2-digit'}) : '';
     const text = ai.trial ? (stopped ? L('Free trial credits are used up', 'Kredit coba gratis habis') : L(`Free trial credits used: ${pc(ai)}%`, `Kredit coba gratis terpakai: ${pc(ai)}%`))
       : stopped ? L(`This week's credits are used up · refill on ${day}`, `Kredit minggu ini habis · terisi lagi ${day}`)
       : (left
-        ? L(`Credits used: ${pc(ai)}%`, `Kredit terpakai: ${pc(ai)}%`) + (at ? L(` · refills at ${at}`, ` · terisi lagi pukul ${at}`) : '')
-        : L(`Credits used up · refill at ${at}`, `Kredit habis · terisi lagi pukul ${at}`))
+        ? L(`5-hour credits: ${pc(ai)}%`, `Kredit 5 jam: ${pc(ai)}%`)
+        : L(`5-hour credits used up · refill at ${at}`, `Kredit 5 jam habis · terisi lagi pukul ${at}`))
         + (weekOut ? L(` · using extra credits: ${n(credits)} left`, ` · memakai kredit tambahan: sisa ${n(credits)}`)
-          : m && m.used >= m.limit * 0.8 ? L(` · this week ${pc(m)}%`, ` · minggu ini ${pc(m)}%`) : '');
+          : m ? L(` · This week: ${pc(m)}%`, ` · Minggu ini: ${pc(m)}%`) + (weekAt ? L(` (refills ${weekAt})`, ` (terisi lagi ${weekAt})`) : '') : '');
     // a bar of what is used: green, amber past 80%, red when used up
-    const pct = stopped ? 100 : Math.min(100, Math.round(ai.used / ai.limit * 100));
+    const pct = stopped ? 100 : Math.min(100, Math.max(Math.round(ai.used / ai.limit * 100), m && !weekOut && !ai.trial ? pc(m) : 0));
     const bar = Object.assign(document.createElement('span'), {className: 'ai-bar' + (pct >= 100 ? ' is-out' : pct >= 80 ? ' is-low' : '')});
     bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(ai.limit));
     bar.setAttribute('aria-valuenow', String(ai.used)); bar.setAttribute('aria-label', text);
