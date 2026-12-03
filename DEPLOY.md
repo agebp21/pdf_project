@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **3 Des 2026 — VPS:** font Arab Amiri terpasang (`apt-get install fonts-hosny-amiri`, atas permintaan owner); PDF/flipbook dari server memakai Amiri untuk tulisan Arab. Tanpa restart.
 - **3 Des 2026 — LIVE (draf per halaman, 6968823):** notebook.html tampilan Halaman | Edit teks (paginasi di browser sesuai ukuran kertas, nomor halaman, Daftar Isi bernomor), tombol aksi draf di paling bawah. Backup `/root/pdf_project-code-backup-20261203-1435.tgz`; service aktif, notebook 200, tanpa traceback.
 - **3 Des 2026 — LIVE (ukuran kertas + per halaman, 17a79be):** notebook.html Ukuran kertas (A4/A5/B5/UNESCO/Letter), buku per halaman (judul, tiap bagian/bab halaman baru), nomor halaman di kaki (pdf-lib), Pratinjau membuka PDF jadi. Backup `/root/pdf_project-code-backup-20261203-1426.tgz`; service aktif, notebook + pdf-lib 200, tanpa traceback.
 - **3 Des 2026 — LIVE (Arab besar + Daftar Isi bernomor, 4befb2a):** notebook.html tulisan Arab 2x tebal, judul/sub-judul/label tebal, Daftar Isi bertitik + nomor halaman dari PDF (dua kali cetak + pdf.js), tombol PDF mengunduh PDF jadi. Font Amiri di VPS masih belum terpasang. Backup `/root/pdf_project-code-backup-20261203-1352.tgz`; service aktif, notebook 200, tanpa traceback.
