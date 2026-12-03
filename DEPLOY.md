@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **3 Des 2026 — LIVE (pengaturan akun + perangkat login, 6f7f89e):** kolom baru users (nickname, occupation, avatar) dan sessions (device, tz, last_seen) dimigrasi otomatis; endpoint /api/auth/profile, /avatar, /sessions; auth.js?v=tz1; Beli kredit tanpa Rp/1.000 kredit. Backup `/root/pdf_project-code-backup-20261203-1040.tgz`; service aktif, halaman 200, /api/auth/sessions tanpa login 401, tanpa traceback.
 - **3 Des 2026 — LIVE (kredit ringkasan sesuai panjang, 8073b18):** server.summary_credits = 150 + 8/halaman (2.500 huruf), min 200, maks 3.000 (10 hlm 230, 50 hlm 550, 100 hlm 950). Backup `/root/pdf_project-code-backup-20261203-1011.tgz`; service aktif, halaman 200, tanpa traceback.
 - **3 Des 2026 — LIVE (kredit coba per fitur, 73d2328):** TRIAL_FEATURE_CREDITS (Tanya jawab 1.500, Ringkasan 1.500, Tulis 900, Duo 500, Terjemahan AI 1.000; total 5.000), pesan per fitur tanpa dialog harga, persen per fitur di kartu Jatah pemakaian, riwayat ai_trial tidak dihapus setelah 40 hari. Backup `/root/pdf_project-code-backup-20261203-0940.tgz`; service aktif, halaman 200, tanpa traceback.
 - **3 Des 2026 — LIVE (Basic tanpa batas hari + kredit coba 5.000 + garis ringkasan, 80c5a67):** Basic tanpa masa aktif 7 hari, kredit coba gratis 5.000, garis di bawah ringkasan Flipbook dihapus. Backup: `/root/pdf_project-code-backup-20261203-0926.tgz`. Cek: kedua service aktif; `/`, `/flipbook.html`, `/notebook.html`, `/harga` 200; tanpa traceback; tidak ada `QUOTA_TRIAL_CREDITS` di .env VPS.
