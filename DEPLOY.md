@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **e18dfe9 LIVE (4 Des 2026)**: Buat Buku dan AI Ringkasan dipisah (referensi buku tidak tampil/diringkas di Ringkasan); unggah referensi tanpa panel Ringkas bagian mana; referensi tidak tampil file dihapus setelah refresh.
 - **b1cea45 LIVE (4 Des 2026)**: AI Ringkasan chat: rujukan (hlm. N) dan [n] jadi bulatan hijau seperti buku + daftar sumber di bawah jawaban; klik membuka PDF di panel samping.
 - **635b43f LIVE (4 Des 2026)**: AI Ringkasan: klik bulatan / daftar Sumber membuka PDF sumber di panel samping kanan langsung ke halamannya (HP tetap jendela di atas).
 - **cd8651c LIVE (4 Des 2026)**: AI Ringkasan: rujukan jadi bulatan hijau bernomor (klik membuka PDF sumber di halamannya) + daftar Sumber di bawah ringkasan; banyak sumber disebut namanya.
