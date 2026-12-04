@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **443084f LIVE (4 Des 2026)**: Buat Buku: klik sumber bacaan / tombol Baca membuka PDF (jendela pembaca) atau abstraknya (dengan Ambil PDF / Buka situs jurnal).
 - **e18dfe9 LIVE (4 Des 2026)**: Buat Buku dan AI Ringkasan dipisah (referensi buku tidak tampil/diringkas di Ringkasan); unggah referensi tanpa panel Ringkas bagian mana; referensi tidak tampil file dihapus setelah refresh.
 - **b1cea45 LIVE (4 Des 2026)**: AI Ringkasan chat: rujukan (hlm. N) dan [n] jadi bulatan hijau seperti buku + daftar sumber di bawah jawaban; klik membuka PDF di panel samping.
 - **635b43f LIVE (4 Des 2026)**: AI Ringkasan: klik bulatan / daftar Sumber membuka PDF sumber di panel samping kanan langsung ke halamannya (HP tetap jendela di atas).
