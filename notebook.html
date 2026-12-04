@@ -336,6 +336,13 @@
   .refs-list .ref-btns button,.refs-actions button,.refs-search button{border:1px solid #E4DED0;background:#fff;border-radius:999px;padding:5px 10px;font:700 11.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;color:#1C1917;white-space:nowrap}
   .refs-list .ref-btns button:hover,.refs-actions button:hover,.refs-search button:hover{border-color:#1E5A36;color:#1E5A36}
   .refs-list .ref-edit{grid-column:1/-1;display:grid;grid-template-columns:2fr 90px;gap:6px}
+  .refs-list .ref-job{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:0;font:600 12px 'Plus Jakarta Sans',sans-serif;color:#57534E}
+  .refs-list .ref-job::before{content:'';flex:none;width:14px;height:14px;border-radius:50%;border:2.5px solid #E4DED0;border-top-color:#1E5A36;animation:refsSpin .8s linear infinite}
+  .refs-list .ref-fail{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0;padding:8px 10px;border-radius:8px;background:#FEF3F2;font:600 12px/1.45 'Plus Jakarta Sans',sans-serif;color:#912018}
+  .refs-list .ref-fail span{flex:1 1 220px}
+  .refs-list .ref-fail a,.refs-list .ref-fail button{flex:none;border:1px solid #F4C7C3;background:#fff;border-radius:999px;padding:5px 10px;font:700 11.5px 'Plus Jakarta Sans',sans-serif;color:#912018;text-decoration:none;cursor:pointer;white-space:nowrap}
+  .refs-list .ref-fail a:hover,.refs-list .ref-fail button:hover{border-color:#912018}
+  .refs-list .ref-btns button:disabled{opacity:.55;cursor:progress}
   .refs-list .ref-edit input{padding:6px 8px;border:1px solid #E4DED0;border-radius:8px;font:600 12px 'Plus Jakarta Sans',sans-serif;min-width:0}
   .refs-list .ref-edit .wide{grid-column:1/-1}
   .refs-actions{display:flex;gap:6px;flex-wrap:wrap}
@@ -1512,6 +1519,8 @@ window.addEventListener('DOMContentLoaded', () => {
     const before = at < 0 ? d.text.trimEnd() : d.text.slice(0, at).trimEnd();
     d.text = (before ? before + '\n\n' : '') + (list ? head + '\n\n' + list + '\n' : '');
   }
+  // a reference's PDF being fetched: {text} while it runs, {error, open} when it failed (kept while the list repaints)
+  const pdfJobs = new Map();
   function paintRefs() {
     const d = currentDraft(); if (!d) return;
     const list = refsOf(d);
@@ -1520,9 +1529,9 @@ window.addEventListener('DOMContentLoaded', () => {
     $('#refs-list').replaceChildren(...list.map(r => {
       const li = document.createElement('li');
       const cite = Object.assign(document.createElement('div'), {className: 'ref-cite'});
-      const reading = !!refSource(r)?.status;
-      const tag = Object.assign(document.createElement('span'), {className: 'ref-tag' + (reading ? ' busy' : refSource(r) ? '' : ' abs'),
-        textContent: reading ? L('reading…', 'sedang dibaca…') : refSource(r) ? L('full text', 'teks lengkap') : r.kind === 'pdf' ? L('file removed', 'file dihapus') : L('abstract', 'abstrak')});
+      const reading = !!refSource(r)?.status, job = pdfJobs.get(r.id), busy = reading || (job && !job.error);
+      const tag = Object.assign(document.createElement('span'), {className: 'ref-tag' + (busy ? ' busy' : refSource(r) ? '' : ' abs'),
+        textContent: reading ? L('reading…', 'sedang dibaca…') : job && !job.error ? L('getting PDF…', 'mengambil PDF…') : refSource(r) ? L('full text', 'teks lengkap') : r.kind === 'pdf' ? L('file removed', 'file dihapus') : L('abstract', 'abstrak')});
       if (reading) setTimeout(() => { if (currentDraft() === d) paintRefs(); }, 1500);
       tag.title = refSource(r) ? L('The AI reads the whole PDF and cites pages.', 'AI membaca seluruh PDF dan menyebut halaman.') : L('Only the abstract is known; add the PDF for the full text.', 'Hanya abstrak yang diketahui; ambil PDF untuk teks lengkap.');
       cite.append(tag, apaEntry(r, d));
@@ -1531,8 +1540,10 @@ window.addEventListener('DOMContentLoaded', () => {
       const del = Object.assign(document.createElement('button'), {type: 'button', textContent: '×', title: L('Remove reference', 'Hapus referensi')});
       btns.append(edit);
       if (!refSource(r) && r.kind === 'journal' && (r.pdf || r.doi || r.link)) {
-        const get = Object.assign(document.createElement('button'), {type: 'button', textContent: L('Get PDF', 'Ambil PDF')});
-        get.addEventListener('click', () => fetchRefPdf(r, get));
+        const get = Object.assign(document.createElement('button'), {type: 'button',
+          textContent: job && !job.error ? L('Getting…', 'Mengambil…') : job?.error ? L('Try again', 'Coba lagi') : L('Get PDF', 'Ambil PDF')});
+        get.disabled = !!(job && !job.error);
+        get.addEventListener('click', () => fetchRefPdf(r));
         btns.append(get);
       }
       btns.append(del);
@@ -1549,8 +1560,36 @@ window.addEventListener('DOMContentLoaded', () => {
         li.append(box); box.querySelector('input').focus();
       });
       li.append(cite, btns);
+      if (job && !job.error) li.append(Object.assign(document.createElement('p'), {className: 'ref-job', role: 'status', textContent: job.text}));
+      if (job?.error && !refSource(r)) {
+        const fail = Object.assign(document.createElement('p'), {className: 'ref-fail', role: 'alert'});
+        const why = /tidak tersedia untuk umum|tidak punya PDF publik|no public PDF/i.test(job.error) ? L('The PDF could not be fetched automatically.', 'PDF belum bisa diambil otomatis.') : job.error;
+        fail.append(Object.assign(document.createElement('span'), {textContent: why + ' ' + L('Some journal sites refuse automatic downloads: open the site, download the PDF, then click Upload its PDF.', 'Sebagian situs jurnal menolak diambil otomatis: buka situsnya, unduh PDF-nya, lalu klik Unggah PDF-nya.')}));
+        const site = job.open || r.link || (r.doi ? doiUrl(r.doi) : '') || r.pdf;
+        if (/^https?:/i.test(site || '')) fail.append(Object.assign(document.createElement('a'), {href: site, target: '_blank', rel: 'noopener', textContent: L('Open journal site', 'Buka situs jurnal')}));
+        const up = Object.assign(document.createElement('button'), {type: 'button', textContent: L('Upload its PDF', 'Unggah PDF-nya')});
+        up.addEventListener('click', () => attachRefPdf(r));
+        fail.append(up);
+        li.append(fail);
+      }
       return li;
     }));
+  }
+  // the PDF downloaded by hand goes onto this reference (abstract -> full text)
+  function attachRefPdf(r) {
+    const pick = Object.assign(document.createElement('input'), {type: 'file', accept: '.pdf,application/pdf'});
+    pick.addEventListener('change', async () => {
+      const file = pick.files[0]; if (!file) return;
+      pdfJobs.set(r.id, {text: L(`Uploading and reading ${file.name}…`, `Mengunggah dan membaca ${file.name}…`)}); paintRefs();
+      try {
+        const id = nextId;
+        await open(file, file.name);
+        if (!sources.some(x => x.id === id)) throw Error(L('The PDF could not be read.', 'PDF tidak bisa dibaca.'));
+        r.sourceId = id; pdfJobs.delete(r.id); remember();
+      } catch (err) { pdfJobs.set(r.id, {error: err.message}); }
+      viewer.show('draft'); paintRefs();
+    });
+    pick.click();
   }
   // + Upload reference PDF: the file joins the notebook's sources (read in full) and the list
   $('#refs-pdf').addEventListener('click', () => $('#refs-file').click());
@@ -1658,20 +1697,27 @@ window.addEventListener('DOMContentLoaded', () => {
       : bs.length ? L('Books are added whole (PDF): the AI reads all of them.', 'Buku ditambahkan utuh (PDF): AI membaca seluruh isinya.') : '');
   });
   // Get PDF: an open-access journal's full text joins the sources (the AI then reads it all)
-  async function fetchRefPdf(r, button) {
-    button.disabled = true; button.textContent = L('Fetching…', 'Mengambil…');
+  async function fetchRefPdf(r) {
+    if (pdfJobs.get(r.id) && !pdfJobs.get(r.id).error) return;
+    const step = text => { pdfJobs.set(r.id, {text}); paintRefs(); };
+    let open_ = '';
     try {
+      step(L('Looking for the PDF on the journal site…', 'Mencari PDF di situs jurnal…'));
       const found = await fetch('/api/journals/pdf?' + new URLSearchParams({id: r.jid || '', pdf: r.pdf || '', doi: r.doi || '', page: r.link || ''}), {headers: {Accept: 'application/json'}});
       const info = await found.json().catch(() => ({}));
+      open_ = info.open || '';
       if (!found.ok || !info.pdf) throw Error(info.error || L('This article has no public PDF.', 'Artikel ini tidak punya PDF publik.'));
+      step(L('Downloading the PDF…', 'Mengunduh PDF…'));
       const file = await fetch('/api/journals/file?' + new URLSearchParams({id: r.jid || '', pdf: info.pdf, doi: r.doi || ''}));
       if (!file.ok) { const e = await file.json().catch(() => ({})); throw Error(e.error || L('The PDF could not be fetched.', 'PDF gagal diambil.')); }
       const blob = await file.blob();
+      step(L('Reading the PDF…', 'Membaca PDF…'));
       const id = nextId;
       await open(blob, (r.title || 'jurnal').slice(0, 100).replace(/[\\/:*?"<>|]+/g, '-') + '.pdf');
-      if (sources.some(x => x.id === id)) { r.sourceId = id; remember(); }
-      viewer.show('draft'); paintRefs();
-    } catch (err) { status('#draft-status', err.message, true); button.disabled = false; button.textContent = L('Get PDF', 'Ambil PDF'); }
+      if (!sources.some(x => x.id === id)) throw Error(L('The PDF could not be read.', 'PDF tidak bisa dibaca.'));
+      r.sourceId = id; pdfJobs.delete(r.id); remember();
+    } catch (err) { pdfJobs.set(r.id, {error: err.message, open: open_}); }
+    viewer.show('draft'); paintRefs();
   }
   $('#refs-biblio').addEventListener('click', () => {
     const d = currentDraft(); if (!d || !refsOf(d).length) return;
