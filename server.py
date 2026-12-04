@@ -1023,8 +1023,10 @@ def ask_document(title, text, question, history=(), work='', include_thoughts=Fa
                     for t in list(history)[-ASK_HISTORY:] if isinstance(t, dict))
     work = clean_work(work)
     multi = bool(re.search(r'\[Sumber \d+:', text))
-    cite = ('Sebut sumber dan halamannya dari penanda [Sumber I: Nama — Halaman N] dalam kurung, persis format '
-            '(Sumber I, hlm. N) — untuk jawaban berbahasa Inggris (Source I, p. N). Gunakan hanya kombinasi sumber+halaman '
+    # the source's NUMBER (owner, 4 Dec 2026: "Sumber I" taken literally from the old example)
+    cite = ('Sebut sumber dan halamannya dari penanda [Sumber X: Nama — Halaman N] dalam kurung, persis format '
+            '(Sumber X, hlm. N) dengan X = angka sumber pada penanda itu, mis. (Sumber 2, hlm. 14) — untuk jawaban '
+            'berbahasa Inggris (Source 2, p. 14). Gunakan hanya kombinasi sumber+halaman '
             'yang ada dalam SUMBER. Setiap poin penting harus punya rujukan sumber dan halaman.' if multi else
             'Sebut halaman sumber dari penanda [Halaman N] dalam kurung, mis. (hlm. 12) — untuk jawaban berbahasa Inggris '
             '(p. 12). Gunakan hanya nomor halaman yang ada dalam SUMBER. Setiap poin penting harus punya rujukan halaman.')
@@ -1129,7 +1131,19 @@ def split_follow_ups(answer):
     return answer[:found.start()].rstrip(), [q[:120] for q in asks][:3]
 
 
-CITE_PAIR = re.compile(r'\(?\s*(?:Sumber|Source)\s*(\d+)\s*[,:]?\s*(?:hlm\.?|hal\.?|p\.?)\s*(\d+)\s*\)?', re.I)
+CITE_PAIR = re.compile(r'\(?\s*(?:Sumber|Source)\s*(\d+|[IVX]{1,5}\b)\s*[,:]?\s*(?:hlm\.?|hal\.?|p\.?)\s*(\d+)(?:\s*[-–]\s*\d+)?\s*\)?', re.I)
+
+
+def source_number(token):
+    """'3' -> 3; a Roman numeral the model wrote ('IV') -> 4."""
+    if token.isdigit():
+        return int(token)
+    values, total = {'I': 1, 'V': 5, 'X': 10}, 0
+    token = token.upper()
+    for i, ch in enumerate(token):
+        v = values[ch]
+        total += -v if i + 1 < len(token) and values[token[i + 1]] > v else v
+    return total
 CITE_PAGE = re.compile(r'\(?\s*\b(?:hlm\.?|hal\.?|p\.?)\s*(\d+)\s*\)?', re.I)
 
 
@@ -1170,7 +1184,7 @@ def ask_citations(index, names, answer, question, limit=6):
         return f'[{seen[key]}]'
 
     if multi:
-        rewritten = CITE_PAIR.sub(lambda m: mark(int(m[1]), int(m[2]), m[0]), answer)
+        rewritten = CITE_PAIR.sub(lambda m: mark(source_number(m[1]), int(m[2]), m[0]), answer)
     else:
         rewritten = CITE_PAGE.sub(lambda m: mark(1, int(m[1]), m[0]), answer)
     return rewritten, citations
