@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **7499953 LIVE (4 Des 2026)**: pilih literatur per bab (popup + tombol 📚), 25+ sumber terbaca (batas 50, halaman dipilih per bab), Cari literatur jurnal+buku sekaligus, sitasi dengan & jadi catatan kaki, nomor catatan tidak lepas ke halaman berikut.
 - **b96e96d LIVE (4 Des 2026)**: catatan kaki dirapikan (kata pecah OCR disambung, nomor sumber di awal kutipan dibuang, nama sumber dari nama file dirapikan).
 - **277a2c2 LIVE (4 Des 2026)**: label Judul, indikator unggah sumber bacaan, sorotan hijau menu kiri ikut jenis, tombol Cari literatur, bulatan catatan kaki menuju catatannya.
 - **4 Des 2026 — LIVE (buku besar tidak terpotong saat refresh, 6f6ed78):** restoreSession memotong teks draf ke 100.000 karakter (bab ke-4 dst. dan Daftar Pustaka hilang setelah refresh); batas jadi 3.000.000. Teks lengkap kembali bila notebook belum disimpan ulang sejak refresh. Backup `/root/pdf_project-code-backup-20261204-1150.tgz`.
