@@ -191,6 +191,13 @@
   .field:focus,.ask-form textarea:focus{outline:none;border-color:#FF5C28}
   fieldset:disabled .seg,fieldset:disabled .field{opacity:.55}
   .side .field{width:100%;box-sizing:border-box}
+  .sum-dot{display:inline-flex;align-items:center;justify-content:center;min-width:1.5em;height:1.5em;padding:0 .32em;box-sizing:border-box;margin:0 1px 0 2px;border-radius:999px;background:#1E5A36;color:#fff;font:700 .66em/1 Arial,Helvetica,sans-serif;vertical-align:.5em;cursor:pointer;user-select:none;-webkit-user-select:none}
+  .sum-dot:hover{background:#2D7A4C}.sum-dot:focus-visible{outline:3px solid #A3C98A;outline-offset:1px}
+  .sum-notes{list-style:none;margin:16px 0 0;padding:12px 0 0;border-top:1px solid #E8E2D6;display:grid;gap:3px}
+  .sum-notes[hidden]{display:none}
+  .sum-notes li button{display:grid;grid-template-columns:2em minmax(0,1fr);align-items:start;gap:4px;width:100%;padding:4px 6px;border:0;border-radius:8px;background:none;text-align:left;font:500 12.5px/1.45 'Plus Jakarta Sans',system-ui,sans-serif;color:#57534E;cursor:pointer}
+  .sum-notes li button:hover{background:#F3F8F4;color:#1C1917}
+  .sum-notes li .sum-dot{margin:1px 0 0;vertical-align:0;font-size:.8em;justify-self:start}
   .pref{display:inline-block;margin:0 1px;padding:0 7px;border-radius:999px;background:#FFF1EA;color:#C2410C;font-size:.82em;font-weight:700;white-space:nowrap;vertical-align:1px}
   .busy{display:flex;flex-direction:column;gap:12px}
   .busy-label{margin:0 0 10px;font:700 13px 'Plus Jakarta Sans',sans-serif;color:#1A3C34}
@@ -872,7 +879,7 @@
         <div class="vpanel sheet overview" data-panel="overview" hidden>
           <section id="chat-summary" class="chat-summary" hidden aria-label="Ringkasan" data-en-aria="Summary">
             <h2 data-en="Summary">Ringkasan</h2>
-            <div id="summary-out" class="result" hidden title="Klik untuk mengedit" data-en-title="Click to edit" contenteditable="true" spellcheck="false" aria-label="Ringkasan (bisa diedit)" data-en-aria="Summary (editable)"></div>
+            <div id="summary-out" class="result" hidden title="Klik untuk mengedit" data-en-title="Click to edit" contenteditable="true" spellcheck="false" aria-label="Ringkasan (bisa diedit)" data-en-aria="Summary (editable)"></div><ol id="summary-notes" class="sum-notes" hidden aria-label="Sumber ringkasan" data-en-aria="Summary sources"></ol>
             <div id="summary-tools" class="mini" hidden><button id="summary-copy" type="button" data-ico="copy" data-en="Copy">Salin</button><button id="summary-save" type="button" data-ico="download">.txt</button></div>
             <div id="summary-sources" class="summary-sources" hidden><strong data-en="Sources">Sumber</strong><div id="summary-source-list"></div></div>
           </section>
@@ -3116,8 +3123,8 @@ window.addEventListener('DOMContentLoaded', () => {
   addEventListener('resize', () => { if (draftView === 'pages' && !$('#draft-pages').hidden) schedulePages(300); });
   // the cited page of a reference, over the page (closes with ×, Esc or a click outside)
   function openCited(data) {
-    const d = currentDraft(); if (!d) return;
-    const r = data.ref ? refsOf(d).find(x => x.id === data.ref) : null;
+    const d = currentDraft();
+    const r = d && data.ref ? refsOf(d).find(x => x.id === data.ref) : null;
     const source = r ? refSource(r) : data.src ? sources.find(x => String(x.id) === data.src) : null;
     const page = Math.max(1, +data.page || 1);
     if (!source?.blob) {
@@ -3986,9 +3993,12 @@ window.addEventListener('DOMContentLoaded', () => {
 
   // ---------- Summary
   // An edited result box back to plain text (lists as "- item"), so Copy / .txt take the edits.
+  // a summary's dots stand for their citation text ("(Carey, hlm. 12)") when the edited box is read back
+  const rawText = n => n.nodeType === 3 ? n.nodeValue : n.dataset?.raw != null ? n.dataset.raw : n.nodeName === 'BR' ? '\n' : [...n.childNodes].map(rawText).join('');
+  const plainOfBox = n => n.querySelector?.('[data-raw]') ? rawText(n) : (n.innerText ?? n.textContent ?? '');
   function boxText(box) {
-    return [...box.childNodes].map(n => n.nodeName === 'UL' || n.nodeName === 'OL' ? [...n.querySelectorAll('li')].map(li => '- ' + li.innerText.trim()).join('\n')
-      : (n.nodeName === 'H3' ? '### ' : '') + (n.innerText ?? n.textContent ?? '').trim()).filter(t => t && t !== '### ').join('\n\n');
+    return [...box.childNodes].map(n => n.nodeName === 'UL' || n.nodeName === 'OL' ? [...n.querySelectorAll('li')].map(li => '- ' + plainOfBox(li).trim()).join('\n')
+      : (n.nodeName === 'H3' ? '### ' : '') + plainOfBox(n).trim()).filter(t => t && t !== '### ').join('\n\n');
   }
   $('#summary-out').addEventListener('input', () => { if (summary) { summary.text = boxText($('#summary-out')); remember(); } });
   $('#translate-out').addEventListener('input', () => {
@@ -4008,7 +4018,41 @@ window.addEventListener('DOMContentLoaded', () => {
   });
   // Text with its page references, "(hlm. 12)" / "(p. 3-4)", as links to that page of the document.
   const REF = /\((?:hlm\.?|hal\.?|halaman|pp?\.|pages?)\s*(\d+)(?:\s*[-–,]\s*\d+)*\)/gi;
-  function withRefs(text) {
+  // the summary's references as green numbered dots (owner, 4 Dec 2026): "(hlm. 12)", "(Carey, hlm. 12)", "(A, hlm. 2; B, hlm. 5)"
+  const CITE_PART = /^(?:(.{1,160}?),\s*)?(?:hlm|hal|halaman|pp?)\.?\s*(\d+)(?:\s*[-–]\s*\d+)?$/i;
+  const nameKey = t => String(t || '').replace(/\.pdf$/i, '').trim().toLowerCase();
+  function citeSource(name, ctx) {
+    if (!name) return sources.find(s => s.id === ctx.src) || (ctx.src == null ? doc : null);
+    const k = nameKey(name);
+    return sources.find(s => nameKey(s.name) === k || nameKey(tidyTitle(s.name)) === k)
+      || sources.find(s => k.length >= 6 && (nameKey(tidyTitle(s.name)).startsWith(k) || nameKey(s.name).startsWith(k)));
+  }
+  function withDots(text, ctx) {
+    const out = document.createDocumentFragment();
+    let last = 0;
+    String(text).replace(/\(([^()]{2,400})\)/g, (match, inner, at) => {
+      const parts = inner.split(/\s*;\s*/).map(part => { const m = part.match(CITE_PART); if (!m) return null;
+        const src = citeSource(m[1], ctx); return src && +m[2] >= 1 ? {src, page: +m[2], label: `${(m[1] || String(src.name).replace(/\.pdf$/i, '')).trim()}, ${L('p.', 'hlm.')} ${m[2]}`} : null; });
+      if (!parts.length || parts.some(x => !x)) return match;
+      out.append(text.slice(last, at).replace(/\s+$/, ''));
+      const wrap = Object.assign(document.createElement('span'), {contentEditable: 'false'}); wrap.dataset.raw = (/\s$/.test(text.slice(0, at)) ? ' ' : '') + match;
+      parts.forEach(x => {
+        const key = x.src.id + ':' + x.page;
+        let n = ctx.seen.get(key); if (!n) { n = ctx.notes.push(x); ctx.seen.set(key, n); }
+        const dot = Object.assign(document.createElement('span'), {className: 'sum-dot', textContent: n, tabIndex: 0, title: x.label});
+        dot.setAttribute('role', 'button'); dot.setAttribute('aria-label', L(`Source ${n}: ${x.label}`, `Sumber ${n}: ${x.label}`));
+        dot.dataset.src = String(x.src.id); dot.dataset.page = String(x.page);
+        wrap.append(dot);
+      });
+      out.append(wrap);
+      last = at + match.length;
+      return match;
+    });
+    out.append(text.slice(last));
+    return out;
+  }
+  function withRefs(text, ctx) {
+    if (ctx) return withDots(text, ctx);
     const out = document.createDocumentFragment();
     let last = 0;
     String(text).replace(REF, (match, page, at) => {
@@ -4023,14 +4067,28 @@ window.addEventListener('DOMContentLoaded', () => {
     return out;
   }
   // Plain text (lines; "- " lines a list) into paragraphs and lists, page references as links.
-  function richText(box, text) {
+  function richText(box, text, ctx) {
     box.replaceChildren();
     FlipbookSummary.blocks(text).forEach(b => {
-      if (b.kind === 'list') { const ul = document.createElement('ul'); b.items.forEach(t => { const li = document.createElement('li'); li.append(withRefs(t)); ul.append(li); }); box.append(ul); }
-      else if (b.kind === 'title') { const h = Object.assign(document.createElement('h3'), {className: 'chapter'}); h.append(withRefs(b.text)); box.append(h); }
-      else { const el = Object.assign(document.createElement('p'), {className: b.kind === 'head' ? 'head' : ''}); el.append(withRefs(b.text)); box.append(el); }
+      if (b.kind === 'list') { const ul = document.createElement('ul'); b.items.forEach(t => { const li = document.createElement('li'); li.append(withRefs(t, ctx)); ul.append(li); }); box.append(ul); }
+      else if (b.kind === 'title') { const h = Object.assign(document.createElement('h3'), {className: 'chapter'}); h.append(withRefs(b.text, ctx)); box.append(h); }
+      else { const el = Object.assign(document.createElement('p'), {className: b.kind === 'head' ? 'head' : ''}); el.append(withRefs(b.text, ctx)); box.append(el); }
     });
   }
+  // the numbered sources under the summary; a dot or a row opens that source at the page, over the summary
+  function paintSummaryNotes(notes) {
+    const list = $('#summary-notes');
+    list.replaceChildren(...notes.map((x, k) => {
+      const li = document.createElement('li'), b = Object.assign(document.createElement('button'), {type: 'button'});
+      b.append(Object.assign(document.createElement('span'), {className: 'sum-dot', textContent: k + 1}), Object.assign(document.createElement('span'), {textContent: x.label}));
+      b.addEventListener('click', () => openCited({src: String(x.src.id), page: x.page}));
+      li.append(b); return li;
+    }));
+    list.hidden = !notes.length;
+  }
+  const openDot = dot => openCited({src: dot.dataset.src, page: dot.dataset.page});
+  $('#summary-out').addEventListener('click', e => { const dot = e.target.closest?.('.sum-dot'); if (dot) { e.preventDefault(); openDot(dot); } });
+  $('#summary-out').addEventListener('keydown', e => { const dot = e.target.closest?.('.sum-dot'); if (dot && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDot(dot); } });
   // A status line that counts the seconds while the AI works (and the viewer's moving sheet).
   function working(id, text, sheet) {
     const start = Date.now();
@@ -4042,8 +4100,8 @@ window.addEventListener('DOMContentLoaded', () => {
     return () => { clearInterval(timer); if (sheet) viewer.busy(null); };
   }
   function showSummary(focus = true) {
-    const out = $('#summary-out');
-    richText(out, summary.text);
+    const out = $('#summary-out'), ctx = {src: summary.src ?? null, notes: [], seen: new Map()};
+    richText(out, summary.text, ctx); paintSummaryNotes(ctx.notes);
     out.hidden = false; $('#summary-tools').hidden = false;
     $('#summary-source-list').replaceChildren(...activeSources().map(s => {
       const button = Object.assign(document.createElement('button'), {type: 'button', textContent: s.name, title: s.name});
@@ -4125,7 +4183,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (summary) {
       if (!await MFDialog.confirm({title: L('Start a new summary?', 'Mulai ringkasan baru?'), message: L('The summary on the screen (with your edits) will be cleared.', 'Ringkasan di layar (termasuk editan Anda) akan dihapus.'),
         ok: L('Clear', 'Bersihkan'), cancel: L('Cancel', 'Batal'), icon: '🧹'})) return;
-      summary = null; $('#summary-out').replaceChildren(); $('#summary-out').hidden = true; $('#summary-tools').hidden = true; $('#chat-summary').hidden = true;
+      summary = null; $('#summary-out').replaceChildren(); $('#summary-out').hidden = true; $('#summary-notes').hidden = true; $('#summary-tools').hidden = true; $('#chat-summary').hidden = true;
       status('#sc-status', ''); remember();
       const view = document.querySelector('.viewer-body'); if (view) view.scrollTop = 0;
     }
@@ -4162,7 +4220,9 @@ window.addEventListener('DOMContentLoaded', () => {
     try {
       const r = await post('/api/summary', {title: notebookTitle || title(), sources: payload, lang: (doc && doc.lang) || 'id-ID', length, focus: '', chapters: [], form: 'prose', style: choice.style || '', scope: choice.pages ? 'pages' : ''});
       if (sourceKey() !== requestScope) return;
-      done(); summary = {lang: r.lang, text: r.text, forSources: sourceKey()}; scOpen = false; showSummary(); remember();
+      const named = String(r.text || '').replace(/\(([^()]*\b(?:[Ss]umber|Source)\s+(?:\d+|[IVXL]{1,6})\b[^()]*)\)/g, (all, inner) =>
+        '(' + inner.replace(/\b(?:[Ss]umber|Source)\s+(\d+|[IVXL]{1,6})\b/g, (m, n) => payload[ROMAN(n) - 1] ? tidyTitle(payload[ROMAN(n) - 1].name) : m) + ')');
+      done(); summary = {lang: r.lang, text: named, forSources: sourceKey(), src: payload.length === 1 ? payload[0].id : null}; scOpen = false; showSummary(); remember();
       status('#sc-status', choice.pages ? L(`Summary of pages ${formatPages(choice.pages)} ready.`, `Ringkasan halaman ${formatPages(choice.pages)} siap.`)
         : actives.length > 1 ? L(`Summary of ${actives.length} sources ready.`, `Ringkasan ${actives.length} sumber siap.`) : L('Summary ready.', 'Ringkasan siap.'));
     } catch (cause) {

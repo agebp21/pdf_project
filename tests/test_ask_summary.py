@@ -335,3 +335,13 @@ class ManySourcesTests(unittest.TestCase):
         self.assertIn((27, 1), index)
         self.assertEqual(server.source_number('XXVII'), 27)
         self.assertEqual(server.source_number('XLV'), 45)
+
+    def test_summary_of_several_sources_names_the_source(self):
+        """Several sources (owner, 4 Dec 2026): the summary cites (Sumber X, hlm. N) so the page can show which source."""
+        several = '[Sumber 1: Carey — Halaman 1]\n' + 'isi pertama ' * 50 + '\n\n[Sumber 2: Ricklefs — Halaman 1]\n' + 'isi kedua ' * 50
+        with mock.patch.dict(os.environ, ENV), mock.patch.object(server, 'ai_chat', return_value=GOOD) as chat:
+            server.summarize_book('B', several, prose=True)
+        self.assertIn('(Sumber X, hlm. N)', chat.call_args[0][0])
+        with mock.patch.dict(os.environ, ENV), mock.patch.object(server, 'ai_chat', return_value=GOOD) as chat:
+            server.summarize_book('B', '[Halaman 1]\n' + 'isi saja ' * 60, prose=True)
+        self.assertNotIn('Sumber X', chat.call_args[0][0])

@@ -664,7 +664,10 @@ def book_notes(title, text, language, model, length='sedang', chapters=None, pag
               'argumen atau peristiwa penting, tokoh, nama, dan istilah, sesuai urutan dalam teks. '
               f'Tulis 1-3 paragraf yang runtut, sekitar {PART_WORDS.get(length, PART_WORDS["sedang"])} kata, langsung ke isinya '
               '(tanpa judul dan tanpa pembuka seperti "Bagian ini membahas"). '
-              f'Sebut halaman sumber dari penanda [Halaman N] dalam kurung di akhir kalimat penting, mis. ({page} 12). Tanpa markdown.')
+              + (f'Sebut sumber dan halamannya dari penanda [Sumber X: Nama — Halaman N] dalam kurung di akhir kalimat penting, dengan format '
+                 f'(Sumber X, {page} N), X = angka sumber pada penanda, mis. (Sumber 2, {page} 12). Tanpa markdown.'
+                 if '[Sumber ' in text else
+                 f'Sebut halaman sumber dari penanda [Halaman N] dalam kurung di akhir kalimat penting, mis. ({page} 12). Tanpa markdown.'))
     def note(n):
         p = parts[n]
         p['note'] = ai_chat(system, f'Judul buku: {title}' + (f'\nBab: {p["title"]}' if p['title'] else '') + f'\n\n{p["text"]}',
@@ -749,6 +752,10 @@ def summarize_book(title, text, lang='id-ID', length='sedang', focus='', chapter
     else:
         source = text
     cited = 'Halaman ' in source or re.search(r'\(hlm\. \d', source)
+    # several sources (owner, 4 Dec 2026): each point names its source by number, the page shows the source's name
+    several = '[Sumber ' in text
+    cite_rule = (f'Sebut sumber dan halamannya dalam kurung di akhir kalimat penting dengan format (Sumber X, {page} N), X = angka sumber '
+                 f'pada penanda [Sumber X: …], mis. (Sumber 2, {page} 12); jangan menebak sumber atau halaman.\n') if several else ''
     # only some pages (owner, 3 Dec 2026): "halaman ini", never "buku ini"
     what = 'halaman-halaman yang dipilih (hanya sebagian buku, bukan seluruh buku)' if pages else 'buku'
     core = 'inti halaman ini' if pages else 'inti buku'
@@ -761,7 +768,7 @@ def summarize_book(title, text, lang='id-ID', length='sedang', focus='', chapter
                 f'paragraf pertama {core}, berikutnya hal-hal penting sesuai urutan isi, termasuk tokoh, istilah, angka, dan contoh yang ada di teks. '
                 'Jika teks sumber jauh lebih pendek dari itu, ringkas sepadan dengan isinya dan jangan menambah-nambah. '
                 'Tanpa judul bagian, tanpa butir atau daftar.\n'
-                + (f'Sebut halaman sumber dalam kurung di akhir kalimat penting, mis. ({page} 12); jangan menebak halaman.\n' if cited else '')
+                + (cite_rule or (f'Sebut halaman sumber dalam kurung di akhir kalimat penting, mis. ({page} 12); jangan menebak halaman.\n' if cited else ''))
                 # questions a reader may ask next, for the chat's chips (owner, 1 Dec 2026)
                 + f'Setelah ringkasan, tulis baris "{QUESTIONS_MARK}" lalu 4 pertanyaan pendek (maksimal 8 kata) dalam {language} '
                 f'yang mungkin ditanyakan pembaca tentang isi {"halaman ini" if pages else "ringkasan ini"}, spesifik pada topiknya (sebut tokoh, istilah, atau gagasannya), '
@@ -771,8 +778,8 @@ def summarize_book(title, text, lang='id-ID', length='sedang', focus='', chapter
                 f'Baris pertama: judul bagian "{heads[0]}", lalu {sentences} kalimat {core}.\n'
                 f'Lalu baris "{heads[1]}" diikuti {points} butir, tiap butir satu baris diawali "- ".\n'
                 + (f'Lalu baris "{heads[2]}" diikuti 3-8 butir "- istilah: arti singkat" dari teks.\n' if length == 'detail' else '')
-                + ('Jika teks memuat penanda [Halaman N] atau (hlm. N), akhiri tiap butir dengan halaman sumbernya dalam kurung, '
-                   f'mis. ({page} 12) atau ({page} 12-14); jangan menebak halaman.\n' if cited else ''))
+                + (cite_rule or ('Jika teks memuat penanda [Halaman N] atau (hlm. N), akhiri tiap butir dengan halaman sumbernya dalam kurung, '
+                   f'mis. ({page} 12) atau ({page} 12-14); jangan menebak halaman.\n' if cited else '')))
     system = (form + scope_rule
               + (f'Utamakan hal yang berkaitan dengan: {focus}. Jika teks tidak membahasnya, katakan singkat di awal ringkasan.\n' if focus else '')
               + (SUMMARY_STYLES[style] + '\n' if style in SUMMARY_STYLES else '')
