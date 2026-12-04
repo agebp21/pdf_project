@@ -4081,12 +4081,21 @@ window.addEventListener('DOMContentLoaded', () => {
     list.replaceChildren(...notes.map((x, k) => {
       const li = document.createElement('li'), b = Object.assign(document.createElement('button'), {type: 'button'});
       b.append(Object.assign(document.createElement('span'), {className: 'sum-dot', textContent: k + 1}), Object.assign(document.createElement('span'), {textContent: x.label}));
-      b.addEventListener('click', () => openCited({src: String(x.src.id), page: x.page}));
+      b.addEventListener('click', () => openSummaryCite(x.src.id, x.page));
       li.append(b); return li;
     }));
     list.hidden = !notes.length;
   }
-  const openDot = dot => openCited({src: dot.dataset.src, page: dot.dataset.page});
+  // wide screens: the cited source opens in the document pane beside the summary, at its page (owner, 4 Dec 2026);
+  // narrow screens have no pane beside it: the page opens over the summary
+  async function openSummaryCite(id, page) {
+    const s = sources.find(x => String(x.id) === String(id)); if (!s) return;
+    if (!(window.notebookSplit && window.notebookSplit())) { openCited({src: String(s.id), page}); return; }
+    if (s.id !== openId) await openSource(s.id);
+    if (previewState?.source === s) scrollDocTo(+page); else await showDocument(s, +page);
+    viewer.show('overview');
+  }
+  const openDot = dot => openSummaryCite(dot.dataset.src, dot.dataset.page);
   $('#summary-out').addEventListener('click', e => { const dot = e.target.closest?.('.sum-dot'); if (dot) { e.preventDefault(); openDot(dot); } });
   $('#summary-out').addEventListener('keydown', e => { const dot = e.target.closest?.('.sum-dot'); if (dot && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDot(dot); } });
   // A status line that counts the seconds while the AI works (and the viewer's moving sheet).
