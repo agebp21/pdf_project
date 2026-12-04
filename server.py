@@ -989,9 +989,9 @@ def create_from_prompt(data):
     else:
         system += (' Tulis HANYA isi bagian yang diminta, dalam paragraf-paragraf yang runtut. '
                    'Jangan ulangi judul bagian dan jangan menulis bagian lain. '
-                   # the length asked for is a minimum (owner, 4 Dec 2026: a 175-page book came out at 65)
-                   'Bila diminta panjang tertentu (sekitar N kata), tulis SEKURANG-KURANGNYA N kata: jangan meringkas, '
-                   'kembangkan dengan penjelasan, contoh, latar, dan rincian.')
+                   # the length asked for, kept close (owner, 4 Dec 2026: 175 pages came out at 65, then over 200)
+                   'Bila diminta panjang tertentu (sekitar N kata), tulis mendekati N kata (antara 90% dan 110% dari N): '
+                   'jangan meringkas dan jangan jauh melebihi; kembangkan dengan penjelasan, contoh, latar, dan rincian.')
     answer = ai_chat(system, f'Judul karya: {title}\nInstruksi: {prompt}\nPermintaan: {question}', model,
                      max_tokens=1800 if data['createFromPrompt'] == 'outline' else 5000, temperature=0.4)
     if not str(answer).strip():
@@ -1072,9 +1072,9 @@ def ask_document(title, text, question, history=(), work='', include_thoughts=Fa
                   'JANGAN menulis "(di luar sumber)" dan jangan memberi nomor halaman untuk isi itu. Jangan mengarang data '
                   'penelitian, kutipan langsung, atau referensi. Tulis HANYA isi bagian yang diminta; jangan menulis ulang '
                   f'bagian lain atau judul bagian. {SCRIPT_RULE} Tanpa markdown dekoratif (** atau tabel). '
-                  # the length asked for is a minimum (owner, 4 Dec 2026: a 175-page book came out at 65)
-                  'Bila diminta panjang tertentu (sekitar N kata), tulis SEKURANG-KURANGNYA N kata: jangan meringkas, '
-                  'kembangkan dengan penjelasan, contoh, latar, dan rincian yang akurat.'
+                  # the length asked for, kept close (owner, 4 Dec 2026: 175 pages came out at 65, then over 200)
+                  'Bila diminta panjang tertentu (sekitar N kata), tulis mendekati N kata (antara 90% dan 110% dari N): '
+                  'jangan meringkas dan jangan jauh melebihi; kembangkan dengan penjelasan, contoh, latar, dan rincian yang akurat.'
                   + (' Catatan pembaca ada di "HASIL KERJA PEMBACA".' if work else ''))
     if passage or follow_ups:
         # Three follow-up questions to click, on the answer's last line (split off by split_follow_ups).

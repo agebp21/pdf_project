@@ -1183,7 +1183,11 @@ window.addEventListener('DOMContentLoaded', () => {
   // words per page by paper (about, body text with headings), for the target pages
   const WORDS_PER_PAGE = {a4: 420, a5: 210, b5: 300, unesco: 240, letter: 420};
   const partsFor = words => words > 1300 ? Math.min(16, Math.ceil(words / 1000)) : 1;      // AI requests per chapter
-  const chapterWords = d => d.targetPages > 0 && d.bookChapters?.length ? Math.round(d.targetPages * (WORDS_PER_PAGE[d.paper] || 420) / d.bookChapters.length) : 0;
+  // the pages that are not chapter text: cover + title, preface, contents, the half page each chapter leaves on its last page,
+  // the notes, the bibliography (owner, 4 Dec 2026: 175 pages asked, over 200 came out)
+  const frontPages = d => { const n = d.bookChapters?.length || 0, refs = Array.isArray(d.refs) ? d.refs.length : 0;
+    return 2 + (d.bookFront?.pengantar ? 2 : 0) + (d.bookFront?.toc ? Math.ceil((n + 3) / 25) : 0) + Math.ceil(n * 0.5) + (refs ? 1 + Math.ceil(refs / 12) + Math.ceil(n / 3) : 0); };
+  const chapterWords = d => d.targetPages > 0 && d.bookChapters?.length ? Math.round(Math.max(d.targetPages * 0.6, d.targetPages - frontPages(d)) * (WORDS_PER_PAGE[d.paper] || 420) / d.bookChapters.length) : 0;
   const bookSettings = d => chapterWords(d) ? `Panjang bab ini sekitar ${chapterWords(d)} kata (target buku ${d.targetPages} halaman). Gaya: ${L(BOOK_STYLES[d.bookStyle || 'popular'][1], BOOK_STYLES[d.bookStyle || 'popular'][0])}.` : d.kind === 'buku' ? `Panjang: ${L(BOOK_LENGTHS[d.bookLength || 'medium'][1], BOOK_LENGTHS[d.bookLength || 'medium'][0])}. Gaya: ${L(BOOK_STYLES[d.bookStyle || 'popular'][1], BOOK_STYLES[d.bookStyle || 'popular'][0])}.` : '';
   const chapterHeading = (d, i) => `${d.kind === 'buku' ? (d.bookLanguage === 'en' ? 'Chapter' : 'Bab') : (d.bookLanguage === 'en' ? 'Section' : 'Bagian')} ${i + 1}: ${d.bookChapters[i]}`;
   function syncDraftLanguage(d, language) {
