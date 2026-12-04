@@ -149,8 +149,8 @@
   .book-mode .viewer-body>.vpanel.source-document{display:none!important}
   .book-mode .viewer-top{max-width:860px;margin:0 auto;width:100%;box-sizing:border-box;padding-left:16px!important;padding-right:16px!important}
   .book-mode .sources .create-menu-items{padding-left:0}
-  .book-mode .sources .create-menu-items button:first-child{background:#1E5A36;color:#fff;font-weight:700}
-  .book-mode .sources .create-menu-items button:first-child:hover{filter:brightness(1.12)}
+  .book-mode .sources .create-menu-items button[aria-current=true]{background:#1E5A36;color:#fff;font-weight:700}
+  .book-mode .sources .create-menu-items button[aria-current=true]:hover{filter:brightness(1.12)}
   .book-list{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:2px}
   .book-list button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;border:0;border-radius:10px;background:transparent;padding:8px 12px;cursor:pointer;font:600 13.5px 'Plus Jakarta Sans',system-ui,sans-serif;color:#1C1917}
   .book-list button small{font-weight:500;font-size:11.5px;color:#78716C}
@@ -275,6 +275,9 @@
   .page-row>button{flex:1;min-width:0}
   .vtabs .draft-plus{padding:5px 11px;font-size:18px;line-height:1}
   .draft-controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .draft-title-label{display:none;align-self:center;font:800 13px 'Plus Jakarta Sans',system-ui,sans-serif;color:#1C1917}
+  .book-mode .draft-title-label{display:block}.book-mode #draft-kind{display:none!important}
+  .book-mode .draft-controls{align-items:center}.book-mode #draft-title{flex:1;min-width:0}
   .draft-controls input{flex:1 1 180px}.draft-controls select{flex:0 0 120px}
   .draft-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
   .draft-actions button{border:1px solid #E4DED0;background:#fff;border-radius:999px;padding:8px 13px;font:700 12px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
@@ -323,6 +326,12 @@
   .refs-list .ref-cite{font-size:12.5px;line-height:1.45;color:#1C1917;overflow-wrap:anywhere}
   .refs-list .ref-tag{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:800;background:#E4F3C2;color:#1E5A36;vertical-align:1px}
   .refs-list .ref-tag.abs{background:#FFF1E6;color:#9A3412}
+  .refs-list .ref-tag.busy{background:#FFF7D6;color:#8A5A00}
+  .refs-loading{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:10px 12px;border:1px dashed #D6C9A8;border-radius:10px;background:#FFFCF2;font:600 12.5px 'Plus Jakarta Sans',system-ui,sans-serif;color:#57534E}
+  .refs-loading[hidden]{display:none}
+  .refs-loading::before{content:'';flex:none;width:16px;height:16px;border-radius:50%;border:2.5px solid #E4DED0;border-top-color:#1E5A36;animation:refsSpin .8s linear infinite}
+  @keyframes refsSpin{to{transform:rotate(360deg)}}
+  @media(prefers-reduced-motion:reduce){.refs-loading::before{animation-duration:2.4s}}
   .refs-list .ref-btns{display:flex;gap:4px;align-items:start}
   .refs-list .ref-btns button,.refs-actions button,.refs-search button{border:1px solid #E4DED0;background:#fff;border-radius:999px;padding:5px 10px;font:700 11.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;color:#1C1917;white-space:nowrap}
   .refs-list .ref-btns button:hover,.refs-actions button:hover,.refs-search button:hover{border-color:#1E5A36;color:#1E5A36}
@@ -850,7 +859,7 @@
         </div>
         <div class="vpanel sheet source-document" data-panel="document" hidden><div id="doc-pager" class="doc-pager" hidden><button id="dp-prev" type="button" aria-label="Halaman sebelumnya" data-en-aria="Previous page">←</button><span id="dp-page"></span><button id="dp-next" type="button" aria-label="Halaman berikutnya" data-en-aria="Next page">→</button></div><div id="source-pages" class="source-pages"></div><p id="source-preview-status" class="status" role="status"></p></div>
         <div class="vpanel sheet" data-panel="draft" hidden>
-          <div class="draft-controls"><select id="draft-list" class="field" aria-label="Pilih dokumen" data-en-aria="Choose document"></select><select id="draft-kind" class="field" aria-label="Jenis dokumen" data-en-aria="Document type"><option value="laporan" data-en="Report">Laporan</option><option value="proposal" data-en="Proposal">Proposal</option><option value="jurnal" data-en="Journal">Jurnal</option><option value="artikel" data-en="Article">Artikel</option><option value="buku" data-en="E-book">E-book</option></select><input id="draft-title" class="field" type="text" maxlength="150" placeholder="Judul dokumen" data-en-ph="Document title" aria-label="Judul dokumen" data-en-aria="Document title"></div>
+          <div class="draft-controls"><select id="draft-list" class="field" aria-label="Pilih dokumen" data-en-aria="Choose document"></select><select id="draft-kind" class="field" aria-label="Jenis dokumen" data-en-aria="Document type"><option value="laporan" data-en="Report">Laporan</option><option value="proposal" data-en="Proposal">Proposal</option><option value="jurnal" data-en="Journal">Jurnal</option><option value="artikel" data-en="Article">Artikel</option><option value="buku" data-en="E-book">E-book</option></select><label for="draft-title" class="draft-title-label" data-en="Title">Judul</label><input id="draft-title" class="field" type="text" maxlength="150" placeholder="Judul dokumen" data-en-ph="Document title" aria-label="Judul dokumen" data-en-aria="Document title"></div>
           <details id="cover-tools" class="cover-tools"><summary><span data-en="Cover">Sampul</span> <span id="cover-state" class="cv-state"></span></summary>
             <div class="cover-grid"><canvas id="cover-preview" width="300" height="424" aria-label="Pratinjau sampul" data-en-aria="Cover preview"></canvas>
               <div class="cover-form">
@@ -873,8 +882,8 @@
               </div></div>
           </details>
           <div id="book-tools" class="book-tools" hidden><div class="refs-box" id="refs-box"><div class="refs-head"><b data-en="Reading sources / theory / literature">Sumber bacaan / teori / literatur</b></div>
-<ol class="refs-list" id="refs-list"></ol><p class="refs-empty" id="refs-empty" data-en="No references yet.">Belum ada referensi.</p>
-<div class="refs-actions"><button type="button" id="refs-pdf" data-en="+ Upload reference PDF">+ Unggah PDF referensi</button><input type="file" id="refs-file" accept=".pdf" multiple hidden><button type="button" id="refs-find" data-en="+ Find journals / books">+ Cari jurnal / buku</button><button type="button" id="refs-biblio" data-en="Insert bibliography (APA 7)">Sisipkan Daftar Pustaka (APA 7)</button></div>
+<p id="refs-loading" class="refs-loading" role="status" hidden></p><ol class="refs-list" id="refs-list"></ol><p class="refs-empty" id="refs-empty" data-en="No references yet.">Belum ada referensi.</p>
+<div class="refs-actions"><button type="button" id="refs-pdf" data-en="+ Upload reference PDF">+ Unggah PDF referensi</button><input type="file" id="refs-file" accept=".pdf" multiple hidden><button type="button" id="refs-find" data-en="+ Find literature">+ Cari literatur</button><button type="button" id="refs-biblio" data-en="Insert bibliography (APA 7)">Sisipkan Daftar Pustaka (APA 7)</button></div>
 <div class="refs-search" id="refs-search" hidden><div class="refs-kind" role="group"><button type="button" data-refs-kind="journal" aria-pressed="true" data-en="Journals">Jurnal</button><button type="button" data-refs-kind="book" aria-pressed="false" data-en="Books">Buku</button></div><form id="refs-form"><input id="refs-q" type="search" maxlength="200" placeholder="Kata kunci, mis. teori belajar konstruktivisme" data-en-ph="Keywords, e.g. constructivist learning theory"><button type="submit" data-en="Search">Cari</button></form><p class="refs-empty" id="refs-search-status" role="status"></p><div class="refs-results" id="refs-results"></div><button type="button" id="refs-fold" class="refs-fold" hidden data-en="▴ Fold the search">▴ Lipat pencarian</button></div>
 </div><div class="book-prompt"><label for="book-prompt" data-en="What would you like to create?">Ingin membuat karya tentang apa?</label><textarea id="book-prompt" class="field" maxlength="1000" placeholder="Contoh: Buatkan buku tentang sejarah Kerajaan Majapahit, 10 bab, 120 halaman" data-en-ph="Example: Write a book about the history of the Majapahit Kingdom, 10 chapters, 120 pages"></textarea><div id="book-options" class="book-options" hidden><label hidden><span data-en="Book length">Panjang buku</span><select id="book-length" class="field"><option value="short" data-en="Short">Pendek</option><option value="medium" selected data-en="Medium">Sedang</option><option value="long" data-en="Long">Panjang</option></select></label><label><span data-en="Writing style">Gaya penulisan</span><select id="book-style" class="field"><option value="popular" data-en="Popular nonfiction">Populer, mudah dipahami</option><option value="academic" data-en="Academic">Akademik, analitis</option><option value="narrative" data-en="Narrative">Naratif, bercerita</option><option value="educational" data-en="Educational">Edukatif, bertahap</option><option value="formal" data-en="Formal">Formal, profesional</option></select></label><label><span data-en="Chapters">Jumlah bab</span><input id="book-chapters-n" class="field" type="number" min="3" max="30" placeholder="otomatis" data-en-ph="auto"></label><label hidden><span data-en="Target pages">Target halaman</span><input id="book-pages" class="field" type="number" min="5" max="600" placeholder="mis. 175" data-en-ph="e.g. 175"></label><label class="book-source-choice"><input id="book-use-sources" type="checkbox"><span data-en="Use active notebook sources for this book">Gunakan sumber aktif notebook untuk buku ini</span></label></div><button id="book-outline" type="button" class="book-whole" data-en="✨ Create outline with AI">✨ Buat outline dengan AI</button></div><div class="book-parts" id="book-parts"><label class="bp-paper"><span class="bp-label" data-en="Paper size">Ukuran kertas</span><select id="bp-paper" class="field"></select></label><span class="bp-label" data-en="Book parts">Bagian buku</span><label><input type="checkbox" id="bp-pengantar"> <span data-en="Preface">Kata Pengantar</span></label><button type="button" id="bp-pengantar-ai" data-en="Write the preface with AI">Tulis Kata Pengantar dengan AI</button><label><input type="checkbox" id="bp-toc"> <span data-en="Contents (automatic)">Daftar Isi (otomatis)</span></label><span class="bp-note" data-en="References: automatic from the reading sources above">Daftar Pustaka: otomatis dari sumber bacaan di atas</span></div><div class="row" hidden><label for="book-template" data-en="Content template">Template karya</label><select id="book-template" class="field"><option value="nonfiksi" data-en="Nonfiction book">Buku nonfiksi</option><option value="modul" data-en="Learning module">Modul pembelajaran</option><option value="panduan" data-en="Practical guide">Panduan praktis</option><option value="artikel" data-en="Informative article">Artikel informatif</option><option value="opini" data-en="Opinion article">Artikel opini</option><option value="jurnal" data-en="Research journal">Jurnal penelitian</option><option value="tinjauan" data-en="Literature review">Tinjauan pustaka</option><option value="ajar" data-en="Textbook">Buku ajar / buku teks</option><option value="skripsi" data-en="Thesis / research report">Skripsi / laporan penelitian</option><option value="proposal" data-en="Proposal">Proposal kegiatan</option><option value="doa" data-en="Prayer collection (Arabic + Latin)">Kumpulan doa (Arab + Latin)</option></select><button id="book-apply" type="button" data-en="Use template">Pakai template</button></div><div id="book-chapters" class="book-chapters"></div><button id="book-add-chapter" type="button" data-en="+ Add section">+ Tambah bagian</button><button id="book-write-all" type="button" data-en="Write all sections with AI">Tulis semua bagian dengan AI</button></div>
           <p id="draft-status" class="status" role="status"></p><div class="draft-view" id="draft-view" role="group" aria-label="Tampilan" data-en-aria="View"><button type="button" data-draft-view="pages" aria-pressed="true" data-en="Pages">Halaman</button><button type="button" data-draft-view="text" aria-pressed="false" data-en="Edit text">Edit teks</button><button type="button" id="media-image" class="dv-add" data-en="+ Picture">+ Gambar</button><button type="button" id="media-video" class="dv-add" data-en="+ Video">+ Video</button><button type="button" data-draft-view="preview" aria-pressed="false" data-en="Preview">Pratinjau</button><input type="file" id="media-file" accept="image/png,image/jpeg,image/webp" hidden><span class="dv-note" id="draft-pages-note"></span></div><div id="draft-pages" class="draft-pages" hidden></div><div id="draft-preview-box" class="draft-preview-box" hidden><p id="draft-preview-status" class="status" role="status"></p><iframe id="draft-preview-frame" title="Pratinjau PDF" data-en-title="PDF preview" hidden></iframe></div><div class="ed-bar" id="ed-bar" role="toolbar" aria-label="Format teks" data-en-aria="Text format" hidden><button type="button" data-ed="undo" title="Urungkan (Ctrl+Z)" data-en-title="Undo (Ctrl+Z)" aria-label="Urungkan" data-en-aria="Undo">↶</button><button type="button" data-ed="redo" title="Ulangi (Ctrl+Y)" data-en-title="Redo (Ctrl+Y)" aria-label="Ulangi" data-en-aria="Redo">↷</button><span class="ed-sep"></span><select id="ed-font" class="ed-sel" title="Jenis huruf" data-en-title="Font" aria-label="Jenis huruf" data-en-aria="Font"><option value="Arial" style="font-family:Arial">Arial</option><option value="Times New Roman" style="font-family:Times New Roman">Times New Roman</option><option value="Georgia" style="font-family:Georgia">Georgia</option><option value="Verdana" style="font-family:Verdana">Verdana</option><option value="Courier New" style="font-family:Courier New">Courier New</option></select><select id="ed-size" class="ed-sel ed-size" title="Ukuran huruf (pt)" data-en-title="Font size (pt)" aria-label="Ukuran huruf" data-en-aria="Font size"><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12" selected>12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="20">20</option><option value="24">24</option><option value="28">28</option><option value="32">32</option><option value="36">36</option></select><span class="ed-sep"></span><button type="button" data-ed="bold" title="Tebal (Ctrl+B)" data-en-title="Bold (Ctrl+B)" aria-label="Tebal" data-en-aria="Bold"><b>B</b></button><button type="button" data-ed="italic" title="Miring (Ctrl+I)" data-en-title="Italic (Ctrl+I)" aria-label="Miring" data-en-aria="Italic"><i>I</i></button><button type="button" data-ed="underline" title="Garis bawah (Ctrl+U)" data-en-title="Underline (Ctrl+U)" aria-label="Garis bawah" data-en-aria="Underline"><u>U</u></button><span class="ed-sep"></span><button type="button" data-ed="justifyLeft" title="Rata kiri" data-en-title="Align left" aria-label="Rata kiri" data-en-aria="Align left"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2" y="3" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="6.5" width="8" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="10" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="13.5" width="7" height="1.6" rx=".8" fill="currentColor"/></svg></button><button type="button" data-ed="justifyCenter" title="Rata tengah" data-en-title="Center" aria-label="Rata tengah" data-en-aria="Center"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2" y="3" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="4" y="6.5" width="8" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="10" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="4.5" y="13.5" width="7" height="1.6" rx=".8" fill="currentColor"/></svg></button><button type="button" data-ed="justifyRight" title="Rata kanan" data-en-title="Align right" aria-label="Rata kanan" data-en-aria="Align right"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2" y="3" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="6" y="6.5" width="8" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="10" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="7" y="13.5" width="7" height="1.6" rx=".8" fill="currentColor"/></svg></button><button type="button" data-ed="justifyFull" title="Rata kanan-kiri" data-en-title="Justify" aria-label="Rata kanan-kiri" data-en-aria="Justify"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2" y="3" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="6.5" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="10" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="13.5" width="12" height="1.6" rx=".8" fill="currentColor"/></svg></button><span class="ed-sep"></span><button type="button" data-ed="insertUnorderedList" title="Daftar berbutir" data-en-title="Bulleted list" aria-label="Daftar berbutir" data-en-aria="Bulleted list">• ≡</button><button type="button" data-ed="insertOrderedList" title="Daftar bernomor" data-en-title="Numbered list" aria-label="Daftar bernomor" data-en-aria="Numbered list">1. ≡</button><button type="button" data-ed="quote" title="Kutipan" data-en-title="Quote" aria-label="Kutipan" data-en-aria="Quote">❝</button><button type="button" data-ed="clear" title="Hapus format" data-en-title="Clear formatting" aria-label="Hapus format" data-en-aria="Clear formatting">T̸</button><span class="ed-grow"></span><button type="button" data-ed="find" title="Cari &amp; Ganti (Ctrl+F / Ctrl+H)" data-en-title="Find &amp; Replace (Ctrl+F / Ctrl+H)" data-en="🔍 Find">🔍 Cari</button></div><div class="ed-find" id="ed-find" hidden><input id="ed-q" class="field" type="search" placeholder="Cari…" data-en-ph="Find…" aria-label="Cari" data-en-aria="Find"><input id="ed-r" class="field" type="text" placeholder="Ganti dengan…" data-en-ph="Replace with…" aria-label="Ganti dengan" data-en-aria="Replace with"><span id="ed-count" class="ed-count" role="status"></span><button type="button" id="ed-prev" title="Sebelumnya (Shift+Enter)" data-en-title="Previous (Shift+Enter)" aria-label="Sebelumnya" data-en-aria="Previous">↑</button><button type="button" id="ed-next" title="Berikutnya (Enter)" data-en-title="Next (Enter)" aria-label="Berikutnya" data-en-aria="Next">↓</button><button type="button" id="ed-one" data-en="Replace">Ganti</button><button type="button" id="ed-all" data-en="Replace all">Ganti semua</button><button type="button" id="ed-close" aria-label="Tutup" data-en-aria="Close">×</button></div><div id="draft-text" class="draft-text" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Isi dokumen" data-en-aria="Document content"></div>
@@ -1468,8 +1477,10 @@ window.addEventListener('DOMContentLoaded', () => {
     $('#refs-list').replaceChildren(...list.map(r => {
       const li = document.createElement('li');
       const cite = Object.assign(document.createElement('div'), {className: 'ref-cite'});
-      const tag = Object.assign(document.createElement('span'), {className: 'ref-tag' + (refSource(r) ? '' : ' abs'),
-        textContent: refSource(r) ? L('full text', 'teks lengkap') : r.kind === 'pdf' ? L('file removed', 'file dihapus') : L('abstract', 'abstrak')});
+      const reading = !!refSource(r)?.status;
+      const tag = Object.assign(document.createElement('span'), {className: 'ref-tag' + (reading ? ' busy' : refSource(r) ? '' : ' abs'),
+        textContent: reading ? L('reading…', 'sedang dibaca…') : refSource(r) ? L('full text', 'teks lengkap') : r.kind === 'pdf' ? L('file removed', 'file dihapus') : L('abstract', 'abstrak')});
+      if (reading) setTimeout(() => { if (currentDraft() === d) paintRefs(); }, 1500);
       tag.title = refSource(r) ? L('The AI reads the whole PDF and cites pages.', 'AI membaca seluruh PDF dan menyebut halaman.') : L('Only the abstract is known; add the PDF for the full text.', 'Hanya abstrak yang diketahui; ambil PDF untuk teks lengkap.');
       cite.append(tag, apaEntry(r, d));
       const btns = Object.assign(document.createElement('div'), {className: 'ref-btns'});
@@ -1503,14 +1514,22 @@ window.addEventListener('DOMContentLoaded', () => {
   $('#refs-file').addEventListener('change', async () => {
     const files = [...$('#refs-file').files].filter(f => /\.pdf$/i.test(f.name)); $('#refs-file').value = '';
     const d = currentDraft(); if (!d || !files.length) return;
-    for (const file of files) {
+    const loading = $('#refs-loading'), upload = $('#refs-pdf');
+    if (upload) upload.disabled = true;
+    try {
+    for (const [k, file] of files.entries()) {
+      loading.hidden = false;
+      loading.textContent = files.length > 1 ? L(`Uploading and reading ${file.name} (${k + 1} of ${files.length})…`, `Mengunggah dan membaca ${file.name} (${k + 1} dari ${files.length})…`)
+        : L(`Uploading and reading ${file.name}…`, `Mengunggah dan membaca ${file.name}…`);
       const id = nextId;
       await open(file, file.name);
       const source = sources.find(x => x.id === id);
       if (!source) continue;
       refsOf(d).push({id: crypto.randomUUID(), kind: 'pdf', sourceId: id, title: file.name.replace(/\.pdf$/i, ''), authors: [], year: '', journal: '', publisher: '',
         volume: '', issue: '', pages: '', doi: '', link: '', pdf: '', abstract: '', jid: ''});
+      paintRefs();
     }
+    } finally { loading.hidden = true; if (upload) upload.disabled = false; }
     syncFront(d); remember(); viewer.show('draft'); paintRefs();      // opening the PDF showed it: back to the draft
     status('#draft-status', L('Reference added. Click Edit to fill in the author and year for the citation.', 'Referensi ditambahkan. Klik Ubah untuk mengisi penulis dan tahun agar sitasinya benar.'));
   });
@@ -1518,7 +1537,7 @@ window.addEventListener('DOMContentLoaded', () => {
   // the search opens and folds with the same button; folded, it says how many results wait inside
   function paintRefsFind() {
     const open = !$('#refs-search').hidden, n = $('#refs-results').children.length, b = $('#refs-find');
-    b.textContent = open ? L('▴ Fold the search', '▴ Lipat pencarian') : n ? L(`▾ Find journals / books (${n} results)`, `▾ Cari jurnal / buku (${n} hasil)`) : L('+ Find journals / books', '+ Cari jurnal / buku');
+    b.textContent = open ? L('▴ Fold the search', '▴ Lipat pencarian') : n ? L(`▾ Find literature (${n} results)`, `▾ Cari literatur (${n} hasil)`) : L('+ Find literature', '+ Cari literatur');
     b.setAttribute('aria-expanded', String(open));
     $('#refs-fold').hidden = !open || !n;
   }
@@ -1817,7 +1836,13 @@ window.addEventListener('DOMContentLoaded', () => {
     if (window.MF_BOOK_MODE && !drafts.some(inMode)) newStructuredDraft('buku', 'nonfiksi', 'New e-book', 'E-book baru');
     else if (currentDraft()) viewer.show('draft');
   }
+  // the sidebar's "new" button of the open document's kind is the green one
+  function paintKindMenu() {
+    const kind = currentDraft()?.kind || 'buku';
+    [['book-new', 'buku'], ['article-new', 'artikel'], ['journal-new', 'jurnal']].forEach(([id, k]) => $('#' + id)?.setAttribute('aria-current', String(k === kind)));
+  }
   function renderBookList() {
+    paintKindMenu();
     if (!window.MF_BOOK_MODE) return;
     const list = $('#book-list'), mine = drafts.filter(inMode);
     list.hidden = !mine.length; document.querySelector('.book-list-h').hidden = !mine.length;
@@ -2453,7 +2478,7 @@ window.addEventListener('DOMContentLoaded', () => {
       }).trim().replace(/([^.!?…"”])$/, '$1.');
       const x = {note: verifyQuote(text, first).replace(/^[\s,;]+/, ''), who: '', page: first?.page || '', ref: first?.ref, src: first?.src};
       list.push(x); const n = list.length, url = urlOf(x);
-      return `<sup class="fn-ref" data-fn="fn-${chap}-${n}"${dataOf(x)}><a href="${url ? escHtml(url) : `#fn-${chap}-${n}`}">${n}</a></sup>`;
+      return `<sup class="fn-ref" data-fn="fn-${chap}-${n}"${dataOf(x)}><a href="#fn-${chap}-${n}">${n}</a></sup>`;
     };
     return {
       // explaining notes [^…] and citations (…) in one pass: numbered in the order they stand in the text
@@ -2463,7 +2488,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (!parts.length || parts.some(x => !x)) return all;
         const before = sentenceBefore(whole, at);
         return parts.map(x => { x.quote = quoteFor(x, before); list.push(x); const n = list.length, url = urlOf(x);
-          return `<sup class="fn-ref" data-fn="fn-${chap}-${n}"${dataOf(x)}><a href="${url ? escHtml(url) : `#fn-${chap}-${n}`}">${n}</a></sup>`; }).join('');
+          return `<sup class="fn-ref" data-fn="fn-${chap}-${n}"${dataOf(x)}><a href="#fn-${chap}-${n}">${n}</a></sup>`; }).join('');
       }),
       flush() {
         if (!list.length) { chap++; return ''; }
@@ -2897,13 +2922,14 @@ window.addEventListener('DOMContentLoaded', () => {
   $('#draft-pages').addEventListener('click', e => {
     const path = e.composedPath();
     const sup = path.find(n => n.classList?.contains('fn-ref'));
-    // the dot opens the cited source straight away; a citation without one goes to its note
+    // the dot goes to its own footnote by number (owner, 4 Dec 2026); the note itself opens the cited source
     if (sup) {
       e.preventDefault();
-      if (sup.dataset.ref || sup.dataset.src) { openCited(sup.dataset); return; }
-      const href = sup.querySelector('a')?.getAttribute('href') || '';
-      if (/^https?:/i.test(href)) { window.open(href, '_blank', 'noopener'); return; }
-      const to = href.startsWith('#') && pageHost().getElementById(href.slice(1)); if (to) to.scrollIntoView({block: 'center', behavior: 'smooth'});
+      const to = pageHost().getElementById(sup.dataset.fn);
+      if (to) {
+        to.scrollIntoView({block: 'center', behavior: 'smooth'});
+        to.animate?.([{background: '#FFF1A8'}, {background: 'transparent'}], {duration: 1800, easing: 'ease-out'});
+      }
       return;
     }
     const note = path.find(n => n.dataset && (n.dataset.ref || n.dataset.src));
