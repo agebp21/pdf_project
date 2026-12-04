@@ -917,6 +917,7 @@ def gemini_speech(text, lang='id-ID', lines=None):
 
 AUDIO_MP3_MAX_BYTES = 120 * 1024 * 1024   # a joined summary + chat voice (24 kHz mono: ~40 minutes)
 ASK_MAX_CHARS = 40_000      # of the document sent with one question (40k: half the tokens of 80k, owner 2026-11-02)
+SOURCES_MAX = 50             # sources read in one request (literature lists run past 25, owner 4 Dec 2026)
 ASK_HISTORY = 6             # earlier turns kept
 WORK_MAX_CHARS = 20_000     # of the member's own work sent along (notes, summary, journal, slides)
 
@@ -1131,14 +1132,14 @@ def split_follow_ups(answer):
     return answer[:found.start()].rstrip(), [q[:120] for q in asks][:3]
 
 
-CITE_PAIR = re.compile(r'\(?\s*(?:Sumber|Source)\s*(\d+|[IVX]{1,5}\b)\s*[,:]?\s*(?:hlm\.?|hal\.?|p\.?)\s*(\d+)(?:\s*[-–]\s*\d+)?\s*\)?', re.I)
+CITE_PAIR = re.compile(r'\(?\s*(?:Sumber|Source)\s*(\d+|[IVXL]{1,6}\b)\s*[,:]?\s*(?:hlm\.?|hal\.?|p\.?)\s*(\d+)(?:\s*[-–]\s*\d+)?\s*\)?', re.I)
 
 
 def source_number(token):
     """'3' -> 3; a Roman numeral the model wrote ('IV') -> 4."""
     if token.isdigit():
         return int(token)
-    values, total = {'I': 1, 'V': 5, 'X': 10}, 0
+    values, total = {'I': 1, 'V': 5, 'X': 10, 'L': 50}, 0
     token = token.upper()
     for i, ch in enumerate(token):
         v = values[ch]
@@ -5069,7 +5070,7 @@ class Handler(SimpleHTTPRequestHandler):
             raw = [{'name': data.get('title'), 'text': data.get('text')}]
         blocks, index, names = [], {}, {}
         total_words = 0
-        for i, src in enumerate(raw[:20], 1):
+        for i, src in enumerate(raw[:SOURCES_MAX], 1):
             if not isinstance(src, dict):
                 continue
             name = re.sub(r'[\[\]]', '', ' '.join(str(src.get('name') or f'Sumber {i}').split()))[:150] or f'Sumber {i}'

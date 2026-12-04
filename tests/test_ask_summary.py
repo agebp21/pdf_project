@@ -323,3 +323,15 @@ class AskTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ManySourcesTests(unittest.TestCase):
+    def test_25_literature_sources_are_all_read(self):
+        """A literature list runs past 25 (owner, 4 Dec 2026): every source reaches the model, cited by its own number."""
+        data = {'sources': [{'name': f'Buku {n}', 'text': {'0': [f'isi buku nomor {n} ' * 10]}} for n in range(1, 31)]}
+        text, index, names = server.Handler.sources_text(None, data)
+        self.assertEqual(len(names), 30)
+        self.assertIn('[Sumber 30: Buku 30 — Halaman 1]', text)
+        self.assertIn((27, 1), index)
+        self.assertEqual(server.source_number('XXVII'), 27)
+        self.assertEqual(server.source_number('XLV'), 45)
