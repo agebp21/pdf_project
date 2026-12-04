@@ -1164,7 +1164,10 @@ window.addEventListener('DOMContentLoaded', () => {
   let summaryError = false, summaryChoice = null, pickedFor = null, scopeForced = false, scOpen = false;
   let chapterBusy = new Map(), chapterTimer = null, writeAll = null; const WRITE_PARALLEL = 3; const chapterFail = new Set();     // per-section writing state (owner, 2 Dec 2026)      // summary chooser (owner, 2 Dec 2026)
   const chosenPages = new Set();                                              // 1-based pages ticked in the Pages list
-  const activeSources = () => sources.filter(s => s.active);
+  // a book's own reading sources stay out of AI Ringkasan (owner, 4 Dec 2026)
+  const bookOnly = s => !!s.bookOnly || drafts.some(d => Array.isArray(d.refs) && d.refs.some(r => r.sourceId === s.id));
+  const mine = () => sources.filter(s => !bookOnly(s));
+  const activeSources = () => mine().filter(s => s.active);
   const sourceKey = () => activeSources().map(s => s.id).sort((a, b) => a - b).join(',');
   let scopeKey = '', scopeStates = {};
   function syncScope() {
@@ -3683,14 +3686,16 @@ window.addEventListener('DOMContentLoaded', () => {
   // to a different source while this one was still loading in the background.
   async function open(blob, name) {
     // the same file twice would double the text sent to the AI (and what it costs): skip it
-    const twin = sources.find(s => s.name === name && s.blob && blob && s.blob.size === blob.size);
+    const twin = sources.find(s => s.name === name && s.blob && blob && s.blob.size === blob.size && bookOnly(s) === !!window.MF_BOOK_MODE);
     if (twin) { status('#load-status', L('This file is already added.', 'File ini sudah ditambahkan.'), true); return; }
     if (!notebookTitle) { notebookTitle = name.replace(/\.pdf$/i, ''); $('#notebook-title').value = notebookTitle; }
-    const source = {id: nextId++, name, blob, pages: 0, text: {}, lang: 'id-ID', chapters: [], highlights: [], translations: {}, ocrDone: false, ocred: 0, active: true, status: L('Reading…', 'Membaca…')};
+    const source = {id: nextId++, name, blob, pages: 0, text: {}, lang: 'id-ID', chapters: [], highlights: [], translations: {}, ocrDone: false, ocred: 0, active: true, bookOnly: !!window.MF_BOOK_MODE, status: L('Reading…', 'Membaca…')};
     const first = !sources.length;
     sources.push(source); doc = source; openId = source.id;
     renderSources();
-    viewer.tab('document'); viewer.show('overview'); renderPageNav();
+    // Buat Buku (owner, 4 Dec 2026): a reference PDF is read in the background, the book stays in view (no summary chooser)
+    if (window.MF_BOOK_MODE) viewer.show('draft'); else { viewer.tab('document'); viewer.show('overview'); }
+    renderPageNav();
     status('#load-status', L('Reading the PDF…', 'Membaca PDF…'));
     $('#tools').disabled = false;
     try {
@@ -3752,7 +3757,8 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   // ---------- Sources panel: the list, opening one into the viewer, removing one.
   function renderSources() {
-    $('#sources-list').replaceChildren(...sources.map(s => {
+    const list = mine();
+    $('#sources-list').replaceChildren(...list.map(s => {
       const li = document.createElement('li'); li.className = 'src-item' + (s.id === openId ? ' open' : '');
       s.active = true;      // no tick boxes (owner, 3 Dec 2026): every file in the notebook is used; x takes one out
       const main = Object.assign(document.createElement('button'), {type: 'button', className: 'src-main', title: s.name});
@@ -3769,9 +3775,9 @@ window.addEventListener('DOMContentLoaded', () => {
       li.append(main, remove);
       return li;
     }));
-    $('#select-all-row').hidden = sources.length < 2;
-    $('#drop').hidden = sources.length > 0; $('#add-sources').hidden = sources.length === 0;
-    $('#draft-plus').hidden = sources.length === 0;
+    $('#select-all-row').hidden = list.length < 2;
+    $('#drop').hidden = list.length > 0; $('#add-sources').hidden = list.length === 0;
+    $('#draft-plus').hidden = list.length === 0;
     updateSelectAll();
     syncScope();
     renderPageNav();
@@ -3829,7 +3835,7 @@ window.addEventListener('DOMContentLoaded', () => {
     all.classList.toggle('is-on', every); all.setAttribute('aria-pressed', String(every)); all.textContent = L('All pages', 'Semua halaman');
     document.querySelectorAll('#page-nav-list .page-row>button').forEach((b, i) => { const on = chosenPages.has(i + 1); b.classList.toggle('is-picked', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   }
-  function updateSelectAll() { $('#select-all').checked = sources.length > 0 && sources.every(s => s.active); }
+  function updateSelectAll() { const list = mine(); $('#select-all').checked = list.length > 0 && list.every(s => s.active); }
   $('#select-all').addEventListener('change', () => { sources.forEach(s => s.active = $('#select-all').checked); renderSources(); remember(); });
   // Switch the viewer to an already-loaded source (no re-reading).
   async function showSource(source) {
@@ -3852,7 +3858,7 @@ window.addEventListener('DOMContentLoaded', () => {
     doc = null; openId = null;
     clearPreview();
     viewer.hide('document');
-    $('#doc').hidden = true; $('#drop').hidden = sources.length > 0;
+    $('#doc').hidden = true; $('#drop').hidden = mine().length > 0;
     ['#translate-out', '#translate-pager', '#translate-tools'].forEach(s => { $(s).hidden = true; });
   }
   // the open document's card has its own × (owner, 3 Dec 2026)
@@ -3866,8 +3872,8 @@ window.addEventListener('DOMContentLoaded', () => {
       message: L(`Remove “${sources[i].name}” from this notebook?`, `Hapus “${sources[i].name}” dari notebook ini?`),
       ok: L('Remove source', 'Hapus sumber'), cancel: L('Cancel', 'Batal'), danger: true})) return;
     const [removed] = sources.splice(i, 1);
-    if (doc === removed) { if (sources.length) await showSource(sources[0]); else closeViewer(); }
-    $('#tools').disabled = !sources.length;
+    if (doc === removed) { const next = window.MF_BOOK_MODE ? sources[0] : mine()[0]; if (next) await showSource(next); else closeViewer(); }
+    $('#tools').disabled = !mine().length;
     renderSources();
     Object.keys(scopeStates).forEach(key => { if (key.split(',').includes(String(id))) delete scopeStates[key]; });
     remember();
@@ -4168,7 +4174,7 @@ window.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('langchange', paintScChips);
   paintScChips();
   function updateChooser() {
-    const available = !!activeSources().length || !!doc;
+    const available = !window.MF_BOOK_MODE && (!!activeSources().length || !!doc);
     // the opening view: a document is open, nothing summarised, nothing asked yet: the options sit in the middle of an empty screen
     const start = available && !summary && !document.querySelector('#ask-log .msg');
     $('#summary-choose').classList.toggle('is-start', start);
@@ -4901,7 +4907,7 @@ window.addEventListener('DOMContentLoaded', () => {
       if (item) { item.title = notebookTitle || L('New notebook', 'Notebook baru'); item.savedAt = Date.now(); }
       await sessionDo('readwrite', st => { const req = st.put({
         sources: sources.map(s => ({id: s.id, name: s.name, blob: s.blob, pages: s.pages, text: s.text, originUrl: s.originUrl || '', chapters: s.chapters || [], highlights: s.highlights || [],
-          translations: s.translations || {}, ocrDone: !!s.ocrDone, ocred: s.ocred || 0, active: s.active !== false})),
+          translations: s.translations || {}, ocrDone: !!s.ocrDone, ocred: s.ocred || 0, active: s.active !== false, bookOnly: bookOnly(s)})),
         openId, notebookTitle, scopeKey, scopeStates, summary, quiz, cards, table, mindmap, infographic, asked, drafts, currentDraftId, work: window.NotebookWork ? NotebookWork.state() : null, savedAt: Date.now()}, bookKey(currentNotebookId));
         st.put(notebookIndex, 'books:' + sessionOwner); st.put(currentNotebookId, 'current:' + sessionOwner); return req; });
       renderNotebookList();
@@ -4937,17 +4943,21 @@ window.addEventListener('DOMContentLoaded', () => {
     renderDrafts();
     if (!Array.isArray(list) || !list.length) { if (currentDraftId) viewer.show('draft'); return; }
     sources = list.filter(s => s && s.blob && s.text).map(s => ({id: s.id, name: s.name, blob: s.blob, pages: s.pages, text: s.text, originUrl: s.originUrl || '', chapters: s.chapters || [],
-      highlights: s.highlights || [], translations: s.translations || {}, ocrDone: !!s.ocrDone, ocred: s.ocred || 0, active: s.active !== false, status: ''}));
+      highlights: s.highlights || [], translations: s.translations || {}, ocrDone: !!s.ocrDone, ocred: s.ocred || 0, active: s.active !== false, bookOnly: !!s.bookOnly, status: ''}));
     if (!sources.length) return;
     if (!notebookTitle) { notebookTitle = sources[0].name.replace(/\.pdf$/i, ''); $('#notebook-title').value = notebookTitle; }
     nextId = Math.max(...sources.map(s => s.id), 0) + 1;
-    openId = saved.openId && sources.some(s => s.id === saved.openId) ? saved.openId : sources[0].id;
-    doc = sources.find(s => s.id === openId);
+    const pool = window.MF_BOOK_MODE ? sources : mine();
+    openId = saved.openId && pool.some(s => s.id === saved.openId) ? saved.openId : pool[0]?.id ?? null;
+    doc = pool.find(s => s.id === openId) || null;
     renderSources();
+    paintRefs();      // the reading sources were listed before their files came back ("file dihapus"): now with them
     scopeStates = saved.scopeStates && typeof saved.scopeStates === 'object' ? saved.scopeStates : {};
-    $('#doc-name').textContent = doc.name; $('#drop').hidden = true; $('#doc').hidden = false;
-    docReady(doc, doc.ocred);
-    $('#translate-target').value = Object.keys(doc.translations).find(k => Object.keys(doc.translations[k]).length) || (doc.lang === 'en-US' ? 'id-ID' : 'en-US');
+    if (doc) {
+      $('#doc-name').textContent = doc.name; $('#drop').hidden = true; $('#doc').hidden = false;
+      docReady(doc, doc.ocred);
+      $('#translate-target').value = Object.keys(doc.translations).find(k => Object.keys(doc.translations[k]).length) || (doc.lang === 'en-US' ? 'id-ID' : 'en-US');
+    } else { $('#doc').hidden = true; $('#drop').hidden = false; }
     // Every visit starts clean (owner, 3 Dec 2026): the documents come back, the last summary and chat do not;
     // the opening view (Ringkas: length, style) sits in the middle.
     summary = null;
