@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **b1cea45 LIVE (4 Des 2026)**: AI Ringkasan chat: rujukan (hlm. N) dan [n] jadi bulatan hijau seperti buku + daftar sumber di bawah jawaban; klik membuka PDF di panel samping.
 - **635b43f LIVE (4 Des 2026)**: AI Ringkasan: klik bulatan / daftar Sumber membuka PDF sumber di panel samping kanan langsung ke halamannya (HP tetap jendela di atas).
 - **cd8651c LIVE (4 Des 2026)**: AI Ringkasan: rujukan jadi bulatan hijau bernomor (klik membuka PDF sumber di halamannya) + daftar Sumber di bawah ringkasan; banyak sumber disebut namanya.
 - **dde0ef7 LIVE (4 Des 2026)**: Ambil PDF dengan indikator proses per referensi; bila gagal ada Buka situs jurnal / Unggah PDF-nya / Coba lagi (journal.isi.ac.id menolak koneksi dari VPS).
