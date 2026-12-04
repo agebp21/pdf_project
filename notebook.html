@@ -1652,6 +1652,10 @@ window.addEventListener('DOMContentLoaded', () => {
     const x = pack[ROMAN(n) - 1]; if (!x) return all;
     return x.abstractOnly || !page ? `(${x.name})` : `(${x.name}, ${d.bookLanguage === 'en' ? 'p.' : 'hlm.'} ${page.replace(/\s+/g, '')})`;
   });
+  // explaining footnotes, like a history book (owner, 4 Dec 2026)
+  const FN_RULE = ' Catatan kaki: untuk keterangan penting yang akan mengganggu alur (latar tokoh, nama lengkap atau gelar, tanggal rinci, '
+    + 'perbedaan pendapat antarsumber, rujukan silang ke bab lain), tulis catatan kaki tepat setelah kalimatnya dengan format '
+    + '[^isi catatan 1-3 kalimat beserta rujukannya (Sumber X, hlm. N)]. Gunakan secukupnya, hanya dari isi sumber.';
   async function generateBookChapter(i, button) {
     const d = currentDraft(), refPack = d ? refsPayload(d) : [];
     const actives = d ? bookActives(d, refPack) : [];
@@ -1671,7 +1675,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const question = `Tulis hanya isi ${heading} untuk ${d.kind === 'buku' ? 'e-book' : d.kind} berjudul "${d.title}". ${bookSettings(d)} Template: ${d.bookTemplate}. Daftar bagian: ${d.bookChapters.join('; ')}. Bahasa keluaran: ${d.bookLanguage === 'en' ? 'English' : 'Bahasa Indonesia'}. Tulis uraian lengkap beberapa paragraf sesuai kebutuhan bagian dan panjang karya. Gunakan sumber terpilih dan catatan pembaca sebagai dasar; sertakan rujukan halaman hanya untuk fakta dari sumber. Jangan mengarang data, kutipan, metode penelitian, hasil, atau referensi. Tulis sebagai naskah siap terbit: jangan menulis penanda dalam kurung siku seperti [perlu dilengkapi], [perlu verifikasi], atau [perlu referensi]; bila sumber kurang, kembangkan dengan pengetahuan umum yang diterima luas dan lewati detail yang tidak pasti. Jangan ulangi judul bagian atau menulis bagian lain.${doaRule}`;
       const pack = [...actives.map(s => ({id: s.id, name: s.name.replace(/\.pdf$/i, ''), text: s.text})), ...refPack.map(x => ({id: x.id, name: x.name, text: x.text}))];
       const askPart = extra => pack.length
-        ? post('/api/ask', {mode: 'write', title: notebookTitle || title(), sources: pack, question: question + extra + refsInstruction(d, heading) + (d.prompt ? ` Instruksi pengguna: ${d.prompt}` : ''), history: [], work: window.NotebookWork ? NotebookWork.context() : ''})
+        ? post('/api/ask', {mode: 'write', title: notebookTitle || title(), sources: pack, question: question + extra + refsInstruction(d, heading) + FN_RULE + (d.prompt ? ` Instruksi pengguna: ${d.prompt}` : ''), history: [], work: window.NotebookWork ? NotebookWork.context() : ''})
         : post('/api/ask', {createFromPrompt:'section', prompt:d.prompt, question:`Tulis isi ${heading} untuk ${d.kind} berjudul "${d.title}". ${bookSettings(d)} Urutan bagian: ${d.bookChapters.join('; ')}. Ikuti instruksi pengguna. Jangan mengarang sitasi, nomor halaman, data penelitian, atau referensi.${doaRule}${extra}`, title:d.title, language:d.bookLanguage});
       const clean = r => String(r.answer || '').replace(/\[(\d+)\]/g, (m, n) => { const cite = (r.citations || []).find(c => c.n === +n); if (!cite) return m;
         const ref = refPack.find(x => x.name === cite.source);
@@ -2141,7 +2145,14 @@ window.addEventListener('DOMContentLoaded', () => {
       });
       if (run.childNodes.length) flat.push(run);
     };
-    [...box.childNodes].forEach(push);
+    // loose lines straight in the editor (text and <br> with no paragraph around them): one paragraph until the next block
+    let loose = null;
+    [...box.childNodes].forEach(n => {
+      if (n.nodeType === 3 || (n.nodeType === 1 && !BLOCKS.test(n.tagName) && !n.classList.contains('ed-media'))) { (loose = loose || document.createElement('p')).append(n.cloneNode(true)); return; }
+      if (loose) { push(loose); loose = null; }
+      push(n);
+    });
+    if (loose) push(loose);
     // a paragraph set left / centre / right ({{align:…}} before it); justified is the book's default
     const alignOf = n => { if (n.nodeType !== 1 || n.tagName === 'H2' || n.classList.contains('ed-media')) return '';
       let a = (n.style.textAlign || n.getAttribute('align') || '').toLowerCase(); a = a === 'start' ? 'left' : a === 'end' ? 'right' : a;
@@ -2349,8 +2360,10 @@ window.addEventListener('DOMContentLoaded', () => {
     // the number in the text: a small green dot (owner, 4 Dec 2026); a click opens the cited source
     + '.fn-ref a{display:inline-block;min-width:1.55em;height:1.55em;padding:0 .3em;box-sizing:border-box;border-radius:999px;background:#1E5A36;color:#fff;font:700 .6em/1.55em Arial,Helvetica,sans-serif;text-align:center;text-decoration:none;vertical-align:.7em;cursor:pointer}'
     // the notes stay for print, very small
-    + '.fn{margin:1em 0 .8em;padding-top:.35em;border-top:1px solid #D6D3D1;font-size:.66em;line-height:1.35;color:#44403C}.fn.cont{margin-top:0;padding-top:0;border-top:0}.fn-head{font-weight:700;margin-bottom:.15em}'
-    + '.fn-i{display:flex;gap:.45em;margin:.08em 0}.fn-n{flex:none;min-width:1.6em;text-align:right;font-weight:700;color:#1E5A36}.fn-i a{color:inherit;text-decoration:none}'
+    // set like a history book's notes: a small serif, justified, the number hanging on the left
+    + '.fn{margin:1.1em 0 .8em;padding-top:.45em;border-top:1px solid #D6D3D1;font:.74em/1.32 \'Times New Roman\',\'Liberation Serif\',Times,serif;color:#1C1917;text-align:justify}'
+    + '.fn.cont{margin-top:0;padding-top:0;border-top:0}.fn-head{display:none}'
+    + '.fn-i{display:grid;grid-template-columns:2.3em minmax(0,1fr);margin:0 0 .18em}.fn-n{text-align:left}.fn-i a{color:inherit;text-decoration:none}'
     + '.fn-i[data-ref],.fn-i[data-src]{cursor:pointer}.fn-i[data-ref]:hover .fn-t,.fn-i[data-src]:hover .fn-t{text-decoration:underline}';
   const doiUrl = doi => /^https?:/i.test(doi) ? doi : 'https://doi.org/' + doi.replace(/^doi:\s*/i, '');
   // "[perlu verifikasi]", "[perlu dilengkapi]", "[lengkapi: …]", "[needs verification]": notes to the writer, not book text
@@ -2378,21 +2391,61 @@ window.addEventListener('DOMContentLoaded', () => {
     // in this browser: which source and page a click opens
     const dataOf = n => { const at = n.ref ? ` data-ref="${n.ref.id}"` : n.src ? ` data-src="${escHtml(String(n.src.id))}"` : '';
       return at ? at + ` data-page="${(n.page.match(/\d+/) || ['1'])[0]}"` : ''; };
-    const body = (n, prev) => {
+    const body = (n, prev) => (n.quote ? `“${escHtml(n.quote)}” ` : '') + cite(n, prev);
+    const cite = (n, prev) => {
+      if (n.note) return n.note;
       const r = n.ref, page = n.page ? `, ${pg} ${n.page}` : '';
       // the same source as the note before: Ibid.
-      if (prev && (r ? prev.ref === r : n.src ? prev.src === n.src : prev.who === n.who)) return `Ibid.${page}.`;
+      if (prev && !prev.note && (r ? prev.ref === r : n.src ? prev.src === n.src : prev.who === n.who)) return `Ibid.${page}.`;
       if (n.src && !r) return `${escHtml(String(n.src.name || '').replace(/\.pdf$/i, ''))}${page}.`;
       const text = r && r.authors.length ? `${n.who}, <i>${escHtml(r.title.replace(/[.\s]+$/, ''))}</i>${page}.` : `${n.who}${page}`.replace(/\.?$/, '.');      // "…, t.t." keeps one dot
       const url = urlOf(n);
       return url ? `<a href="${escHtml(url)}">${text}</a>` : text;
     };
+    const citeText = x => `${x.who}${x.page ? `, ${pg} ${x.page}` : ''}`;
+    // what the source says: the sentence of the cited page(s) sharing most words with the book's sentence
+    const wordsOf = t => new Set(String(t).toLowerCase().match(/[a-z\u00c0-\u024f0-9]{4,}/g) || []);
+    const pageLines = (x, n) => { const src = x.ref ? refSource(x.ref) : x.src;
+      if (src?.text) return src.text[n - 1] || src.text[String(n - 1)] || [];
+      return x.ref?.abstract ? [x.ref.abstract] : []; };
+    const quoteFor = (x, before) => {
+      const want = wordsOf(before); if (want.size < 2) return '';
+      const nums = (x.page.match(/\d+/g) || []).map(Number), from = nums[0] || 1, to = Math.min(nums[1] || from, from + 3);
+      let best = '', score = 0;
+      for (let n = from; n <= to; n++) {
+        for (const sent of pageLines(x, n).join(' ').replace(/\s+/g, ' ').split(/(?<=[.!?])\s+/)) {
+          if (sent.length < 30) continue;
+          let sc = 0; wordsOf(sent).forEach(w => { if (want.has(w)) sc++; });
+          if (sc > score) { score = sc; best = sent; }
+        }
+      }
+      if (score < 2) return '';
+      best = best.trim();
+      return best.length > 260 ? best.slice(0, 257).replace(/\s+\S*$/, '') + '…' : best;
+    };
+    const sentenceBefore = (whole, at) => whole.slice(Math.max(0, at - 600), at).replace(/<[^>]+>/g, ' ').replace(/&\w+;/g, ' ').split(/(?<=[.!?])\s+/).pop();
+    const noteSup = inner => {
+      let first = null;
+      const text = inner.trim().replace(/\s*\(([^()<>]{2,240})\)/g, (a, c, off, str) => {
+        const parts = c.split(/\s*;\s*/).map(parse);
+        if (!parts.length || parts.some(x => !x)) return a;
+        first = first || parts.find(x => x.ref || x.src) || parts[0];
+        const prev = str.slice(0, off).trimEnd();
+        return (!prev || /[.!?;:]$/.test(prev) ? ' ' : ', ') + parts.map(citeText).join('; ');      // "…pada 12 November 1828, Louw dan De Klerck, hlm. 604" 
+      }).trim().replace(/([^.!?…"”])$/, '$1.');
+      const x = {note: text, who: '', page: first?.page || '', ref: first?.ref, src: first?.src};
+      list.push(x); const n = list.length, url = urlOf(x);
+      return `<sup class="fn-ref" data-fn="fn-${chap}-${n}"${dataOf(x)}><a href="${url ? escHtml(url) : `#fn-${chap}-${n}`}">${n}</a></sup>`;
+    };
     return {
-      mark: html => html.replace(/ ?\(([^()<>]{2,240})\)/g, (all, inner) => {
+      // explaining notes [^…] and citations (…) in one pass: numbered in the order they stand in the text
+      mark: html => html.replace(/ ?\[\^([^\[\]]{2,1500})\]| ?\(([^()<>]{2,240})\)/g, (all, note, inner, at, whole) => {
+        if (note !== undefined) return noteSup(note);
         const parts = inner.split(/\s*;\s*/).map(parse);
         if (!parts.length || parts.some(x => !x)) return all;
-        return parts.map(x => { list.push(x); const n = list.length, url = urlOf(x);
-          return `<sup class="fn-ref"${dataOf(x)}><a href="${url ? escHtml(url) : `#fn-${chap}-${n}`}">${n}</a></sup>`; }).join('');
+        const before = sentenceBefore(whole, at);
+        return parts.map(x => { x.quote = quoteFor(x, before); list.push(x); const n = list.length, url = urlOf(x);
+          return `<sup class="fn-ref" data-fn="fn-${chap}-${n}"${dataOf(x)}><a href="${url ? escHtml(url) : `#fn-${chap}-${n}`}">${n}</a></sup>`; }).join('');
       }),
       flush() {
         if (!list.length) { chap++; return ''; }
@@ -2838,90 +2891,150 @@ window.addEventListener('DOMContentLoaded', () => {
     const note = path.find(n => n.dataset && (n.dataset.ref || n.dataset.src));
     if (note) { e.preventDefault(); openCited(note.dataset); }
   });
-  async function renderDraftPages() {
-    const d = currentDraft(), host = $('#draft-pages');
-    if (!d || host.hidden) return;
-    const run = ++pagesRun;
-    const [, , pw, ph, pm, pt] = paperOf(d), MM = 96 / 25.4;
-    const W = pw * MM, H = ph * MM, k = Math.min(1, (host.clientWidth - 36) / W);
-    const cover = await coverJpegUrl(d).catch(() => '');
-    if (run !== pagesRun) return;
-    const root = pageHost();
-    const css = `:host{display:block}.pages{display:grid;justify-items:center;gap:16px}.wrap{width:${W * k}px;height:${H * k}px;position:relative}
+  // ---- the pages: one layout for the Halaman view and the PDF (owner, 4 Dec 2026: notes at the foot of their page) ----
+  function pagesCss(d, k, print) {
+    const [, , pw, ph, pm, pt] = paperOf(d), MM = 96 / 25.4, W = pw * MM, H = ph * MM;
+    return (print
+      ? `@page{size:${pw}mm ${ph}mm;margin:0}html,body{margin:0;padding:0;background:#fff}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      .pg{position:relative;width:${pw}mm;height:${ph}mm;overflow:hidden;break-after:page;page-break-after:always;background:#fff;font:${pt}pt/1.65 Arial,Helvetica,sans-serif;color:#1C1917}.pg:last-child{break-after:auto;page-break-after:auto}
+      .body{overflow:visible}`
+      : `:host{display:block}.pages{display:grid;justify-items:center;gap:16px}.wrap{width:${W * k}px;height:${H * k}px;position:relative}
       .pg{position:absolute;left:0;top:0;width:${W}px;height:${H}px;transform:scale(${k});transform-origin:0 0;background:#fff;box-shadow:0 6px 18px rgba(28,25,23,.14);overflow:hidden;font:${pt}pt/1.65 Arial,Helvetica,sans-serif;color:#1C1917}
-      .body{position:absolute;left:${pm}mm;right:${pm}mm;top:${pm}mm;bottom:${pm + 6}mm;overflow:hidden}
+      .body{overflow:hidden}`)
+      + `.body{position:absolute;left:${pm}mm;right:${pm}mm;top:${pm}mm;bottom:${pm + 6}mm;display:flex;flex-direction:column}
+      .main{flex:none}.fns{flex:none;margin-top:auto!important}.fns:empty{display:none}
       .no{position:absolute;left:0;right:0;bottom:${Math.max(6, pm / 2)}mm;text-align:center;font-size:9pt;color:#78716C}
       .cover{width:100%;height:100%;object-fit:cover;display:block}
       h1{text-align:center;font-size:21pt;line-height:1.3;margin:0 0 22mm}h1.alone{margin-top:30%}
       h2{font-size:16pt;font-weight:800;margin:0 0 .8em;break-after:avoid}p{margin:0 0 1em;overflow-wrap:anywhere}
       ${AR_CSS}${TOC_CSS}${MEDIA_CSS}${FN_CSS}.mf-fig img{max-height:${ph - 2 * pm - 30}mm}`;
+  }
+  // pour the book into pages inside `root`; returns the pages ({pg, kind}); the contents get their page numbers (2 passes)
+  function paginate(d, root, cover, k, print) {
     const book = d.kind === 'buku', structured = structuredDraft(d);
-    // pour the blocks into pages; a block taller than a page is split (children, then words)
     const layout = tocPages => {
       const pagesEl = document.createElement('div'); pagesEl.className = 'pages';
-      root.replaceChildren(Object.assign(document.createElement('style'), {textContent: css}), pagesEl);
+      root.replaceChildren(Object.assign(document.createElement('style'), {textContent: pagesCss(d, k, print)}), pagesEl);
       const list = [];
       const newPage = (kind = 'text') => {
         const wrap = Object.assign(document.createElement('div'), {className: 'wrap'});
         const pg = Object.assign(document.createElement('div'), {className: 'pg'});
         const body = Object.assign(document.createElement('div'), {className: 'body'});
-        pg.append(body); wrap.append(pg); pagesEl.append(wrap);
-        const page = {pg, body, kind}; list.push(page); return page;
+        const main = Object.assign(document.createElement('div'), {className: 'main'});
+        const fns = Object.assign(document.createElement('div'), {className: 'fn fns'});
+        body.append(main, fns); pg.append(body); wrap.append(pg); pagesEl.append(wrap);
+        const page = {pg, body, main, fns, kind}; list.push(page); return page;
       };
-      if (cover) { const c = newPage('cover'); c.body.style.inset = '0'; c.body.append(Object.assign(document.createElement('img'), {className: 'cover', src: cover, alt: ''})); }
+      if (cover) { const c = newPage('cover'); c.body.style.inset = '0'; c.main.append(Object.assign(document.createElement('img'), {className: 'cover', src: cover, alt: ''})); }
       let page = newPage(book ? 'title' : 'text');
-      const title = Object.assign(document.createElement('h1'), {textContent: d.title || L('New document', 'Dokumen baru'), className: book ? 'alone' : ''});
-      page.body.append(title);
+      page.main.append(Object.assign(document.createElement('h1'), {textContent: d.title || L('New document', 'Dokumen baru'), className: book ? 'alone' : ''}));
       if (book) page = newPage();
       const holder = document.createElement('div');
       holder.innerHTML = structured ? bookBodyHtml(d, tocPages) : `<p style="white-space:pre-wrap">${arPlain(d.text)}</p>`;
-      const over = b => b.scrollHeight > b.clientHeight + 1;
+      // the notes leave the end of the chapter: each goes to the foot of the page where its number stands
+      const notes = new Map();
+      holder.querySelectorAll('.fn .fn-i').forEach(el => notes.set(el.id, el));
+      holder.querySelectorAll('.fn').forEach(el => el.remove());
+      const syncNotes = pg => {
+        const ids = [...pg.main.querySelectorAll('.fn-ref[data-fn]')].map(x => x.dataset.fn);
+        pg.fns.replaceChildren(...ids.map(id => notes.get(id)?.cloneNode(true)).filter(Boolean));
+      };
+      const fits = () => { syncNotes(page); return page.body.scrollHeight <= page.body.clientHeight + 1; };
       const queue = [...holder.childNodes].filter(n => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim()));
       let guard = 0;
       while (queue.length && guard++ < 20000) {
         let node = queue.shift();
-        if (book && node.tagName === 'H2' && page.body.childNodes.length) page = newPage();
-        page.body.append(node);
-        if (!over(page.body)) continue;
-        node.remove();
+        if (book && node.tagName === 'H2' && page.main.childNodes.length) page = newPage();
+        page.main.append(node);
+        if (fits()) continue;
+        node.remove(); syncNotes(page);
         // a list of rows (Daftar Isi) fills the rest of this page first, the remainder goes on (owner, 4 Dec 2026)
         const rows = node.children.length > 1 && node.tagName !== 'FIGURE';
-        if (page.body.childNodes.length && node.tagName !== 'H2' && !rows) { page = newPage(); queue.unshift(node); continue; }
-        if (node.tagName === 'FIGURE') { page.body.append(node); continue; }      // a picture taller than the page stays whole
+        // a paragraph fills the rest of the page and goes on over the page, like a printed book
+        if (page.main.childNodes.length && node.tagName !== 'H2' && !rows && node.tagName !== 'P') { page = newPage(); queue.unshift(node); continue; }
+        if (node.tagName === 'FIGURE') { if (page.main.childNodes.length) { page = newPage(); } page.main.append(node); syncNotes(page); continue; }      // a picture taller than the page stays whole
         // too tall for what is left: split it
-        const busy = page.body.childNodes.length > 0;
-        const shell = node.cloneNode(false); page.body.append(shell);
+        const busy = page.main.childNodes.length > 0;
+        const shell = node.cloneNode(false); page.main.append(shell);
         const kids = [...node.childNodes];
-        if (kids.length > 1) {
+        if (kids.length > 1 && node.tagName !== 'P') {
           let i = 0;
-          for (; i < kids.length; i++) { shell.append(kids[i]); if (over(page.body)) { kids[i].remove(); break; } }
-          if (i === 0 && busy) { shell.remove(); kids.forEach(c => node.append(c)); page = newPage(); queue.unshift(node); continue; }
+          for (; i < kids.length; i++) { shell.append(kids[i]); if (!fits()) { kids[i].remove(); break; } }
+          if (i === 0 && busy) { shell.remove(); kids.forEach(c => node.append(c)); syncNotes(page); page = newPage(); queue.unshift(node); continue; }
           if (i === 0) { shell.append(kids[0]); i = 1; }
-          const rest = node.cloneNode(false); rest.classList.add('cont'); kids.slice(i).forEach(c => rest.append(c));      // the rest on the next page: no rule above the notes again
+          syncNotes(page);
+          const rest = node.cloneNode(false); rest.classList.add('cont'); kids.slice(i).forEach(c => rest.append(c));      // the rest on the next page
           if (rest.childNodes.length) { page = newPage(); queue.unshift(rest); }
         } else {
-          const words = (node.textContent || '').split(/(\s+)/);
-          let lo = 1, hi = words.length;
-          while (lo < hi) { const mid = Math.ceil((lo + hi) / 2); shell.textContent = words.slice(0, mid).join(''); if (over(page.body)) hi = mid - 1; else lo = mid; }
-          shell.textContent = words.slice(0, Math.max(1, lo)).join('');
-          const restText = words.slice(Math.max(1, lo)).join('');
-          if (restText.trim()) { const rest = node.cloneNode(false); rest.textContent = restText.trimStart(); page = newPage(); queue.unshift(rest); }
+          // a paragraph: by words, keeping its marks (bold, notes …) — the pieces are cut from the HTML, not from plain text
+          const pieces = paraPieces(node);
+          let lo = 0, hi = pieces.length;
+          const take = n => { shell.innerHTML = pieces.slice(0, n).join(''); };
+          while (lo < hi) { const mid = Math.ceil((lo + hi) / 2); take(mid); if (fits()) lo = mid; else hi = mid - 1; }
+          if (lo === 0 && busy) { shell.remove(); syncNotes(page); page = newPage(); queue.unshift(node); continue; }
+          lo = Math.max(1, lo); take(lo); syncNotes(page);
+          const restHtml = pieces.slice(lo).join('');
+          if (restHtml.replace(/<[^>]+>/g, '').trim()) { const rest = node.cloneNode(false); rest.innerHTML = restHtml.replace(/^(\s|<br>)+/, ''); page = newPage(); queue.unshift(rest); }
         }
       }
-      // numbers at the foot (not on the cover / title page): the physical page, as in the PDF
+      list.forEach(pg => syncNotes(pg));
+      // numbers at the foot (not on the cover / title page): the physical page
       list.forEach((pg, i) => { if (pg.kind === 'text') pg.pg.append(Object.assign(document.createElement('div'), {className: 'no', textContent: String(i + 1)})); });
       return list;
     };
     let list = layout(null);
-    // the contents with their page numbers: where each heading landed, then lay out once more
     const tocBlock = structured && d.bookFront?.toc ? (d.text.match(/(?:^|\n)(?:Daftar Isi|Table of Contents)[ \t]*\n\n((?:•[^\n]*\n?)+)/) || [])[1] : '';
     if (tocBlock) {
       const found = new Map();
-      list.forEach((pg, i) => pg.body.querySelectorAll('h2').forEach(h => { const t = h.textContent.trim().toLowerCase(); if (!found.has(t) || /^(daftar pustaka|references)$/.test(t)) found.set(t, i + 1); }));
+      list.forEach((pg, i) => pg.main.querySelectorAll('h2').forEach(h => { const t = h.textContent.trim().toLowerCase(); if (!found.has(t) || /^(daftar pustaka|references)$/.test(t)) found.set(t, i + 1); }));
       const numbers = tocBlock.trim().split('\n').map(l => found.get(tocTarget(l.trim()).toLowerCase()) || 0);
       if (numbers.some(Boolean)) list = layout(numbers);
     }
+    return list;
+  }
+  // a paragraph's HTML cut into words, each piece carrying the open tags around it (so a split keeps bold, notes, links)
+  function paraPieces(node) {
+    const out = [];
+    const walk = (n, open) => {
+      if (n.nodeType === 3) {
+        n.nodeValue.split(/(?<=\s)/).forEach(w => { if (w) out.push(open.map(t => t[0]).join('') + escHtml(w) + open.map(t => t[1]).reverse().join('')); });
+        return;
+      }
+      if (n.nodeType !== 1) return;
+      const tag = n.tagName.toLowerCase();
+      if (tag === 'br') { out.push('<br>'); return; }
+      const attrs = [...n.attributes].map(a => ` ${a.name}="${escHtml(a.value).replace(/"/g, '&quot;')}"`).join('');
+      if (n.classList.contains('fn-ref') || tag === 'img' || tag === 'figure' || n.classList.contains('ar')) { out.push(open.map(t => t[0]).join('') + n.outerHTML + open.map(t => t[1]).reverse().join('')); return; }      // a note number / picture / Arabic line stays whole
+      const pair = [`<${tag}${attrs}>`, `</${tag}>`];
+      n.childNodes.forEach(c => walk(c, [...open, pair]));
+    };
+    node.childNodes.forEach(c => walk(c, []));
+    // a note number sticks to the word before it
+    for (let i = out.length - 1; i > 0; i--) if (/^(<[^>]+>)*<sup class="fn-ref/.test(out[i]) && !/\s(<\/[^>]+>)*$/.test(out[i - 1])) { out[i - 1] += out[i]; out.splice(i, 1); }
+    return out;
+  }
+  async function renderDraftPages() {
+    const d = currentDraft(), host = $('#draft-pages');
+    if (!d || host.hidden) return;
+    const run = ++pagesRun;
+    const [, , pw] = paperOf(d), W = pw * 96 / 25.4, k = Math.min(1, (host.clientWidth - 36) / W);
+    const cover = await coverJpegUrl(d).catch(() => '');
+    if (run !== pagesRun) return;
+    const list = paginate(d, pageHost(), cover, k, false);
     $('#draft-pages-note').textContent = L(`${list.length} pages · ${paperOf(d)[1]} · Click "Edit text" to change the text.`, `${list.length} halaman · ${paperOf(d)[0]} · Klik "Edit teks" untuk mengubah tulisan.`);
+  }
+  // the same pages, printed one per sheet: the PDF is what the Halaman view shows
+  async function pagesHtml(d) {
+    const cover = await coverJpegUrl(d).catch(() => '');
+    const box = Object.assign(document.createElement('div'), {style: 'position:fixed;left:-20000px;top:0;visibility:hidden;pointer-events:none'});
+    document.body.append(box);
+    try {
+      const root = box.attachShadow({mode: 'open'});
+      const list = paginate(d, root, cover, 1, true);
+      const esc = t => String(t).replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]));
+      return `<!doctype html><html lang="${d.bookLanguage === 'en' ? 'en' : 'id'}"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>${pagesCss(d, 1, true)}</style></head><body>`
+        + list.map(x => x.pg.outerHTML).join('') + '</body></html>';
+    } finally { box.remove(); }
   }
   async function headingPages(pdfBlob, headings) {
     if (!window.pdfjsLib) return [];
@@ -2945,18 +3058,18 @@ window.addEventListener('DOMContentLoaded', () => {
     const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
     const cover = await coverJpegUrl(d).catch(() => '');
     const htmlFor = tocPages => `<!doctype html><html lang="${d.bookLanguage === 'en' ? 'en' : 'id'}"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>${cover ? coverCss(d) : ''}body{font:12pt/1.65 Arial,Helvetica,sans-serif;color:#1C1917}h1{text-align:center;font-size:21pt;line-height:1.3;margin:0 0 22mm}h2{font-size:16pt;break-after:avoid;margin:2em 0 .8em}article{overflow-wrap:anywhere}article.plain{white-space:pre-wrap}${AR_CSS}${TOC_CSS}${MEDIA_CSS}${FN_CSS}p{margin:0 0 1em}${pageCss(d)}</style></head><body>${coverSection(cover)}<h1>${esc(d.title)}</h1><article class="${structuredDraft(d) ? '' : 'plain'}">${structuredDraft(d) ? bookBodyHtml(d, tocPages) : arPlain(d.text)}</article></body></html>`;
-    const toServer = async html => {
+    const toServer = async (html, margin = paperOf(d)[4]) => {
       const c = await caps();
-      const response = await fetch('/api/convert/html-to-pdf', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'text/html; charset=utf-8','X-Build-Token':c.token,'X-Filename':'document.html','X-Page-Size':'a4','X-Margin':String(paperOf(d)[4])}, body:html});
+      const response = await fetch('/api/convert/html-to-pdf', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'text/html; charset=utf-8','X-Build-Token':c.token,'X-Filename':'document.html','X-Page-Size':'a4','X-Margin':String(margin)}, body:html});
       if (!response.ok) { const data = await response.json().catch(() => ({})); throw Object.assign(Error(data.error || L('Could not create the PDF.', 'PDF gagal dibuat.')), {status:response.status,upgrade:data.upgrade}); }
       return response.blob();
     };
-    let pdf, onServer = true;
-    try { pdf = await toServer(htmlFor(null)); }
+    let pdf, onServer = true, paged = false;
+    try { pdf = await toServer(await pagesHtml(d), 0); paged = true; }
     catch (e) { if (e.status && ![502,503,504].includes(e.status)) throw e; pdf = await draftPdfInBrowser(d); onServer = false; }
     // Daftar Isi with page numbers: read where each part landed, then print once more with the numbers
     const tocBlock = structuredDraft(d) && d.bookFront?.toc ? (d.text.match(/(?:^|\n)(?:Daftar Isi|Table of Contents)[ \t]*\n\n((?:•[^\n]*\n?)+)/) || [])[1] : '';
-    if (onServer && tocBlock) {
+    if (onServer && !paged && tocBlock) {
       try {
         const lines = tocBlock.trim().split('\n').map(l => l.trim()).filter(Boolean);
         const pages = await headingPages(pdf, lines.map(tocTarget));
@@ -2964,7 +3077,7 @@ window.addEventListener('DOMContentLoaded', () => {
       } catch (e) {}      // without numbers is still a good PDF
     }
     if ((await pdf.slice(0,5).text()) !== '%PDF-') throw Error(L('The PDF is invalid.', 'PDF yang dihasilkan tidak valid.'));
-    if (onServer && structuredDraft(d)) pdf = await numberPages(pdf, (cover ? 1 : 0) + (d.kind === 'buku' ? 1 : 0)).catch(() => pdf);
+    if (onServer && !paged && structuredDraft(d)) pdf = await numberPages(pdf, (cover ? 1 : 0) + (d.kind === 'buku' ? 1 : 0)).catch(() => pdf);
     const name = (d.title.trim() || L('New document', 'Dokumen baru')).replace(/[\\/:*?"<>|]+/g,'-').slice(0,120) + '.pdf';
     return {pdf, name};
   }
