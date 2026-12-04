@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **b96e96d LIVE (4 Des 2026)**: catatan kaki dirapikan (kata pecah OCR disambung, nomor sumber di awal kutipan dibuang, nama sumber dari nama file dirapikan).
 - **277a2c2 LIVE (4 Des 2026)**: label Judul, indikator unggah sumber bacaan, sorotan hijau menu kiri ikut jenis, tombol Cari literatur, bulatan catatan kaki menuju catatannya.
 - **4 Des 2026 — LIVE (buku besar tidak terpotong saat refresh, 6f6ed78):** restoreSession memotong teks draf ke 100.000 karakter (bab ke-4 dst. dan Daftar Pustaka hilang setelah refresh); batas jadi 3.000.000. Teks lengkap kembali bila notebook belum disimpan ulang sejak refresh. Backup `/root/pdf_project-code-backup-20261204-1150.tgz`.
 - **4 Des 2026 — LIVE (sumber berbahasa asing, 3068915):** rujukan dari sumber berbahasa lain ditulis sebagai catatan kaki berisi kalimat asli + (terj.: ...) + sumber/halaman; kalimat asli dicek ke teks halaman PDF, bila tidak ditemukan kutipan dan terjemahan dibuang (rujukan tetap). Backup `/root/pdf_project-code-backup-20261204-1118.tgz`.
