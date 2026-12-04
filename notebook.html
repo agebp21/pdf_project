@@ -1439,9 +1439,12 @@ window.addEventListener('DOMContentLoaded', () => {
   const surname = full => { const parts = String(full).trim().split(/ +/).filter(Boolean); return parts[parts.length - 1] || ''; };
   const noYear = d => d.bookLanguage === 'en' ? 'n.d.' : 't.t.';
   // the in-text label the AI uses: (Mashudi, 2018), (Shaliha & Doriza, 2020), (Siregar dkk., 2021)
-  function refLabel(r, d) {
-    const a = r.authors, year = r.year || noYear(d), etal = d.bookLanguage === 'en' ? 'et al.' : 'dkk.';
-    const who = !a.length ? (r.title.split(/ +/).slice(0, 4).join(' ') + (r.title.split(/ +/).length > 4 ? '…' : ''))
+  // an uploaded file's name standing as its title: "478138355-Kuasa-Ramalan-Jilid-1-pdf" -> "Kuasa Ramalan Jilid 1"
+  const tidyTitle = t => { t = String(t || ''); if (/\s/.test(t.trim())) return t;
+    return t.replace(/\.pdf$/i, '').replace(/^\d{5,}[-_ ]+/, '').replace(/[-_.]pdf$/i, '').replace(/[-_]+/g, ' ').trim() || t; };
+  function refLabel(r, d, raw) {
+    const a = r.authors, year = r.year || noYear(d), etal = d.bookLanguage === 'en' ? 'et al.' : 'dkk.', title = raw ? r.title : tidyTitle(r.title);
+    const who = !a.length ? (title.split(/ +/).slice(0, 4).join(' ') + (title.split(/ +/).length > 4 ? '…' : ''))
       : a.length === 1 ? surname(a[0]) : a.length === 2 ? `${surname(a[0])} & ${surname(a[1])}` : `${surname(a[0])} ${etal}`;
     return `${who}, ${year}`;
   }
@@ -1450,7 +1453,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const a = r.authors.map(apaName).filter(Boolean);
     const who = !a.length ? '' : a.length === 1 ? a[0] : a.length <= 20 ? a.slice(0, -1).join(', ') + ', & ' + a[a.length - 1] : a.slice(0, 19).join(', ') + ', … ' + a[a.length - 1];
     const year = `(${r.year || noYear(d)}).`;
-    const title = r.title.replace(/[.\s]+$/, '') + '.';
+    const title = tidyTitle(r.title).replace(/[.\s]+$/, '') + '.';
     let where = '';
     if (r.journal) where = ` ${r.journal}${r.volume ? ', ' + r.volume + (r.issue ? `(${r.issue})` : '') : ''}${r.pages ? ', ' + r.pages : ''}.`;
     else if (r.publisher) where = ` ${r.publisher}.`;
@@ -2397,11 +2400,40 @@ window.addEventListener('DOMContentLoaded', () => {
   const doiUrl = doi => /^https?:/i.test(doi) ? doi : 'https://doi.org/' + doi.replace(/^doi:\s*/i, '');
   // "[perlu verifikasi]", "[perlu dilengkapi]", "[lengkapi: …]", "[needs verification]": notes to the writer, not book text
   const NEED_MARK = /[ \t]*\[(?:perlu|lengkapi|needs?|to be|verify|verifikasi)\b[^\]\n]{0,80}\]/gi;
+  // OCR of some PDFs breaks words apart ("J oyokusum o", "ham pir", "m enirukan"): the pieces join back when the whole word
+  // stands in the book or its sources and a piece is not itself a word of the book (owner, 4 Dec 2026)
+  const vocabCount = (t, into = new Map()) => { for (const w of String(t).toLowerCase().match(/\p{L}+/gu) || []) into.set(w, (into.get(w) || 0) + 1); return into; };
+  const srcVocabs = new WeakMap(), bookVocabs = new WeakMap();
+  const srcVocab = text => { if (!text || typeof text !== 'object') return null; let v = srcVocabs.get(text);
+    if (!v) { v = new Map(); for (const lines of Object.values(text)) vocabCount(Array.isArray(lines) ? lines.join(' ') : lines, v); srcVocabs.set(text, v); }
+    return v; };
+  const bookVocab = d => { const t = String(d.text || ''), c = bookVocabs.get(d); if (c && c.t === t) return c.v;
+    const v = vocabCount(t.replace(/\[\^[^\]]*\]/g, ' ').replace(/\{\{[^}]*\}\}/g, ' ')); bookVocabs.set(d, {t, v}); return v; };
+  const MONTH_START = /^(jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)/i;
+  function ocrTidy(t, book, srcs) {
+    t = String(t).replace(/(\d)\s*([–—])\s*(\d)/g, '$1$2$3').replace(/(\d) +- *(\d)|(\d)- +(\d)/g, (a, x, y, z, w) => (x || z) + '–' + (y || w));
+    const inAll = w => (book.get(w) || 0) + srcs.reduce((n, v) => n + (v.get(w) || 0), 0);
+    const parts = t.split(/(\p{L}+)/u);      // odd places: words; even: what stands between
+    for (let i = 1; i < parts.length; i += 2) {
+      for (const k of [3, 2]) {
+        const end = i + 2 * (k - 1); if (end >= parts.length) continue;
+        let w = parts[i], ok = true;
+        for (let j = i + 2; j <= end; j += 2) { if (!/^ +$/.test(parts[j - 1]) || !/^\p{Ll}/u.test(parts[j])) { ok = false; break; } w += parts[j]; }
+        if (!ok || w.length < 4 || !inAll(w.toLowerCase())) continue;
+        let piece = false; for (let j = i; j <= end; j += 2) if (!book.get(parts[j].toLowerCase())) piece = true;
+        if (!piece) continue;
+        parts.splice(i, end - i + 1, w); break;
+      }
+    }
+    return parts.join('');
+  }
   function footnoter(d) {
     const en = d.bookLanguage === 'en', pg = en ? 'p.' : 'hlm.';
-    const known = refsOf(d).map(r => ({r, key: escHtml(refLabel(r, d)).toLowerCase()}));
+    const known = refsOf(d).flatMap(r => [{r, key: escHtml(refLabel(r, d)).toLowerCase()}, {r, key: escHtml(refLabel(r, d, true)).toLowerCase()}]);
     const pageRe = /^(.+?),\s*(?:hlm|hal|h|pp?)\.\s*(\d+(?:\s*[-–]\s*\d+)?)$/i;
     const pack = bookPack(d);
+    const vBook = bookVocab(d), vSrcs = [...new Set(pack.map(x => x.ref ? refSource(x.ref) : x.src).filter(Boolean))].map(x => srcVocab(x.text)).filter(Boolean);
+    const tidy = t => ocrTidy(t, vBook, vSrcs);
     const parse = part => {
       const m = part.trim().match(pageRe);
       let who = (m ? m[1] : part).trim();
@@ -2409,7 +2441,8 @@ window.addEventListener('DOMContentLoaded', () => {
       const num = who.match(/^(?:Sumber|Source)\s+(\d+|[IVX]{1,5})$/i), byNum = num && pack[ROMAN(num[1]) - 1];
       if (byNum) who = escHtml(byNum.ref ? refLabel(byNum.ref, d) : byNum.name);
       const ref = byNum?.ref || known.find(k => k.key === who.toLowerCase())?.r;
-      const src = byNum?.src || (!ref && m ? sources.find(x => escHtml(String(x.name || '').replace(/\.pdf$/i, '')).toLowerCase() === who.toLowerCase()) : null);
+      const src = byNum?.src || (!ref && m ? sources.find(x => [String(x.name || '').replace(/\.pdf$/i, ''), tidyTitle(x.name)].some(t => escHtml(t).toLowerCase() === who.toLowerCase())) : null);
+      if (src && !ref && !byNum) who = escHtml(tidyTitle(src.name));
       if (!m && !ref) return null;      // "(1945)", "(lihat di atas)": not a citation
       return {who, page: m ? m[2].replace(/\s+/g, '') : '', ref, src};
     };
@@ -2426,8 +2459,8 @@ window.addEventListener('DOMContentLoaded', () => {
       const r = n.ref, page = n.page ? `, ${pg} ${n.page}` : '';
       // the same source as the note before: Ibid.
       if (prev && !prev.note && (r ? prev.ref === r : n.src ? prev.src === n.src : prev.who === n.who)) return `Ibid.${page}.`;
-      if (n.src && !r) return `${escHtml(String(n.src.name || '').replace(/\.pdf$/i, ''))}${page}.`;
-      const text = r && r.authors.length ? `${n.who}, <i>${escHtml(r.title.replace(/[.\s]+$/, ''))}</i>${page}.` : `${n.who}${page}`.replace(/\.?$/, '.');      // "…, t.t." keeps one dot
+      if (n.src && !r) return `${escHtml(tidyTitle(n.src.name))}${page}.`;
+      const text = r && r.authors.length ? `${n.who}, <i>${escHtml(tidyTitle(r.title).replace(/[.\s]+$/, ''))}</i>${page}.` : `${n.who}${page}`.replace(/\.?$/, '.');      // "…, t.t." keeps one dot
       const url = urlOf(n);
       return url ? `<a href="${escHtml(url)}">${text}</a>` : text;
     };
@@ -2449,7 +2482,7 @@ window.addEventListener('DOMContentLoaded', () => {
         }
       }
       if (score < 2) return '';
-      best = best.trim();
+      best = tidy(best.trim()).replace(/^\d{1,3}\s+(?=\p{Lu}\p{L}*)/u, (a, at, str) => MONTH_START.test(str.slice(a.length)) ? a : '');
       return best.length > 260 ? best.slice(0, 257).replace(/\s+\S*$/, '') + '…' : best;
     };
     const sentenceBefore = (whole, at) => whole.slice(Math.max(0, at - 600), at).replace(/<[^>]+>/g, ' ').replace(/&\w+;/g, ' ').split(/(?<=[.!?])\s+/).pop();
@@ -2476,7 +2509,7 @@ window.addEventListener('DOMContentLoaded', () => {
         const prev = str.slice(0, off).trimEnd();
         return (!prev || /[.!?;:)"”]$/.test(prev) ? ' ' : ', ') + parts.map(citeText).join('; ');      // "…pada 12 November 1828, Louw dan De Klerck, hlm. 604" 
       }).trim().replace(/([^.!?…"”])$/, '$1.');
-      const x = {note: verifyQuote(text, first).replace(/^[\s,;]+/, ''), who: '', page: first?.page || '', ref: first?.ref, src: first?.src};
+      const x = {note: tidy(verifyQuote(text, first).replace(/^[\s,;]+/, '')), who: '', page: first?.page || '', ref: first?.ref, src: first?.src};
       list.push(x); const n = list.length, url = urlOf(x);
       return `<sup class="fn-ref" data-fn="fn-${chap}-${n}"${dataOf(x)}><a href="#fn-${chap}-${n}">${n}</a></sup>`;
     };
