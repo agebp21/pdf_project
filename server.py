@@ -976,9 +976,11 @@ def create_from_prompt(data):
     system = ('Kamu membantu menulis e-book, artikel, atau jurnal dari instruksi pengguna. '
               'Tidak ada dokumen sumber yang dilampirkan. Jangan mengarang sitasi, nomor halaman, '
               'daftar pustaka, kutipan langsung, data penelitian, atau hasil riset. '
-              'Untuk klaim sejarah atau akademik yang spesifik dan belum diverifikasi, gunakan bahasa hati-hati '
-              'atau penanda [perlu verifikasi]. Untuk bagian metode/hasil jurnal tanpa penelitian asli, '
-              'berikan kerangka dan tandai [perlu dilengkapi]. '
+              # a finished text, no "[perlu verifikasi]" markers (owner, 4 Dec 2026)
+              'Tulis sebagai naskah siap terbit: pakai fakta yang diterima luas oleh para ahli; untuk detail yang '
+              'diperdebatkan gunakan bahasa hati-hati (mis. "menurut sebagian sejarawan"), dan lewati detail yang tidak pasti. '
+              'Jangan menulis penanda dalam kurung siku seperti [perlu verifikasi] atau [perlu dilengkapi]. '
+              'Untuk bagian metode/hasil jurnal tanpa penelitian asli, uraikan rancangan yang lazim tanpa mengarang angka. '
               f'Jawab dalam {lang} kecuali pengguna meminta bahasa atau aksara lain. {SCRIPT_RULE}')
     if data['createFromPrompt'] == 'outline':
         system += (' Hasilkan HANYA judul bagian yang spesifik dan tidak berulang, sebanyak yang diminta pengguna '

@@ -289,6 +289,12 @@
   .draft-view .dv-add{border-style:dashed}
   .draft-preview-box iframe{display:block;width:100%;height:calc(100dvh - 210px);min-height:60vh;border:1px solid #E4DED0;border-radius:12px;background:#fff}
   .draft-preview-box .status{margin:6px 0}
+  .cited-back{position:fixed;inset:0;z-index:1000;background:rgba(28,25,23,.45);display:grid;place-items:center;padding:16px}
+  .cited-box{width:min(920px,100%);height:min(92vh,1100px);background:#fff;border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+  .cited-top{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-bottom:1px solid #E4DED0;font:700 14px 'Plus Jakarta Sans',system-ui,sans-serif;color:#1C1917}
+  .cited-top b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cited-x{width:32px;height:32px;border:1px solid #E4DED0;border-radius:8px;background:#fff;font:700 18px/1 system-ui,sans-serif;cursor:pointer}
+  .cited-box iframe{flex:1;width:100%;border:0}
   /* Split with the e-book, book mode (owner, 3 Dec 2026): the form on the left, the pages / text on the right */
   .book-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
   .book-split>div{min-width:0}
@@ -380,6 +386,10 @@
   .book-drag{cursor:grab;touch-action:none}
   .book-chapter .chap-state{flex:none;min-width:0;font:700 11px 'Plus Jakarta Sans',sans-serif;color:#15803D;white-space:nowrap}
   .book-chapter .chap-state:empty{display:none}
+  .book-chapter button.chap-enh{flex:none;padding:7px 9px;font-size:14px;line-height:1}
+  .book-chapter button.chap-enh.working{animation:chapEnh 1s ease-in-out infinite alternate}
+  @keyframes chapEnh{to{opacity:.35}}
+  @media(prefers-reduced-motion:reduce){.book-chapter button.chap-enh.working{animation:none;opacity:.5}}
   .book-chapter .chap-state.working{color:#C2410C}.book-chapter .chap-state.bad{color:#B42318}.book-chapter .chap-state.queued{color:#78716C}
   .book-chapter.is-writing{background:linear-gradient(90deg,#FFF3EA,#FFFFFF,#FFF3EA);background-size:200% 100%;animation:chapwork 1.6s linear infinite;border-radius:10px;outline:1px solid #FFD2B8;outline-offset:3px}
   @keyframes chapwork{to{background-position:-200% 0}}
@@ -1294,6 +1304,27 @@ window.addEventListener('DOMContentLoaded', () => {
     d.text = prefix + bodies.map((part, i) => chapterHeading(d, i) + part).join('');
     $('#draft-text').innerText = d.text; renderBookChapters(); remember();
   }
+  // the writer's own words for a chapter -> one clear, specific title that fits the book (100 credits, like any AI request)
+  async function enhanceChapter(d, i, input, button) {
+    const idea = input.value.trim();
+    if (idea.length < 3) { status('#draft-status', L('Type your idea for this chapter in the box first.', 'Ketik ide bab ini di kotaknya dulu.'), true); input.focus(); return; }
+    button.disabled = true; button.classList.add('working');
+    status('#draft-status', L(`Improving the title of chapter ${i + 1}…`, `Memperbaiki judul bab ${i + 1}…`));
+    try {
+      const c = await caps(); if (c.paywall && !c.entitlements?.includes('ai')) { location.href = '/harga'; return; }
+      const others = d.bookChapters.map((t, k) => k === i ? null : `${k + 1}. ${t}`).filter(Boolean).join('; ');
+      const r = await post('/api/ask', {createFromPrompt: 'outline', prompt: (d.prompt || d.title || idea).padEnd(8, ' '),
+        question: `Perbaiki SATU judul bab ke-${i + 1} untuk ${d.kind === 'buku' ? 'e-book' : d.kind} berjudul "${d.title}". Ide/keinginan penulis untuk bab ini: "${idea}". `
+          + `Ikuti maksud penulis, buat judul yang spesifik, jelas, dan menarik (paling banyak 12 kata), sesuai gaya judul bab lain, dan tidak mengulang bab lain: ${others}. Hasilkan tepat 1 judul.`,
+        title: d.title, language: d.bookLanguage});
+      const next = outlineTitles(r.answer, 1)[0];
+      if (!next) throw Error(L('The AI gave no title. Try again.', 'AI belum memberi judul. Coba lagi.'));
+      if (!d.bookChapters || currentDraftId !== d.id) return;
+      input.value = next; input.dispatchEvent(new Event('change'));
+      status('#draft-status', L(`Chapter ${i + 1} title improved. Click "Write with AI" to (re)write its text.`, `Judul bab ${i + 1} sudah diperbaiki. Klik "Tulis dengan AI" untuk menulis (ulang) isinya.`));
+    } catch (e) { failed('#draft-status', e); }
+    finally { button.disabled = false; button.classList.remove('working'); }
+  }
   function renderBookChapters() {
     { const d = currentDraft(); if (d) { syncFront(d); paintBookParts(); } }
     const d = currentDraft(), list = $('#book-chapters'); list.replaceChildren();
@@ -1337,7 +1368,11 @@ window.addEventListener('DOMContentLoaded', () => {
         for (let index = i; index < d.bookChapters.length; index++) d.text = d.text.replace(oldHeadings[index + 1], chapterHeading(d, index));
         $('#draft-text').innerText = d.text; renderBookChapters(); remember();
       });
-      row.append(drag, number, input, stateEl, up, down, generate, remove); list.append(row);
+      const enhance = document.createElement('button'); enhance.type = 'button'; enhance.className = 'chap-enh'; enhance.textContent = '✨';
+      enhance.title = L('Improve this title with AI: type your idea in the box, then click', 'Perbaiki judul ini dengan AI: ketik ide Anda di kotak, lalu klik');
+      enhance.setAttribute('aria-label', L(`Improve section ${i + 1} title with AI`, `Perbaiki judul bagian ${i + 1} dengan AI`));
+      enhance.addEventListener('click', () => enhanceChapter(d, i, input, enhance));
+      row.append(drag, number, input, enhance, stateEl, up, down, generate, remove); list.append(row);
     });
     paintChapterRows();
   }
@@ -1569,7 +1604,7 @@ window.addEventListener('DOMContentLoaded', () => {
       return {id: 'ref' + n, name: refLabel(r, d), text: {1: [r.title + '. ' + r.abstract]}, ref: r, abstractOnly: true};
     }).filter(Boolean);
   }
-  const refsInstruction = (d, heading) => refsOf(d).length ? ` Landasan teori: gunakan referensi berlabel (Penulis, Tahun) sebagai dasar teori karya ini. Analisis teori/konsep dari referensi itu, bandingkan bila relevan, dan terapkan pada topik ${heading}. Kutip dengan gaya APA 7 di dalam teks, mis. (${refLabel(refsOf(d)[0], d)}). Jangan mengutip atau menyebut referensi lain di luar daftar ini; bila teori yang dibutuhkan tidak ada di referensi, tulis [perlu referensi].` + (/teori|pustaka|literatur|kajian|theor|literature/i.test(heading) ? ' Bagian ini adalah landasan teori / tinjauan pustaka: uraikan teori utama dari setiap referensi satu per satu, lalu tutup dengan kerangka berpikir yang menghubungkannya.' : '') : '';
+  const refsInstruction = (d, heading) => refsOf(d).length ? ` Landasan teori: gunakan referensi berlabel (Penulis, Tahun) sebagai dasar teori karya ini. Analisis teori/konsep dari referensi itu, bandingkan bila relevan, dan terapkan pada topik ${heading}. Kutip dengan gaya APA 7 di dalam teks, mis. (${refLabel(refsOf(d)[0], d)}). Jangan mengutip atau menyebut referensi lain di luar daftar ini; bila teori yang dibutuhkan tidak ada di referensi, uraikan tanpa sitasi (tanpa penanda dalam kurung siku).` + (/teori|pustaka|literatur|kajian|theor|literature/i.test(heading) ? ' Bagian ini adalah landasan teori / tinjauan pustaka: uraikan teori utama dari setiap referensi satu per satu, lalu tutup dengan kerangka berpikir yang menghubungkannya.' : '') : '';
 
   async function generateBookChapter(i, button) {
     const d = currentDraft(), refPack = d ? refsPayload(d) : [];
@@ -1587,7 +1622,7 @@ window.addEventListener('DOMContentLoaded', () => {
     try {
       const c = await caps(); if (c.paywall && !c.entitlements?.includes('ai')) { location.href = '/harga'; return; }
       const doaRule = d.bookTemplate === 'doa' || /\b(doa|do'a|ayat|hadis|hadits|zikir|dzikir|surat|surah|arab)\b/i.test(d.prompt || '') ? ' Untuk setiap doa: judul doa, teks Arab lengkap berharakat di barisnya sendiri, baris "Latin: ...", baris "Artinya: ...", dan sumber hadis/ayat bila diketahui pasti.' : '';
-      const question = `Tulis hanya isi ${heading} untuk ${d.kind === 'buku' ? 'e-book' : d.kind} berjudul "${d.title}". ${bookSettings(d)} Template: ${d.bookTemplate}. Daftar bagian: ${d.bookChapters.join('; ')}. Bahasa keluaran: ${d.bookLanguage === 'en' ? 'English' : 'Bahasa Indonesia'}. Tulis uraian lengkap beberapa paragraf sesuai kebutuhan bagian dan panjang karya. Gunakan sumber terpilih dan catatan pembaca sebagai dasar; sertakan rujukan halaman hanya untuk fakta dari sumber. Jangan mengarang data, kutipan, metode penelitian, hasil, atau referensi. Bila sumber kurang, tulis [perlu dilengkapi] pada bagian yang belum didukung. Jangan ulangi judul bagian atau menulis bagian lain.${doaRule}`;
+      const question = `Tulis hanya isi ${heading} untuk ${d.kind === 'buku' ? 'e-book' : d.kind} berjudul "${d.title}". ${bookSettings(d)} Template: ${d.bookTemplate}. Daftar bagian: ${d.bookChapters.join('; ')}. Bahasa keluaran: ${d.bookLanguage === 'en' ? 'English' : 'Bahasa Indonesia'}. Tulis uraian lengkap beberapa paragraf sesuai kebutuhan bagian dan panjang karya. Gunakan sumber terpilih dan catatan pembaca sebagai dasar; sertakan rujukan halaman hanya untuk fakta dari sumber. Jangan mengarang data, kutipan, metode penelitian, hasil, atau referensi. Tulis sebagai naskah siap terbit: jangan menulis penanda dalam kurung siku seperti [perlu dilengkapi], [perlu verifikasi], atau [perlu referensi]; bila sumber kurang, kembangkan dengan pengetahuan umum yang diterima luas dan lewati detail yang tidak pasti. Jangan ulangi judul bagian atau menulis bagian lain.${doaRule}`;
       const pack = [...actives.map(s => ({id: s.id, name: s.name.replace(/\.pdf$/i, ''), text: s.text})), ...refPack.map(x => ({id: x.id, name: x.name, text: x.text}))];
       const askPart = extra => pack.length
         ? post('/api/ask', {mode: 'write', title: notebookTitle || title(), sources: pack, question: question + extra + refsInstruction(d, heading) + (d.prompt ? ` Instruksi pengguna: ${d.prompt}` : ''), history: [], work: window.NotebookWork ? NotebookWork.context() : ''})
@@ -1596,6 +1631,7 @@ window.addEventListener('DOMContentLoaded', () => {
         const ref = refPack.find(x => x.name === cite.source);
         return ref?.abstractOnly ? `(${cite.source})` : `(${cite.source}, ${d.bookLanguage === 'en' ? 'p.' : 'hlm.'} ${cite.page})`; })
         .replace(/ ?\((?:di luar sumber|outside the sources?|di luar buku)\)/gi, '')      // a book does not mark general knowledge
+        .replace(NEED_MARK, '')
         .trim()
         // a first line that only repeats a section title (this one or another): dropped
         .replace(/^([^\n]{2,120})\n+/, (all, first) => d.bookChapters.some(t => t.trim().toLowerCase() === first.replace(/^(?:Bab|Chapter|Bagian|Section)\s+\d+:\s*/i, '').trim().toLowerCase()) ? '' : all);
@@ -2121,7 +2157,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
   function draftPreviewHtml(d, print, cover = '') {
     const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-    return `<!doctype html><html lang="${d.bookLanguage === 'en' ? 'en' : 'id'}"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>body{font:12pt/1.65 Arial,Helvetica,sans-serif;max-width:750px;margin:50px auto;padding:0 20px;color:#222}h1{text-align:center;font-size:20pt}h2{font-size:16pt;break-after:avoid;margin:2em 0 .8em}pre{white-space:pre-wrap;font:inherit}${AR_CSS}${TOC_CSS}${MEDIA_CSS}@page{size:A4;margin:22mm}${cover ? COVER_CSS + '@media screen{.mf-cover{width:auto;height:auto;margin:0 auto 40px;max-width:520px;box-shadow:0 10px 30px rgba(0,0,0,.18)}.mf-cover img{width:100%;height:auto}}' : ''}</style></head><body>${coverSection(cover)}<h1>${esc(d.title)}</h1>${structuredDraft(d) ? bookBodyHtml(d) : `<pre>${arPlain(d.text)}</pre>`}${print ? '<script>onload=()=>print()<\/script>' : ''}</body></html>`;
+    return `<!doctype html><html lang="${d.bookLanguage === 'en' ? 'en' : 'id'}"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>body{font:12pt/1.65 Arial,Helvetica,sans-serif;max-width:750px;margin:50px auto;padding:0 20px;color:#222}h1{text-align:center;font-size:20pt}h2{font-size:16pt;break-after:avoid;margin:2em 0 .8em}pre{white-space:pre-wrap;font:inherit}${AR_CSS}${TOC_CSS}${MEDIA_CSS}${FN_CSS}@page{size:A4;margin:22mm}${cover ? COVER_CSS + '@media screen{.mf-cover{width:auto;height:auto;margin:0 auto 40px;max-width:520px;box-shadow:0 10px 30px rgba(0,0,0,.18)}.mf-cover img{width:100%;height:auto}}' : ''}</style></head><body>${coverSection(cover)}<h1>${esc(d.title)}</h1>${structuredDraft(d) ? bookBodyHtml(d) : `<pre>${arPlain(d.text)}</pre>`}${print ? '<script>onload=()=>print()<\/script>' : ''}</body></html>`;
   }
   const TOC_CSS = '.toc-row{display:flex;gap:6px;align-items:baseline;margin:.12em 0}.toc-row .t{flex:none;max-width:86%}.toc-row .dots{flex:1;border-bottom:1.5px dotted #9ca3af;transform:translateY(-.3em)}.toc-row .n{flex:none;min-width:2.2ch;text-align:right;font-variant-numeric:tabular-nums}.toc-row.ch{font-weight:700;margin-top:.45em}';
   // the heading a contents line stands for: "• Bab 1 — Pendahuluan" -> "Bab 1: Pendahuluan"
@@ -2134,11 +2170,57 @@ window.addEventListener('DOMContentLoaded', () => {
       return `<div class="toc-row${chapter ? ' ch' : ''}"><span class="t">${escHtml(text)}</span>${pages === undefined ? '' : '<span class="dots"></span>'}<span class="n">${n}</span></div>`;
     }).join('') + '</div>';
   }
+  // citations -> notes: "(Mashudi, 2018, hlm. 12)" becomes a raised number; the notes close each chapter
+  const FN_CSS = 'p{text-align:justify}.fn-ref{font-size:.68em;line-height:0;vertical-align:super;margin-left:1px}.fn-ref a{color:#1E5A36;text-decoration:none;font-weight:700}'
+    + '.fn{margin:1.4em 0 1em;padding-top:.5em;border-top:1px solid #D6D3D1;font-size:.82em;line-height:1.45}.fn-head{font-weight:700;margin-bottom:.3em}'
+    + '.fn-i{display:flex;gap:.5em;margin:.2em 0}.fn-n{flex:none;min-width:1.6em;text-align:right;font-weight:700;color:#1E5A36}.fn-i a{color:inherit;text-decoration:none}'
+    + '.fn-i[data-ref],.fn-i[data-src]{cursor:pointer}.fn-i[data-ref]:hover .fn-t,.fn-i[data-src]:hover .fn-t{text-decoration:underline}';
+  const doiUrl = doi => /^https?:/i.test(doi) ? doi : 'https://doi.org/' + doi.replace(/^doi:\s*/i, '');
+  // "[perlu verifikasi]", "[perlu dilengkapi]", "[lengkapi: …]", "[needs verification]": notes to the writer, not book text
+  const NEED_MARK = /[ \t]*\[(?:perlu|lengkapi|needs?|to be|verify|verifikasi)\b[^\]\n]{0,80}\]/gi;
+  function footnoter(d) {
+    const en = d.bookLanguage === 'en', pg = en ? 'p.' : 'hlm.';
+    const known = refsOf(d).map(r => ({r, key: escHtml(refLabel(r, d)).toLowerCase()}));
+    const pageRe = /^(.+?),\s*(?:hlm|hal|h|pp?)\.\s*(\d+(?:\s*[-–]\s*\d+)?)$/i;
+    const parse = part => {
+      const m = part.trim().match(pageRe), who = (m ? m[1] : part).trim();
+      const ref = known.find(k => k.key === who.toLowerCase())?.r;
+      const src = !ref && m ? sources.find(x => escHtml(String(x.name || '').replace(/\.pdf$/i, '')).toLowerCase() === who.toLowerCase()) : null;
+      if (!m && !ref) return null;      // "(1945)", "(lihat di atas)": not a citation
+      return {who, page: m ? m[2].replace(/\s+/g, '') : '', ref, src};
+    };
+    let list = [], chap = 1;
+    const body = n => {
+      const r = n.ref, page = n.page ? `, ${pg} ${n.page}` : '';
+      const text = r && r.authors.length ? `${n.who}, <i>${escHtml(r.title.replace(/[.\s]+$/, ''))}</i>${page}.` : `${n.who}${page}.`;
+      // outside this browser (the PDF / flipbook) a reference with an address links there, at the page when it is a PDF
+      const first = (n.page.match(/\d+/) || [''])[0];
+      const url = r && !refSource(r) ? (r.pdf ? r.pdf + (first ? '#page=' + first : '') : r.doi ? doiUrl(r.doi) : r.link) : '';
+      return url ? `<a href="${escHtml(url)}">${text}</a>` : text;
+    };
+    return {
+      mark: html => html.replace(/ ?\(([^()<>]{2,240})\)/g, (all, inner) => {
+        const parts = inner.split(/\s*;\s*/).map(parse);
+        if (!parts.length || parts.some(x => !x)) return all;
+        return parts.map(x => { list.push(x); const n = list.length; return `<sup class="fn-ref"><a href="#fn-${chap}-${n}">${n}</a></sup>`; }).join('<sup class="fn-ref">,</sup>');
+      }),
+      flush() {
+        if (!list.length) { chap++; return ''; }
+        const html = `<div class="fn"><div class="fn-head">${en ? 'Notes' : 'Catatan kaki'}</div>` + list.map((x, k) => {
+          const at = x.ref ? ` data-ref="${x.ref.id}"` : x.src ? ` data-src="${escHtml(String(x.src.id))}"` : '';
+          return `<div class="fn-i" id="fn-${chap}-${k + 1}"${at}${at ? ` data-page="${(x.page.match(/\d+/) || ['1'])[0]}"` : ''}><span class="fn-n">${k + 1}</span><span class="fn-t">${body(x)}</span></div>`;
+        }).join('') + '</div>';
+        list = []; chap++;
+        return html;
+      },
+    };
+  }
   const mediaMaxH = d => { const [, , , ph, pm] = paperOf(d); return `${ph - 2 * pm - 30}mm`; };
   function bookBodyHtml(d, tocPages = undefined) {
     const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
     const blocks = d.text.split(/\n\s*\n/).map(b => b.trim());
     const isHead = b => (/^(?:Bab|Chapter|Bagian|Section)\s+\d+:/i.test(b) || /^(?:Kata Pengantar|Daftar Isi|Daftar Pustaka|Preface|Table of Contents|References)$/i.test(b)) && !b.includes('\n');
+    const notes = footnoter(d);
     return blocks.map((part, i) => {
       if (!part) return '';
       if (MEDIA_LINE.test(part)) return mediaHtml(d, part, mediaMaxH(d));
@@ -2146,8 +2228,10 @@ window.addEventListener('DOMContentLoaded', () => {
       if (i > 0 && /^(?:Daftar Isi|Table of Contents)$/i.test(blocks[i - 1]) && part.split('\n').every(l => /^•/.test(l.trim()))) return tocHtml(part.split('\n').map(l => l.trim()), tocPages);
       // a preface not written yet (its heading straight before the next heading) stays out of the book
       if (/^(?:Kata Pengantar|Preface)$/i.test(part) && (i + 1 >= blocks.length || isHead(blocks.slice(i + 1).find(Boolean) || ''))) return '';
-      return (/^(?:Bab|Chapter|Bagian|Section)\s+\d+:/i.test(part) || /^(?:Kata Pengantar|Daftar Isi|Daftar Pustaka|Preface|Table of Contents|References)$/i.test(part)) && !part.includes('\n') ? `<h2>${esc(part)}</h2>` : `<p>${arHtml(part)}</p>`;
-    }).join('');
+      const bib = i > 0 && /^(?:Daftar Pustaka|References)$/i.test(blocks.slice(0, i).reverse().find(isHead) || '');
+      if (!isHead(part) && !bib) { part = part.replace(NEED_MARK, '').trim(); if (!part) return ''; }
+      return isHead(part) ? notes.flush() + `<h2>${esc(part)}</h2>` : `<p>${bib ? arHtml(part) : notes.mark(arHtml(part))}</p>`;
+    }).join('') + notes.flush();
   }
   async function draftPdfInBrowser(d) {
     if (!window.PDFLib) await new Promise((ok, fail) => { const s = document.createElement('script'); s.src = 'assets/vendor/pdf-lib.min.js'; s.onload = ok; s.onerror = fail; document.head.append(s); });
@@ -2379,6 +2463,37 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   document.querySelectorAll('[data-draft-view]').forEach(b => b.addEventListener('click', () => { draftView = b.dataset.draftView; paintDraftView(); }));
   addEventListener('resize', () => { if (draftView === 'pages' && !$('#draft-pages').hidden) schedulePages(300); });
+  // the cited page of a reference, over the page (closes with ×, Esc or a click outside)
+  function openCited(data) {
+    const d = currentDraft(); if (!d) return;
+    const r = data.ref ? refsOf(d).find(x => x.id === data.ref) : null;
+    const source = r ? refSource(r) : data.src ? sources.find(x => String(x.id) === data.src) : null;
+    const page = Math.max(1, +data.page || 1);
+    if (!source?.blob) {
+      const url = r && (r.pdf ? r.pdf + '#page=' + page : r.doi ? doiUrl(r.doi) : r.link);
+      if (url) { window.open(url, '_blank', 'noopener'); return; }
+      status('#draft-status', L('This reference has no PDF yet: use Get PDF or upload it under Reading sources.', 'Referensi ini belum punya PDF: klik Ambil PDF atau unggah PDF-nya di Sumber bacaan.'), true);
+      return;
+    }
+    const url = URL.createObjectURL(source.blob);
+    const back = Object.assign(document.createElement('div'), {className: 'cited-back'});
+    back.innerHTML = `<div class="cited-box" role="dialog" aria-modal="true"><div class="cited-top"><b></b><button type="button" class="cited-x" aria-label="${L('Close', 'Tutup')}">×</button></div><iframe></iframe></div>`;
+    back.querySelector('b').textContent = (r ? refLabel(r, d) : String(source.name || '').replace(/\.pdf$/i, '')) + ' · ' + L(`page ${page}`, `halaman ${page}`);
+    back.querySelector('iframe').title = back.querySelector('b').textContent;
+    back.querySelector('iframe').src = url + '#page=' + page;
+    const close = () => { back.remove(); URL.revokeObjectURL(url); removeEventListener('keydown', esc); };
+    const esc = e => { if (e.key === 'Escape') close(); };
+    back.addEventListener('click', e => { if (e.target === back || e.target.closest('.cited-x')) close(); });
+    addEventListener('keydown', esc);
+    document.body.append(back); back.querySelector('.cited-x').focus();
+  }
+  $('#draft-pages').addEventListener('click', e => {
+    const path = e.composedPath();
+    const sup = path.find(n => n.classList?.contains('fn-ref'));
+    if (sup) { e.preventDefault(); const id = (sup.querySelector('a')?.getAttribute('href') || '').slice(1); const to = id && pageHost().getElementById(id); if (to) to.scrollIntoView({block: 'center', behavior: 'smooth'}); return; }
+    const note = path.find(n => n.dataset && (n.dataset.ref || n.dataset.src));
+    if (note) { e.preventDefault(); openCited(note.dataset); }
+  });
   async function renderDraftPages() {
     const d = currentDraft(), host = $('#draft-pages');
     if (!d || host.hidden) return;
@@ -2395,7 +2510,7 @@ window.addEventListener('DOMContentLoaded', () => {
       .cover{width:100%;height:100%;object-fit:cover;display:block}
       h1{text-align:center;font-size:21pt;line-height:1.3;margin:0 0 22mm}h1.alone{margin-top:30%}
       h2{font-size:16pt;font-weight:800;margin:0 0 .8em;break-after:avoid}p{margin:0 0 1em;overflow-wrap:anywhere}
-      ${AR_CSS}${TOC_CSS}${MEDIA_CSS}.mf-fig img{max-height:${ph - 2 * pm - 30}mm}`;
+      ${AR_CSS}${TOC_CSS}${MEDIA_CSS}${FN_CSS}.mf-fig img{max-height:${ph - 2 * pm - 30}mm}`;
     const book = d.kind === 'buku', structured = structuredDraft(d);
     // pour the blocks into pages; a block taller than a page is split (children, then words)
     const layout = tocPages => {
@@ -2425,14 +2540,18 @@ window.addEventListener('DOMContentLoaded', () => {
         page.body.append(node);
         if (!over(page.body)) continue;
         node.remove();
-        if (page.body.childNodes.length && !(node.tagName === 'H2')) { page = newPage(); queue.unshift(node); continue; }
+        // a list of rows (Daftar Isi) fills the rest of this page first, the remainder goes on (owner, 4 Dec 2026)
+        const rows = node.children.length > 1 && node.tagName !== 'FIGURE';
+        if (page.body.childNodes.length && node.tagName !== 'H2' && !rows) { page = newPage(); queue.unshift(node); continue; }
         if (node.tagName === 'FIGURE') { page.body.append(node); continue; }      // a picture taller than the page stays whole
-        // alone on an empty page and still too tall: split it
+        // too tall for what is left: split it
+        const busy = page.body.childNodes.length > 0;
         const shell = node.cloneNode(false); page.body.append(shell);
         const kids = [...node.childNodes];
         if (kids.length > 1) {
           let i = 0;
           for (; i < kids.length; i++) { shell.append(kids[i]); if (over(page.body)) { kids[i].remove(); break; } }
+          if (i === 0 && busy) { shell.remove(); kids.forEach(c => node.append(c)); page = newPage(); queue.unshift(node); continue; }
           if (i === 0) { shell.append(kids[0]); i = 1; }
           const rest = node.cloneNode(false); kids.slice(i).forEach(c => rest.append(c));
           if (rest.childNodes.length) { page = newPage(); queue.unshift(rest); }
@@ -2481,7 +2600,7 @@ window.addEventListener('DOMContentLoaded', () => {
   async function draftFlipbookPdf(d) {
     const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
     const cover = await coverJpegUrl(d).catch(() => '');
-    const htmlFor = tocPages => `<!doctype html><html lang="${d.bookLanguage === 'en' ? 'en' : 'id'}"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>${cover ? coverCss(d) : ''}body{font:12pt/1.65 Arial,Helvetica,sans-serif;color:#1C1917}h1{text-align:center;font-size:21pt;line-height:1.3;margin:0 0 22mm}h2{font-size:16pt;break-after:avoid;margin:2em 0 .8em}article{overflow-wrap:anywhere}article.plain{white-space:pre-wrap}${AR_CSS}${TOC_CSS}${MEDIA_CSS}p{margin:0 0 1em}${pageCss(d)}</style></head><body>${coverSection(cover)}<h1>${esc(d.title)}</h1><article class="${structuredDraft(d) ? '' : 'plain'}">${structuredDraft(d) ? bookBodyHtml(d, tocPages) : arPlain(d.text)}</article></body></html>`;
+    const htmlFor = tocPages => `<!doctype html><html lang="${d.bookLanguage === 'en' ? 'en' : 'id'}"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>${cover ? coverCss(d) : ''}body{font:12pt/1.65 Arial,Helvetica,sans-serif;color:#1C1917}h1{text-align:center;font-size:21pt;line-height:1.3;margin:0 0 22mm}h2{font-size:16pt;break-after:avoid;margin:2em 0 .8em}article{overflow-wrap:anywhere}article.plain{white-space:pre-wrap}${AR_CSS}${TOC_CSS}${MEDIA_CSS}${FN_CSS}p{margin:0 0 1em}${pageCss(d)}</style></head><body>${coverSection(cover)}<h1>${esc(d.title)}</h1><article class="${structuredDraft(d) ? '' : 'plain'}">${structuredDraft(d) ? bookBodyHtml(d, tocPages) : arPlain(d.text)}</article></body></html>`;
     const toServer = async html => {
       const c = await caps();
       const response = await fetch('/api/convert/html-to-pdf', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'text/html; charset=utf-8','X-Build-Token':c.token,'X-Filename':'document.html','X-Page-Size':'a4','X-Margin':String(paperOf(d)[4])}, body:html});
