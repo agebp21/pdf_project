@@ -1655,7 +1655,11 @@ window.addEventListener('DOMContentLoaded', () => {
   // explaining footnotes, like a history book (owner, 4 Dec 2026)
   const FN_RULE = ' Catatan kaki: untuk keterangan penting yang akan mengganggu alur (latar tokoh, nama lengkap atau gelar, tanggal rinci, '
     + 'perbedaan pendapat antarsumber, rujukan silang ke bab lain), tulis catatan kaki tepat setelah kalimatnya dengan format '
-    + '[^isi catatan 1-3 kalimat beserta rujukannya (Sumber X, hlm. N)]. Gunakan secukupnya, hanya dari isi sumber.';
+    + '[^isi catatan 1-3 kalimat beserta rujukannya (Sumber X, hlm. N)]. Gunakan secukupnya, hanya dari isi sumber.'
+    // a source in another language: the original sentence, its translation, the reference
+    + ' Bila sumber yang dipakai berbahasa lain dari bahasa buku (mis. sumber berbahasa Inggris untuk buku berbahasa Indonesia), '
+    + 'rujukan fakta dari sumber itu ditulis sebagai catatan kaki berisi kalimat asli dari sumber yang disalin persis kata demi kata, '
+    + 'terjemahan singkatnya, lalu rujukannya: [^"kalimat asli dari sumber" (terj.: terjemahannya) (Sumber X, hlm. N)].';
   async function generateBookChapter(i, button) {
     const d = currentDraft(), refPack = d ? refsPayload(d) : [];
     const actives = d ? bookActives(d, refPack) : [];
@@ -2424,6 +2428,20 @@ window.addEventListener('DOMContentLoaded', () => {
       return best.length > 260 ? best.slice(0, 257).replace(/\s+\S*$/, '') + '…' : best;
     };
     const sentenceBefore = (whole, at) => whole.slice(Math.max(0, at - 600), at).replace(/<[^>]+>/g, ' ').replace(/&\w+;/g, ' ').split(/(?<=[.!?])\s+/).pop();
+    // a quoted original with its translation ("…" (terj.: …)) must stand on the cited page(s); otherwise both go (the reference stays)
+    const plainOf = t => String(t).toLowerCase().replace(/&\w+;/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const verifyQuote = (text, first) => text.replace(/[“"]([^”"]{12,700})[”"]\s*\((?:terj|terjemahan|transl?)\.?:[^()]*\)\s*/gi, (all, quote) => {
+      if (!first) return '';
+      const nums = (first.page.match(/\d+/g) || []).map(Number), from = nums[0] || 1, to = Math.min(nums[1] || from, from + 3);
+      let page = '';
+      for (let n = from; n <= to; n++) page += ' ' + pageLines(first, n).join(' ');
+      const q = plainOf(quote), hay = plainOf(page);
+      if (!q || !hay) return '';
+      if (hay.includes(q)) return all;
+      // OCR breaks and hyphenation: nearly every word of the quote on the page, in order
+      const words = q.split(' '), found = words.filter(w => hay.includes(w)).length;
+      return words.length >= 4 && found / words.length >= 0.9 ? all : '';
+    });
     const noteSup = inner => {
       let first = null;
       const text = inner.trim().replace(/\s*\(([^()<>]{2,240})\)/g, (a, c, off, str) => {
@@ -2431,9 +2449,9 @@ window.addEventListener('DOMContentLoaded', () => {
         if (!parts.length || parts.some(x => !x)) return a;
         first = first || parts.find(x => x.ref || x.src) || parts[0];
         const prev = str.slice(0, off).trimEnd();
-        return (!prev || /[.!?;:]$/.test(prev) ? ' ' : ', ') + parts.map(citeText).join('; ');      // "…pada 12 November 1828, Louw dan De Klerck, hlm. 604" 
+        return (!prev || /[.!?;:)"”]$/.test(prev) ? ' ' : ', ') + parts.map(citeText).join('; ');      // "…pada 12 November 1828, Louw dan De Klerck, hlm. 604" 
       }).trim().replace(/([^.!?…"”])$/, '$1.');
-      const x = {note: text, who: '', page: first?.page || '', ref: first?.ref, src: first?.src};
+      const x = {note: verifyQuote(text, first).replace(/^[\s,;]+/, ''), who: '', page: first?.page || '', ref: first?.ref, src: first?.src};
       list.push(x); const n = list.length, url = urlOf(x);
       return `<sup class="fn-ref" data-fn="fn-${chap}-${n}"${dataOf(x)}><a href="${url ? escHtml(url) : `#fn-${chap}-${n}`}">${n}</a></sup>`;
     };
