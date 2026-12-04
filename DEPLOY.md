@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **dde0ef7 LIVE (4 Des 2026)**: Ambil PDF dengan indikator proses per referensi; bila gagal ada Buka situs jurnal / Unggah PDF-nya / Coba lagi (journal.isi.ac.id menolak koneksi dari VPS).
 - **7499953 LIVE (4 Des 2026)**: pilih literatur per bab (popup + tombol 📚), 25+ sumber terbaca (batas 50, halaman dipilih per bab), Cari literatur jurnal+buku sekaligus, sitasi dengan & jadi catatan kaki, nomor catatan tidak lepas ke halaman berikut.
 - **b96e96d LIVE (4 Des 2026)**: catatan kaki dirapikan (kata pecah OCR disambung, nomor sumber di awal kutipan dibuang, nama sumber dari nama file dirapikan).
 - **277a2c2 LIVE (4 Des 2026)**: label Judul, indikator unggah sumber bacaan, sorotan hijau menu kiri ikut jenis, tombol Cari literatur, bulatan catatan kaki menuju catatannya.
