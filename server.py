@@ -2226,6 +2226,11 @@ HTML_MAX_BYTES = 20 * 1024 * 1024
 HTML_PAGE_SIZES = {'a4': 'A4', 'letter': 'letter', 'a3': 'A3', 'legal': 'legal'}
 
 
+# Chrome refuses to start as root without --no-sandbox (the VPS service runs as root; owner, 4 Dec 2026).
+# The pages it prints are our own, served from a one-shot loopback server with a strict CSP.
+ROOT_BROWSER_FLAGS = ('--no-sandbox',) if getattr(os, 'geteuid', lambda: 1)() == 0 else ()
+
+
 def find_chromium():
     """Locate Edge/Chrome/Chromium for HTML to PDF (print engine)."""
     override = os.environ.get('MYFLIPBOOK_CHROME')
@@ -2288,7 +2293,7 @@ def render_slide_png(html, width, height, timeout=30):
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     workdir = Path(tempfile.mkdtemp(prefix='slide-png-'))
     output = workdir / 'slide.png'
-    args = [browser, '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+    args = [browser, '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', *ROOT_BROWSER_FLAGS,
             '--disable-extensions', '--disable-sync', '--disable-background-networking', '--mute-audio',
             f'--user-data-dir={workdir / "profile"}', f'--window-size={width},{height}', '--force-device-scale-factor=1',
             '--hide-scrollbars', '--virtual-time-budget=4000', f'--screenshot={output}', f'http://127.0.0.1:{port}/']
@@ -2430,7 +2435,7 @@ def html_to_pdf(raw, page_size='a4', margin_mm=12, allow_network=True, timeout=9
     threading.Thread(target=server.serve_forever, daemon=True).start()
     workdir = Path(tempfile.mkdtemp(prefix='html-pdf-'))
     output = workdir / 'out.pdf'
-    args = [browser, '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+    args = [browser, '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', *ROOT_BROWSER_FLAGS,
             '--disable-extensions', '--disable-sync', '--disable-background-networking', '--mute-audio',
             f'--user-data-dir={workdir / "profile"}', '--no-pdf-header-footer', '--virtual-time-budget=8000',
             f'--print-to-pdf={output}']
@@ -2471,7 +2476,7 @@ def print_url_to_pdf(url, timeout=90):
         raise RuntimeError('Microsoft Edge / Google Chrome tidak ditemukan di komputer ini.')
     workdir = Path(tempfile.mkdtemp(prefix='url-pdf-'))
     output = workdir / 'out.pdf'
-    args = [browser, '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+    args = [browser, '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', *ROOT_BROWSER_FLAGS,
             '--disable-extensions', '--disable-sync', '--mute-audio', f'--user-data-dir={workdir / "profile"}',
             '--no-pdf-header-footer', '--virtual-time-budget=10000', f'--print-to-pdf={output}', url]
     process = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
