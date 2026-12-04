@@ -277,6 +277,8 @@ PATTERNS = [
      r'Your conversion allowance is used up for now — it refills at \1. Upgrade to Medium or Pro for a bigger allowance.'),
     (r'(?:Jatah AI|Kredit AI per 5 jam) habis untuk sementara — terisi lagi pukul (\d\d:\d\d)\. Upgrade ke Medium atau Pro untuk jatah lebih besar\.',
      r'Your AI credits for these 5 hours are used up — they refill at \1. Upgrade to Medium or Pro for a bigger allowance.'),
+    (r'Kredit AI per 5 jam habis untuk sementara — terisi lagi pukul (\d\d:\d\d)\. Beli kredit di halaman Akun untuk lanjut sekarang\.',
+     r'Your AI credits for these 5 hours are used up — they refill at \1. Buy credits on the Account page to go on now.'),
     (r'Jatah terjemahan buku habis untuk sementara — terisi lagi pukul (\d\d:\d\d)\. Upgrade ke Medium atau Pro untuk jatah lebih besar\.',
      r'Your book translation allowance is used up for now — it refills at \1. Upgrade to Medium or Pro for a bigger allowance.'),
     (r'Kuota ringkasan bulan ini sudah habis — terisi lagi (\d+) (\w+) (\d{4})\.( Upgrade ke Pro untuk kuota yang lebih besar\.)?',

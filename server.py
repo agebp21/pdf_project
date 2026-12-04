@@ -4387,20 +4387,22 @@ class Handler(SimpleHTTPRequestHandler):
             return
         store, window, now = get_accounts(), quota_window(), int(time.time())
         used, first = store.usage_in(user['id'], kind, now - window)
-        if limit is not None and used + amount > limit:
-            back = time.strftime('%H:%M', time.localtime((first or now) + window))
-            raise accounts.AccountError(429, f'{"Kredit AI per 5 jam" if kind == "ai" else "Jatah " + QUOTA_LABELS[kind]} habis untuk sementara — terisi lagi pukul {back}. '
-                                             'Upgrade ke Medium atau Pro untuk jatah lebih besar.')
+        over_window = limit is not None and used + amount > limit
         week = ai_week_limit(user) if kind == 'ai' else None
-        if week is not None:
-            used_week, first_week = store.usage_in(user['id'], 'ai', now - accounts.WEEK)
-            # past the week's credits, an AI credit pack (accounts.AI_PACKS) pays for them
-            if used_week + amount > week and not store.use_ai_credits(user['id'], amount):
-                upgrade = user['plan'] != 'pro'
-                end = (first_week or now) + accounts.WEEK
-                raise accounts.AccountError(429, f'Kredit minggu ini sudah habis — terisi lagi {month_label(end)}. '
-                                                 + ('Beli kredit di halaman Akun, atau upgrade ke Pro.' if upgrade else
-                                                    'Beli kredit di halaman Akun untuk lanjut sekarang.'), upgrade=upgrade)
+        used_week, first_week = store.usage_in(user['id'], 'ai', now - accounts.WEEK) if week is not None else (0, None)
+        # past the 5-hour or the week's credits, an AI credit pack (accounts.AI_PACKS) pays for them
+        # (owner, 4 Dec 2026: bought credits also go past the 5-hour limit)
+        if (over_window or (week is not None and used_week + amount > week)) and not (kind == 'ai' and store.use_ai_credits(user['id'], amount)):
+            upgrade = user['plan'] != 'pro'
+            if over_window:
+                back = time.strftime('%H:%M', time.localtime((first or now) + window))
+                raise accounts.AccountError(429, f'{"Kredit AI per 5 jam" if kind == "ai" else "Jatah " + QUOTA_LABELS[kind]} habis untuk sementara — terisi lagi pukul {back}. '
+                                                 + ('Beli kredit di halaman Akun untuk lanjut sekarang.' if kind == 'ai' and not upgrade else
+                                                    'Upgrade ke Medium atau Pro untuk jatah lebih besar.'))
+            end = (first_week or now) + accounts.WEEK
+            raise accounts.AccountError(429, f'Kredit minggu ini sudah habis — terisi lagi {month_label(end)}. '
+                                             + ('Beli kredit di halaman Akun, atau upgrade ke Pro.' if upgrade else
+                                                'Beli kredit di halaman Akun untuk lanjut sekarang.'), upgrade=upgrade)
         store.spend(user['id'], kind, amount, now)
 
     def summary_words(self, user):

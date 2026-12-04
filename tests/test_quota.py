@@ -192,5 +192,22 @@ class Quota(unittest.TestCase):
                 db.execute('UPDATE users SET ai_credits=0 WHERE id=?', (user['id'],))
             self.assertEqual(ask(), 429, 'no credits left')
 
+    def test_ai_credits_go_past_the_5_hour_window(self):
+        # Bought credits also pay past the 5-hour limit (owner, 4 Dec 2026); a Pro member is not told to upgrade to Pro.
+        self.assertEqual(self.call('POST', '/api/auth/register', {'email': 'w@example.com', 'password': 'secret-pass-1'})[0], 201)
+        store = server.get_accounts(); store.grant_plan('w@example.com', 'pro', 30)
+        with store.connect() as db:
+            user = db.execute("SELECT id FROM users WHERE email='w@example.com'").fetchone()['id']
+            db.execute('UPDATE users SET ai_credits=150 WHERE id=?', (user,))
+        token = self.call('GET', '/api/capabilities')[1]['token']
+        with mock.patch.dict(os.environ, {'QUOTA_PRO_AI': '100'}), mock.patch.object(server, 'payments_live', return_value=True):
+            ask = lambda lang='': self.call('POST', '/api/ask', {'text': {}, 'question': 'apa?'}, {'X-Build-Token': token, **({'Cookie': self.cookie + '; mf_lang=en'} if lang else {})})
+            self.assertNotEqual(ask()[0], 429); self.assertEqual(store.ai_credits(user), 150, 'the window first')
+            self.assertNotEqual(ask()[0], 429); self.assertEqual(store.ai_credits(user), 50, 'then the bought credits')
+            status, body = ask()
+            self.assertEqual(status, 429); self.assertEqual(store.ai_credits(user), 50, 'not enough left: nothing spent')
+            self.assertRegex(body['error'], r'^Kredit AI per 5 jam habis untuk sementara — terisi lagi pukul \d\d:\d\d\. Beli kredit di halaman Akun untuk lanjut sekarang\.$')
+            self.assertRegex(ask('en')[1]['error'], r'^Your AI credits for these 5 hours are used up — they refill at \d\d:\d\d\. Buy credits on the Account page to go on now\.$')
+
 if __name__ == '__main__':
     unittest.main()
