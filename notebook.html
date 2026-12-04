@@ -120,8 +120,8 @@
   .research-pick .row{justify-content:flex-end}
   .lib-cover{width:26px;height:36px;object-fit:cover;border-radius:3px;border:1px solid #E4DED0;flex:none}
   /* Inline citation badge ("[1]", "[2]" in an Ask answer) and the collapsible Thoughts panel. */
-  .cite-badge{display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 3px;margin:0 1px;border:0;border-radius:999px;background:#FFE680;color:#1C1917;font:800 10px/1 'Plus Jakarta Sans',sans-serif;cursor:pointer;vertical-align:2px}
-  .cite-badge:hover{background:#FF5C28;color:#fff}
+  .cite-badge{display:inline-flex;align-items:center;justify-content:center;min-width:1.5em;height:1.5em;padding:0 .32em;box-sizing:border-box;margin:0 1px 0 2px;border:0;border-radius:999px;background:#1E5A36;color:#fff;font:700 .66em/1 Arial,Helvetica,sans-serif;vertical-align:.5em;cursor:pointer}
+  .cite-badge:hover{background:#2D7A4C}.cite-badge:focus-visible{outline:3px solid #A3C98A;outline-offset:1px}
   .thoughts{margin:0 0 10px;border:1px solid #EFE9DC;border-radius:12px;background:#FAF8F4}
   .thoughts summary{cursor:pointer;padding:8px 12px;font:700 12px 'Plus Jakarta Sans',sans-serif;color:#78716C;list-style:none}
   .thoughts summary::-webkit-details-marker{display:none}
@@ -517,7 +517,7 @@
   .ask-sources{margin-top:12px;display:grid;gap:7px}
   .ask-source{width:100%;display:grid;gap:4px;text-align:left;border:1px solid #E8E2D4;border-radius:12px;background:#FAF8F4;padding:9px 11px;color:#44403C;cursor:pointer}
   .ask-source:hover,.ask-source:focus-visible{border-color:#FF5C28;background:#FFF5EE}
-  .ask-source strong{font-size:11px;color:#C2410C}.ask-source span{font-size:12px;line-height:1.5}
+  .ask-source strong{font-size:11px;color:#1E5A36}.ask-source span{font-size:12px;line-height:1.5}
   .dots{display:inline-flex;gap:4px;align-items:center;height:26px}
   .dots i{width:7px;height:7px;border-radius:50%;background:#C9BFAA;animation:dot 1.2s infinite ease-in-out}
   .dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
@@ -4038,7 +4038,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const wrap = Object.assign(document.createElement('span'), {contentEditable: 'false'}); wrap.dataset.raw = (/\s$/.test(text.slice(0, at)) ? ' ' : '') + match;
       parts.forEach(x => {
         const key = x.src.id + ':' + x.page;
-        let n = ctx.seen.get(key); if (!n) { n = ctx.notes.push(x); ctx.seen.set(key, n); }
+        let n = ctx.seen.get(key); if (!n) { n = ctx.notes.push(x) + (ctx.base || 0); ctx.seen.set(key, n); }
         const dot = Object.assign(document.createElement('span'), {className: 'sum-dot', textContent: n, tabIndex: 0, title: x.label});
         dot.setAttribute('role', 'button'); dot.setAttribute('aria-label', L(`Source ${n}: ${x.label}`, `Sumber ${n}: ${x.label}`));
         dot.dataset.src = String(x.src.id); dot.dataset.page = String(x.page);
@@ -4076,14 +4076,15 @@ window.addEventListener('DOMContentLoaded', () => {
     });
   }
   // the numbered sources under the summary; a dot or a row opens that source at the page, over the summary
+  const noteItems = (notes, base = 0) => notes.map((x, k) => {
+    const li = document.createElement('li'), b = Object.assign(document.createElement('button'), {type: 'button'});
+    b.append(Object.assign(document.createElement('span'), {className: 'sum-dot', textContent: base + k + 1}), Object.assign(document.createElement('span'), {textContent: x.label}));
+    b.addEventListener('click', () => openSummaryCite(x.src.id, x.page));
+    li.append(b); return li;
+  });
   function paintSummaryNotes(notes) {
     const list = $('#summary-notes');
-    list.replaceChildren(...notes.map((x, k) => {
-      const li = document.createElement('li'), b = Object.assign(document.createElement('button'), {type: 'button'});
-      b.append(Object.assign(document.createElement('span'), {className: 'sum-dot', textContent: k + 1}), Object.assign(document.createElement('span'), {textContent: x.label}));
-      b.addEventListener('click', () => openSummaryCite(x.src.id, x.page));
-      li.append(b); return li;
-    }));
+    list.replaceChildren(...noteItems(notes));
     list.hidden = !notes.length;
   }
   // wide screens: the cited source opens in the document pane beside the summary, at its page (owner, 4 Dec 2026);
@@ -4096,8 +4097,8 @@ window.addEventListener('DOMContentLoaded', () => {
     viewer.show('overview');
   }
   const openDot = dot => openSummaryCite(dot.dataset.src, dot.dataset.page);
-  $('#summary-out').addEventListener('click', e => { const dot = e.target.closest?.('.sum-dot'); if (dot) { e.preventDefault(); openDot(dot); } });
-  $('#summary-out').addEventListener('keydown', e => { const dot = e.target.closest?.('.sum-dot'); if (dot && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDot(dot); } });
+  document.addEventListener('click', e => { const dot = e.target.closest?.('.sum-dot[data-src]'); if (dot) { e.preventDefault(); openDot(dot); } });
+  document.addEventListener('keydown', e => { const dot = e.target.closest?.('.sum-dot[data-src]'); if (dot && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDot(dot); } });
   // A status line that counts the seconds while the AI works (and the viewer's moving sheet).
   function working(id, text, sheet) {
     const start = Date.now();
@@ -4632,16 +4633,16 @@ window.addEventListener('DOMContentLoaded', () => {
   // A citation finds its source by the label the server gave it (the file name, sans .pdf) and
   // opens that source — switching the viewer if it isn't the one already open.
   async function openCitation(cite) {
-    const match = sources.find(s => s.name.replace(/\.pdf$/i, '') === cite.source);
-    if (match) await openSource(match.id);
+    const match = sources.find(s => s.name.replace(/\.pdf$/i, '') === cite.source) || citeSource(cite.source, {src: null});
+    if (match) await openSummaryCite(match.id, cite.page || 1);
   }
   // `[n]` markers in an Ask answer, as clickable numbered badges tied to `citations`; any
   // "(hlm. N)" style references (Summary, Journal, older saved chats) are shown the same way.
-  function withCites(text, citations) {
+  function withCites(text, citations, ctx) {
     const out = document.createDocumentFragment();
     let last = 0;
     String(text).replace(/\[(\d+)\]/g, (match, n, at) => {
-      out.append(withRefs(text.slice(last, at)));
+      out.append(withRefs(text.slice(last, at), ctx));
       const cite = citations.find(c => c.n === +n);
       if (cite) {
         const b = Object.assign(document.createElement('button'), {type: 'button', className: 'cite-badge', textContent: n, title: `${cite.source} · ${L('p.', 'hlm.')} ${cite.page}`});
@@ -4651,17 +4652,21 @@ window.addEventListener('DOMContentLoaded', () => {
       last = at + match.length;
       return match;
     });
-    out.append(withRefs(text.slice(last)));
+    out.append(withRefs(text.slice(last), ctx));
     return out;
   }
   function richTextCited(box, text, citations) {
-    if (!citations || !citations.length) { richText(box, text); return; }
-    box.replaceChildren();
-    FlipbookSummary.blocks(text).forEach(b => {
-      if (b.kind === 'list') { const ul = document.createElement('ul'); b.items.forEach(t => { const li = document.createElement('li'); li.append(withCites(t, citations)); ul.append(li); }); box.append(ul); }
-      else if (b.kind === 'title') { const h = Object.assign(document.createElement('h3'), {className: 'chapter'}); h.append(withCites(b.text, citations)); box.append(h); }
-      else { const el = Object.assign(document.createElement('p'), {className: b.kind === 'head' ? 'head' : ''}); el.append(withCites(b.text, citations)); box.append(el); }
-    });
+    const ctx = {src: null, notes: [], seen: new Map(), base: Math.max(0, ...(citations || []).map(c => Number.isInteger(c.n) ? c.n : 0))};
+    if (!citations || !citations.length) richText(box, text, ctx);
+    else {
+      box.replaceChildren();
+      FlipbookSummary.blocks(text).forEach(b => {
+        if (b.kind === 'list') { const ul = document.createElement('ul'); b.items.forEach(t => { const li = document.createElement('li'); li.append(withCites(t, citations, ctx)); ul.append(li); }); box.append(ul); }
+        else if (b.kind === 'title') { const h = Object.assign(document.createElement('h3'), {className: 'chapter'}); h.append(withCites(b.text, citations, ctx)); box.append(h); }
+        else { const el = Object.assign(document.createElement('p'), {className: b.kind === 'head' ? 'head' : ''}); el.append(withCites(b.text, citations, ctx)); box.append(el); }
+      });
+    }
+    if (ctx.notes.length) { const list = Object.assign(document.createElement('ol'), {className: 'sum-notes'}); list.append(...noteItems(ctx.notes, ctx.base)); box.append(list); }
   }
   // The detail list under the answer: one row per citation, numbered to match its `[n]` badge.
   function showCitations(body, citations) {
