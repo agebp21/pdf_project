@@ -5003,6 +5003,8 @@ class Handler(SimpleHTTPRequestHandler):
                 raise accounts.AccountError(503, 'Pembayaran online sementara dinonaktifkan. Coba lagi nanti.')
             self.send_json(200, store.checkout(user, data.get('plan'), data.get('cycle'), self.base_url(),
                                                data.get('method'), str(data.get('currency') or 'IDR'), data.get('promoCode') or ''))
+        elif path == '/api/billing/cancel':             # Batalkan langganan: active until the end date, no refund
+            self.send_json(200, {'user': store.cancel_plan(user['id'])})
         elif path == '/api/billing/mock/pay':
             store.mock_pay(user, str(data.get('orderId', '')))
             self.send_json(200, {'user': self.current_user()})

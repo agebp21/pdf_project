@@ -521,6 +521,22 @@ class LemonSqueezyProvider:
         except (KeyError, TypeError):
             raise AccountError(502, 'Lemon Squeezy tidak mengembalikan halaman checkout.')
 
+    def cancel(self, subscription_id):
+        """Stop the renewals of a subscription; Lemon Squeezy keeps it until the end of the period paid.
+        One that has already ended (404 / 422) counts as stopped."""
+        request = urllib.request.Request(f'{self.BASE}/subscriptions/{subscription_id}', method='DELETE', headers={
+            'Accept': 'application/vnd.api+json', 'Content-Type': 'application/vnd.api+json',
+            'Authorization': 'Bearer ' + self.api_key})
+        try:
+            with self.opener(request, timeout=20) as response:
+                response.read()
+        except urllib.error.HTTPError as error:
+            if error.code in (404, 422):
+                return
+            raise AccountError(502, 'Langganan di Lemon Squeezy belum bisa dibatalkan. Coba lagi sebentar.') from error
+        except (urllib.error.URLError, ValueError, OSError) as cause:
+            raise AccountError(502, 'Gateway pembayaran tidak bisa dihubungi. Coba lagi sebentar.') from cause
+
     def verify_webhook(self, raw, headers):
         """Return (event_name, payload) for a genuine webhook (HMAC-SHA256 hex of the raw body)."""
         expected = hmac.new(self.signing_secret.encode(), raw, hashlib.sha256).hexdigest()
@@ -663,6 +679,8 @@ class Accounts:
                 db.execute('ALTER TABLE users ADD COLUMN ai_credits INTEGER NOT NULL DEFAULT 0')
             if 'storage_extra_mb' not in columns:
                 db.execute('ALTER TABLE users ADD COLUMN storage_extra_mb INTEGER NOT NULL DEFAULT 0')
+            if 'plan_cancelled_at' not in columns:              # Batalkan langganan (cancel_plan)
+                db.execute('ALTER TABLE users ADD COLUMN plan_cancelled_at INTEGER')
             # Account settings (owner, 3 Dec 2026): what to call the member, their work, a profile photo (its version)
             for column, kind in (('nickname', "TEXT NOT NULL DEFAULT ''"), ('occupation', "TEXT NOT NULL DEFAULT ''"),
                                  ('avatar', 'INTEGER NOT NULL DEFAULT 0')):
@@ -746,6 +764,7 @@ class Accounts:
                     verified=bool(row['verified']) if 'verified' in row.keys() else True,
                     google=bool(row['google_sub']) if 'google_sub' in row.keys() else False,
                     planName=PLANS[plan]['name'], planExpiresAt=expires if plan != FREE_PLAN else None,
+                    planCancelledAt=(row['plan_cancelled_at'] if 'plan_cancelled_at' in row.keys() else None) if plan != FREE_PLAN else None,
                     entitlements=PLANS[plan]['entitlements'],
                     trialDaysLeft=trial_left if plan == FREE_PLAN else None, trialExpired=trial_expired,
                     nickname=row['nickname'] if 'nickname' in row.keys() else '',
@@ -1148,12 +1167,36 @@ class Accounts:
                 return True
             active = user['plan'] == order['plan'] and (user['plan_expires_at'] or 0) > now
             start = user['plan_expires_at'] if active else now
-            db.execute('UPDATE users SET plan=?, plan_expires_at=? WHERE id=?',
+            # paying for a plan again (Perpanjang masa aktif) undoes a Batalkan langganan
+            db.execute('UPDATE users SET plan=?, plan_expires_at=?, plan_cancelled_at=NULL WHERE id=?',
                        (order['plan'], start + CYCLE_SECONDS[order['cycle']], user['id']))
             db.execute("UPDATE orders SET status='paid', paid_at=? WHERE id=?", (now, order_id))
             if order['plan'] in PAID and user['referred_by']:
                 self._reward_referrer(db, user['referred_by'], now)
         return True
+
+    def cancel_plan(self, user_id):
+        """Batalkan langganan (owner, 5 Dec 2026: "tetep sampe tanggal entek, ga enek refund"): the plan stays active until
+        plan_expires_at, then the account is Basic again; nothing is refunded and nothing is charged again. A Rupiah plan
+        never renews by itself; a Lemon Squeezy subscription's renewals are stopped there. Returns the member (public_user)."""
+        now = int(time.time())
+        with self.connect() as db:
+            row = db.execute('SELECT * FROM users WHERE id=?', (user_id,)).fetchone()
+            if not row:
+                raise AccountError(404, 'Akun tidak ditemukan.')
+            if self.public_user(row)['plan'] not in PAID:
+                raise AccountError(400, 'Tidak ada langganan aktif untuk dibatalkan.')
+            if row['plan_cancelled_at']:
+                return self.public_user(row)
+            subscriptions = [r['external_id'] for r in db.execute(
+                "SELECT external_id FROM subscriptions WHERE provider='lemonsqueezy' AND user_id=?", (user_id,))]
+        if subscriptions and not hasattr(self.usd_provider, 'cancel'):
+            raise AccountError(503, 'Langganan dolar belum bisa dibatalkan dari sini. Hubungi kami.')
+        for subscription in subscriptions:
+            self.usd_provider.cancel(subscription)
+        with self.connect() as db:
+            db.execute('UPDATE users SET plan_cancelled_at=? WHERE id=? AND plan_cancelled_at IS NULL', (now, user_id))
+            return self.public_user(db.execute('SELECT * FROM users WHERE id=?', (user_id,)).fetchone())
 
     # ---- AI credit packs (AI_PACKS) ------------------------------------------
     def ai_credits(self, user_id):

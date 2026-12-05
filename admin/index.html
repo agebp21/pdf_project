@@ -756,7 +756,7 @@ async function loadMembers(page) {
   $('#member-table').innerHTML = `<tr><th>Email</th><th>Nama</th><th>Paket</th><th>AI 7 hari</th><th>Berlaku s/d</th><th>Verifikasi</th><th>Google</th><th>Buku</th><th>Arsip</th><th>Daftar</th></tr>` +
     (d.items.map(m => `<tr class="click" data-id="${m.id}"><td>${esc(m.email)}</td><td>${esc(m.name)}</td>
       <td><span class="tag ${m.paid ? esc(m.plan) : ''}">${esc(m.paid ? PLAN[m.plan] || m.plan : 'Basic')}</span></td>
-      <td>${m.aiUsage?.week.limit == null ? (m.paid ? num(m.aiUsage.week.used) + ' / tanpa batas' : '—') : num(m.aiUsage.week.used) + ' / ' + num(m.aiUsage.week.limit)}</td><td>${m.paid ? date(m.planExpiresAt) : '—'}</td>
+      <td>${m.aiUsage?.week.limit == null ? (m.paid ? num(m.aiUsage.week.used) + ' / tanpa batas' : '—') : num(m.aiUsage.week.used) + ' / ' + num(m.aiUsage.week.limit)}</td><td>${m.paid ? date(m.planExpiresAt) + (m.planCancelledAt ? ' · dibatalkan' : '') : '—'}</td>
       <td class="${m.verified ? 'yes' : 'no'}">${m.verified ? '✓' : '—'}</td><td class="${m.google ? 'yes' : 'no'}">${m.google ? '✓' : '—'}</td>
       <td>${num(m.books)}</td><td>${size(m.bytes)}</td><td>${date(m.createdAt)}</td></tr>`).join('') || '<tr><td colspan="10" class="muted">Tidak ada member.</td></tr>');
   document.querySelectorAll('#member-table tr.click').forEach(tr => {
@@ -775,7 +775,7 @@ async function showMember(id) {
   const aiCount = part => part.limit == null ? (m.paid ? `${num(part.used)} / tanpa batas` : 'Tidak tersedia untuk Basic') : `${num(part.used)} / ${num(part.limit)} kredit`;
   $('#detail-title').textContent = m.email;
   $('#detail-sub').textContent = m.name || '';
-  $('#detail-body').innerHTML = `<div class="grid">${card(esc(m.paid ? PLAN[m.plan] || m.plan : 'Basic'), 'Paket' + (m.paid ? ' s/d ' + date(m.planExpiresAt) : ''))}
+  $('#detail-body').innerHTML = `<div class="grid">${card(esc(m.paid ? PLAN[m.plan] || m.plan : 'Basic'), 'Paket' + (m.paid ? ' s/d ' + date(m.planExpiresAt) + (m.planCancelledAt ? ' · langganan dibatalkan ' + date(m.planCancelledAt) : '') : ''))}
       ${card(ai.week.limit == null ? (m.paid ? num(ai.week.used) + ' / ∞' : '—') : num(ai.week.used) + ' / ' + num(ai.week.limit), 'AI 7 hari')}${card(num(ai.credits), 'Sisa kredit AI')}
       ${card(num(m.books.length), 'Buku di My Library')}${card(num(m.visits), 'Kunjungan (saat masuk)')}${card(esc(when(m.lastVisit)), 'Terakhir berkunjung')}</div>
     <div class="info">${info('Nama', esc(m.name) || '—')}${info('Daftar', date(m.createdAt))}

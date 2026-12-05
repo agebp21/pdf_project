@@ -9,6 +9,10 @@ returned unchanged, so a missing entry shows Indonesian rather than nothing.
 import re
 
 EXACT = {
+    # Batalkan langganan (5 Dec 2026)
+    'Tidak ada langganan aktif untuk dibatalkan.': 'There is no active subscription to cancel.',
+    'Langganan di Lemon Squeezy belum bisa dibatalkan. Coba lagi sebentar.': 'The Lemon Squeezy subscription could not be cancelled yet. Try again shortly.',
+    'Langganan dolar belum bisa dibatalkan dari sini. Hubungi kami.': 'A US dollar subscription cannot be cancelled here yet. Please contact us.',
     # the summary's audio as MP3 (3 Dec 2026)
     'Audio kosong atau terlalu besar.': 'The audio is empty or too large.',
     'Bukan berkas WAV.': 'Not a WAV file.',

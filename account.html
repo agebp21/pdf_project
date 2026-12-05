@@ -75,6 +75,18 @@
   .plans3 .renew{margin-top:10px;border:0;background:none;font:700 13px 'Plus Jakarta Sans',sans-serif;color:#5F5A52;text-decoration:underline;cursor:pointer;align-self:center}
   .plans3 .renew:hover:not(:disabled){color:#D40B0B}
   .plans3 .renew:disabled{opacity:.5;cursor:default}
+  .plans3 .cancel-sub{align-self:stretch;text-align:center;margin-top:2px}
+  .plans3 .cancel-sub .cancel-open{margin-top:4px;font-weight:600;font-size:12px;color:#8A847B}
+  .plans3 .cancel-ask{margin-top:10px;padding:12px;border:1px solid #E7D9C8;border-radius:12px;background:#FFF8F0;text-align:left}
+  .plans3 .cancel-ask p,.plans3 .cancel-done{margin:0;font-size:12.5px;line-height:1.5;color:#57534E}
+  .plans3 .cancel-done{margin-top:10px;text-align:center}
+  .plans3 .cancel-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .plans3 .cancel-row button{flex:1;min-width:120px;padding:8px 10px;border-radius:10px;font:700 12.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
+  .plans3 .cancel-yes{border:1px solid #B42318;background:#fff;color:#B42318}
+  .plans3 .cancel-yes:hover:not(:disabled){background:#FEF3F2}
+  .plans3 .cancel-no{border:1px solid #1E5A36;background:#1E5A36;color:#fff}
+  .plans3 .cancel-row button:disabled{opacity:.55;cursor:default}
+  .plans3 .cancel-row button:focus-visible,.plans3 .cancel-open:focus-visible{outline:3px solid #A3C98A;outline-offset:2px}
   @media (max-width:900px){.plans3{grid-template-columns:1fr}}
   table{width:100%;border-collapse:collapse;font-size:12.5px}
   th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #EFE9DC}
@@ -334,7 +346,7 @@
     $('verified').textContent=u.verified===false?(id?'Belum terverifikasi':'Not verified'):(id?'✓ Terverifikasi':'✓ Verified')+(u.google?' · Google':'');
     $('planChip').textContent=u.planName;
     $('planChip').className='chip'+(u.plan!=='basic'?' paid':'');
-    $('until').textContent=u.planExpiresAt?t('acct.until','Active until')+' '+date(u.planExpiresAt):'';
+    $('until').textContent=u.planExpiresAt?t('acct.until','Active until')+' '+date(u.planExpiresAt)+(u.planCancelledAt?(id?' · langganan dibatalkan':' · subscription cancelled'):''):'';
     renderSettings();paintTabs();
   }
 
@@ -502,6 +514,7 @@
           const renew=el('button',{className:'renew',type:'button',textContent:(id?'Perpanjang masa aktif':'Extend your plan')+' →',disabled:!payable()});
           renew.addEventListener('click',()=>checkout(plan.id,renew));
           card.append(renew);
+          card.append(cancelBox(id));
         }
       }else if(plan.free){
         card.append(el('button',{className:'pc',type:'button',disabled:true,textContent:id?'Selalu gratis':'Always free'}));
@@ -584,6 +597,36 @@
       const order=orders.find(o=>o.id===orderParam);
       if(order&&order.status!=='pending')await load();else pollOrder();
     },4000);
+  }
+
+  // Batalkan langganan (owner, 5 Dec 2026): the plan stays until its end date, no refund, nothing charged again
+  function cancelBox(id){
+    const u=state.user,end=date(u.planExpiresAt),box=el('div',{className:'cancel-sub'});
+    if(u.planCancelledAt){
+      box.append(el('p',{className:'cancel-done',textContent:id?`Langganan dibatalkan. Paket tetap aktif sampai ${end}, setelah itu akun kembali ke Basic.`
+        :`Subscription cancelled. Your plan stays active until ${end}, then the account returns to Basic.`}));
+      return box;
+    }
+    const open=el('button',{className:'renew cancel-open',type:'button',textContent:id?'Batalkan langganan':'Cancel subscription'});
+    const ask=el('div',{className:'cancel-ask',hidden:true,role:'group'});
+    ask.append(el('p',{textContent:id?`Paket ${u.planName} tetap aktif sampai ${end}. Setelah itu akun kembali ke Basic dan tidak ditagih lagi. Pembayaran yang sudah masuk tidak dikembalikan.`
+      :`Your ${u.planName} plan stays active until ${end}. After that the account returns to Basic and is not charged again. Payments already made are not refunded.`}));
+    const yes=el('button',{className:'cancel-yes',type:'button',textContent:id?'Ya, batalkan langganan':'Yes, cancel subscription'});
+    const no=el('button',{className:'cancel-no',type:'button',textContent:id?'Tidak jadi':'Keep it'});
+    const row=el('div',{className:'cancel-row'});row.append(yes,no);ask.append(row);
+    open.addEventListener('click',()=>{open.hidden=true;ask.hidden=false;no.focus();});
+    no.addEventListener('click',()=>{ask.hidden=true;open.hidden=false;open.focus();});
+    yes.addEventListener('click',async()=>{
+      yes.disabled=no.disabled=true;
+      try{
+        const res=await MFAuth.api('POST','/api/billing/cancel',{});
+        state.user=Object.assign(state.user,res.user);
+        renderProfile();renderPlans();
+        notice('ok',id?`Langganan dibatalkan. Paket tetap aktif sampai ${end}.`:`Subscription cancelled. Your plan stays active until ${end}.`);
+      }catch(error){notice('err',error.message);yes.disabled=no.disabled=false;}
+    });
+    box.append(open,ask);
+    return box;
   }
 
   async function checkout(plan,button,cycle){

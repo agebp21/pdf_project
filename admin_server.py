@@ -276,6 +276,7 @@ def ai_usage_rows(db, rows, now):
 
 def member_row(r, now, ai_usage=None):
     return dict(id=r['id'], email=r['email'], name=r['name'], plan=r['plan'], planExpiresAt=r['plan_expires_at'],
+                planCancelledAt=r['plan_cancelled_at'] if 'plan_cancelled_at' in r.keys() else None,
                 paid=paid_active(r, now), verified=bool(r['verified']), google=bool(r['google_sub']), createdAt=r['created_at'],
                 books=r['books'] if 'books' in r.keys() else 0, bytes=r['bytes'] if 'bytes' in r.keys() else 0,
                 aiUsage=ai_usage)
