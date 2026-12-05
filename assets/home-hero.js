@@ -7,14 +7,16 @@
   var hero = demo.closest('.hh');
   var flip = null, loading = null, opener = null, settle = null, busy = false, tools = null;
   var originalPages = null, catalogPages = null, magazinePages = null, journalPages = null, showingCatalog = false, showingMagazine = false, showingJournal = false, activeSampleId = '', uploadedPages = {};
-  var guidePages = null, showingGuide = false;          // Cara buat katalog (assets/home-guide.js)
+  var guidePages = null, showingGuide = false;          // the catalog slot's guide (assets/home-guide.js)
   function applySample() {
     if (!flip || busy) return;
-    var catalog = hero.dataset.sample === 'interior';
+    var uploaded = window.HomeSampleOverrides && window.HomeSampleOverrides[hero.dataset.sample];
+    // (owner, 5 Dec 2026: "ini slotnya katalog, jangan ditambah") the catalog slot opens the moving guide to making a
+    // catalog (assets/home-guide.js) instead of a slot of its own; a PDF the admin put in that slot still comes first
+    var guide = hero.dataset.sample === 'interior' && !uploaded && !!window.HomeGuide;
+    var catalog = hero.dataset.sample === 'interior' && !guide;
     var magazine = hero.dataset.sample === 'magazine';
     var journal = hero.dataset.sample === 'journal';
-    var guide = hero.dataset.sample === 'guide' && !!window.HomeGuide;
-    var uploaded = !guide && window.HomeSampleOverrides && window.HomeSampleOverrides[hero.dataset.sample];
     var sampleId = uploaded ? uploaded.id : '';
     if (catalog === showingCatalog && magazine === showingMagazine && journal === showingJournal && guide === showingGuide && sampleId === activeSampleId) return;
     if (guide && !guidePages) guidePages = HomeGuide.pages();

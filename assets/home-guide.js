@@ -2,7 +2,7 @@
    laid out like the Nivora catalog sample, made of HTML pages so every page moves (a cursor works a small MyFlipbook) as soon
    as it shows. Content: the article "Cara Membuat Katalog Produk Digital (Flipbook) untuk UMKM" (articles.py). Styles:
    home-guide.css. The flipbook hides pages it isn't showing (display:none), so each page's animation starts again whenever
-   it appears. The sample's id stays "guide". */
+   it appears. It is what the catalog slot ("interior", the Nivora thumbnail) opens: the owner wanted no slot of its own. */
 (function () {
   'use strict';
   var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
@@ -223,6 +223,6 @@
     font: font,
     relabel: function (pages) { if (window.I18N && I18N.both) pages.forEach(function (p) { I18N.both(p); }); }
   };
-  var thumb = document.querySelector('.hh-sample[data-sample="guide"]');
+  var thumb = document.querySelector('.hh-sample[data-sample="interior"]');
   if (thumb) ['pointerenter', 'focus', 'touchstart'].forEach(function (ev) { thumb.addEventListener(ev, font, {once: true, passive: true}); });
 })();

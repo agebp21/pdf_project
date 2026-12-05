@@ -268,16 +268,3 @@
   .lb-btn{background:var(--green)}.lb-idle{opacity:0}.lb-done{opacity:1}   /* the end of each page: saved, the file added */
   .drag{display:none}.dz{border-color:var(--green);background:#EEF5EE}.dz-idle{opacity:0}.dz-done{opacity:1}
 }
-
-/* the thumbnail in the sample list */
-.hh-sample-cover.sample-guide{justify-content:space-between;padding:10px 9px;background:#EDE9E1;color:#22392D}
-.hh-sample-cover.sample-guide:before{display:none}
-.hh-sample-cover.sample-guide .sg-k{font:700 6px/1.4 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.2em;color:#8A8478}
-.hh-sample-cover.sample-guide .sg-t{font:500 clamp(13px,1.55vw,21px)/.92 Fraunces,Georgia,serif;letter-spacing:-.03em;color:#22392D}
-.hh-sample-cover.sample-guide .sg-b{display:flex;align-items:flex-end;justify-content:space-between;font:italic 400 clamp(7px,.75vw,10px)/1.2 Fraunces,Georgia,serif;letter-spacing:0;color:#7E8C64}
-.hh-sample-cover.sample-guide .sg-flip{position:relative;flex:none;width:18px;height:12px;perspective:60px}
-.hh-sample-cover.sample-guide .sg-flip:before,.hh-sample-cover.sample-guide .sg-flip:after{content:'';position:absolute;top:0;width:50%;height:100%;border:1px solid #22392D;background:#fff}
-.hh-sample-cover.sample-guide .sg-flip:before{left:0}
-.hh-sample-cover.sample-guide .sg-flip:after{left:50%;transform-origin:left center;animation:cvLeaf 3s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.hh-sample-cover.sample-guide .sg-flip:after{animation:none}}
-.hh[data-sample=guide]{--sample-color:#22392D;--sample-paper:#EDE9E1}

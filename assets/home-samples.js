@@ -14,7 +14,7 @@
   };
   const uploaded = {};
   const labels = {};
-  const defaultLabels = {guide:['Cara buat katalog','Make a catalog'],interior:['Katalog 1','Catalog 1'],travel:['Buku','Book'],magazine:['Katalog 2','Catalog 2'],journal:['Jurnal','Journal']};
+  const defaultLabels = {interior:['Katalog 1','Catalog 1'],travel:['Buku','Book'],magazine:['Katalog 2','Catalog 2'],journal:['Jurnal','Journal']};
   const name = slot => {
     const item = uploaded[slot];
     if (item) return (en() ? item.titleEn : item.title) || item.title;
@@ -73,8 +73,9 @@
       note.textContent = name(selected) + ' · ' + override.pages + (en() ? ' pages' : ' halaman');
       return;
     }
-    // Cara buat katalog (assets/home-guide.js): its own pages, which move; the closed book shows its cover, still
-    if (selected === 'guide') {
+    // The catalog slot opens the guide to making a catalog (assets/home-guide.js): its own pages, which move; the closed
+    // book shows its cover, still. The thumbnail stays the Nivora catalog.
+    if (selected === 'interior' && window.HomeGuide) {
       hero.dataset.sample = selected;
       if (closedCover && window.HomeGuide) closedCover.innerHTML = HomeGuide.coverHtml();
       document.querySelectorAll('.hh-sample').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.sample === selected)));
