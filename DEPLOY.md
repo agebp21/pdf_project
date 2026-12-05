@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **e01b748 LIVE (5 Des 2026)**: Batalkan langganan (Akun > Paket & tagihan; aktif sampai tanggal habis, tanpa refund; kolom users.plan_cancelled_at dibuat otomatis; admin menampilkan dibatalkan; S&K diperbarui) + beranda contoh "Cara buat katalog" (tutorial bergerak 10 halaman) + AI Ringkasan: ringkasan halaman berikutnya ditambahkan di bawah (menu muncul saat memilih halaman, Tambah ringkasan, Mulai baru). Backup `/root/pdf_project-code-backup-20261205-1325`.
 - **ac62e29 LIVE (5 Des 2026)**: Buat Buku: kolom kiri dan kanan selalu sampai tepat di atas taskbar di semua layar (kolom kanan setinggi layar, Edit teks/Halaman/Pratinjau memanjang mengisi, tombol DOCX/PDF di paling bawah; kartu kiri ke garis yang sama). Backup `/root/pdf_project-code-backup-20261205-1059`.
 - **d18ec34 LIVE (5 Des 2026)**: akun trial tanpa batas kredit AI 5 jam dan 7 hari lewat .env `UNLIMITED_USERS` (diisi id 1 dan 2 atas permintaan owner; pemakaian tetap tercatat, Akun/admin menampilkan tanpa batas). .env dibackup ke `/root/env-backup-20261205-1046`. Backup kode `/root/pdf_project-code-backup-20261205-1046`.
 - **d52b60d LIVE (5 Des 2026)**: Buat Buku: Proposal baru menggantikan Jurnal baru; kolom Halaman/Pratinjau pas sampai bawah layar di semua monitor; sampul belakang (tanpa/gambar/desain: judul, sinopsis AI, tentang penulis, logo, teks bawah) di Halaman, Pratinjau, PDF, Flipbook, My Library, DOCX; PDF cadangan browser tidak gagal bila bersampul. Backup `/root/pdf_project-code-backup-20261205-1038`.
