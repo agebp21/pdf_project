@@ -16,7 +16,7 @@
 (function (root) {
   'use strict';
 
-  var BULLET = /^\s*(?:[•●▪◦■□▫▸►✓–—*-]|[-]|\d{1,2}[.)])\s+/;
+  var BULLET = /^\s*(?:[•●▪◦■□▫▸►✓–—*-]|[-]|\d{1,2} ?[.)])\s+/;   // OCR writes '3 .'
   var FAMILY = {'Arial': 'Arial, Helvetica, sans-serif', 'Times New Roman': '"Times New Roman", Times, serif',
     'Courier New': '"Courier New", monospace', 'Calibri': 'Calibri, Carlito, Arial, sans-serif',
     'Cambria': 'Cambria, Caladea, Georgia, serif', 'Open Sans': '"Open Sans", Arial, sans-serif'};
@@ -29,39 +29,64 @@
   // raised) splits it in PdfLayout into the words before and after it, on one baseline; translated, the first part ran
   // into the second. Such parts are one line again: smaller type between them joins in when it has letters (small caps),
   // a bare number or sign (the footnote mark) is left out, as marks were before.
-  function rejoin(lines) {
+  function rejoin(lines, patches) {
     var LETTER = /[A-Za-zÀ-ɏЀ-ӿ]/;
-    var used = [], out = [];
-    var list = lines.slice().sort(function (a, b) {
-      return Math.abs(a.baseline - b.baseline) < Math.min(a.size, b.size) * 0.3 ? a.x - b.x : a.baseline - b.baseline;
+    var used = [], out = [], mixed = 0;
+    // rows first (baselines close, chained), then left to right in each: a line's leftmost piece takes the rest
+    var byBase = lines.slice().sort(function (a, b) { return a.baseline - b.baseline; }), rowOf = new Map(), row = 0;
+    byBase.forEach(function (l, i) {
+      if (i && l.baseline - byBase[i - 1].baseline >= Math.min(l.size, byBase[i - 1].size) * 0.3) row++;
+      rowOf.set(l, row);
     });
+    var list = byBase.sort(function (a, b) { return rowOf.get(a) - rowOf.get(b) || a.x - b.x; });
     list.forEach(function (line) {
       if (used.indexOf(line) >= 0) return;
       used.push(line);
       var host = Object.assign({}, line, {parts: (line.parts || []).slice()});
+      var letters = function (l) { return (l.text.match(/[A-Za-zÀ-ɏЀ-ӿ]/g) || []).length; }, most = letters(line);
+      var small = line.size, big = line.size;                  // the sizes in the line so far
       for (var again = true; again;) {
         again = false;
         for (var i = 0; i < list.length; i++) {
           var next = list[i];
-          if (next === line || used.indexOf(next) >= 0 || Math.abs(next.size - host.size) > Math.max(0.6, host.size * 0.12)) continue;
+          if (next === line || used.indexOf(next) >= 0) continue;
+          // (owner, 5 Dec 2026: OCR'd books, "Fd570178" fonts) the OCR sizes each word on its own (8.8, 13.7, 10.3 pt in one
+          // line): words that close on one baseline are one line whatever their size
+          var sameSize = Math.abs(next.size - host.size) <= Math.max(0.6, host.size * 0.12);
+          if (!sameSize && !(next.size > small * 0.55 && next.size < big * 1.8 && LETTER.test(next.text))) continue;
           if (Math.abs(next.baseline - host.baseline) >= Math.min(next.size, host.size) * 0.3) continue;
-          var end = host.x + host.w, gap = next.x - end;
-          if (gap < -host.size * 0.5) continue;
+          var end = host.x + host.w, gap = next.x - end, room = Math.max(host.size, next.size);   // a word space in the bigger type
+          // a word the OCR could not read stays a picture between two pieces of the line: they are still one line
+          var bridged = gap > 0 && gap < room * 12 && LETTER.test(next.text) && (patches || []).some(function (p) {
+            return Math.min(p.y + p.h, host.y + host.h) - Math.max(p.y, host.y) > Math.min(host.h, next.h) * 0.3 &&
+              p.x <= end + room * 0.8 && p.x + p.w >= next.x - room * 0.8;
+          });
+          if (gap < -Math.min(next.size, host.size) * 0.5 || (!bridged && !sameSize && gap > room * 0.8)) continue;
           var between = list.filter(function (o) {
             // (a raised mark may already have been met on its own: it still sits between them)
             return o !== line && o !== next && o.size < host.size * 0.85 && o.x >= end - 1 && o.x + o.w <= next.x + 1 &&
               Math.abs((o.y + o.h / 2) - (host.y + host.h / 2)) < host.size;
           });
           var marks = between.reduce(function (s, o) { return s + o.w; }, 0);
-          if (gap > host.size * 1.2 + marks || (!between.length && gap > host.size * 0.6)) continue;
+          if (!bridged && (gap > room * 1.2 + marks || (!between.length && gap > room * 0.6))) continue;
+          // a smudge the OCR read as "\\" or "-" (no letter, no digit, another size) does not start the line: the words do
+          if (!sameSize && !LETTER.test(host.text) && !/[0-9•●▪◦■□▫▸►✓]/.test(host.text)) {
+            host = Object.assign({}, next, {parts: (next.parts || []).slice()});
+            most = letters(next); small = big = next.size;
+            used.push(next); between.forEach(function (o) { used.push(o); });
+            again = true;
+            break;
+          }
           var words = between.filter(function (o) { return LETTER.test(o.text); }).map(function (o) { return o.text; });
           var join = ' ' + (words.length ? words.join(' ') + ' ' : '');
           host.text = host.text + join + next.text;
           (next.parts && next.parts.length ? next.parts : [{text: next.text, bold: next.bold, italic: next.italic, color: next.color, font: next.font}])
             .forEach(function (p, n) { host.parts.push(Object.assign({}, p, {text: (n ? '' : join) + p.text})); });
-          var bottom = Math.max(host.y + host.h, next.y + next.h);
-          host.y = Math.min(host.y, next.y); host.h = bottom - host.y;
+          if (sameSize) { var bottom = Math.max(host.y + host.h, next.y + next.h); host.y = Math.min(host.y, next.y); host.h = bottom - host.y; }
+          else if (letters(next) > most) { most = letters(next); host.size = next.size; host.y = next.y; host.h = next.h; host.baseline = next.baseline; }
+          if (!sameSize) mixed++;
           host.w = Math.max(end, next.x + next.w) - host.x;
+          small = Math.min(small, next.size); big = Math.max(big, next.size);
           host.bold = host.bold && next.bold; host.italic = host.italic && next.italic;
           used.push(next); between.forEach(function (o) { used.push(o); });
           again = true;
@@ -70,12 +95,17 @@
       }
       out.push(host);
     });
+    out.mixed = mixed;   // pieces of one line in different sizes: an OCR page
     return out;
   }
 
   // Lines (merged runs from PdfLayout) → paragraph blocks.
-  function blocks(lines, pageWidth) {
-    var sorted = rejoin(lines).sort(function (a, b) { return a.y - b.y || a.x - b.x; });
+  function blocks(lines, pageWidth, patches) {
+    var sizesSeen = {};
+    lines.forEach(function (l) { if (/[A-Za-zÀ-ɏ]{2}/.test(l.text)) sizesSeen[Math.round(l.size * 2)] = 1; });
+    var noisy = Object.keys(sizesSeen).length >= 5;          // OCR: every word its own size
+    var joined = rejoin(lines, patches), jitter = noisy || joined.mixed > 0;
+    var sorted = joined.sort(function (a, b) { return a.y - b.y || a.x - b.x; });
     // Table rows: a short cell with its value close beside it on the same
     // baseline ("Opening | : Ambient…"). Rows are never joined. Columns of a
     // magazine page also share baselines, but their lines are as wide as the
@@ -107,7 +137,10 @@
       var fits = out.filter(function (b) {
         var last = b.lines[b.lines.length - 1];
         var gap = line.y - (last.y + last.h);
-        var sameSize = Math.abs(last.size - line.size) <= Math.max(0.6, last.size * 0.15);
+        var sameSize = Math.abs(last.size - line.size) <= Math.max(0.6, last.size * (jitter ? 0.25 : 0.15));
+        // a line set at the paragraph's own line pitch is part of it, though the OCR sized it 13.9 among 12 (a heading has room above)
+        var pitch = b.lines.length > 1 ? (last.baseline - b.lines[0].baseline) / (b.lines.length - 1) : 0;
+        if (!sameSize && pitch > 0 && Math.abs(line.baseline - last.baseline - pitch) < pitch * 0.12 && Math.abs(last.size - line.size) <= last.size * 0.25) sameSize = true;
         var overlap = Math.min(b.x + b.w, line.x + line.w) - Math.max(b.x, line.x);
         // (owner, 5 Dec 2026: translated books piled up) a paragraph's lines after its first share the left edge of its
         // second line (contX), not the first line's: an indented first line no longer splits the paragraph, and once
@@ -145,7 +178,8 @@
       b.step = b.lines.length > 1 ? (last.baseline - first.baseline) / (b.lines.length - 1) : first.size * 1.25;
       b.ascent = first.baseline - first.y;
       b.text = b.lines.map(function (l, i) { return i === 0 && b.bullet ? l.text.replace(BULLET, '') : l.text; })
-        .reduce(function (all, t) { return /[A-Za-z]-$/.test(all) ? all.slice(0, -1) + t : (all ? all + ' ' : '') + t; }, '').trim();
+        .reduce(function (all, t) { return /[A-Za-z]-$/.test(all) ? all.slice(0, -1) + t : (all ? all + ' ' : '') + t; }, '')
+        .replace(/[�Ƞ-ȳ]/g, '').trim();   // glyphs the PDF gives no letter for (OCR fonts): nothing to translate
       var p0 = first.parts && first.parts[0];
       b.label = !!(p0 && p0.bold && !first.bold && /:\s*$/.test(p0.text + (first.parts[1] ? first.parts[1].text.slice(0, 1) : '')));
       var centres = b.lines.map(function (l) { return l.x + l.w / 2; }), lefts = b.lines.map(function (l) { return l.x; }), rights = b.lines.map(function (l) { return l.x + l.w; });
@@ -169,6 +203,10 @@
         var restLeft = Math.min.apply(null, lefts.slice(1));
         if (first.x - restLeft > b.size * 0.5 && first.x - restLeft < b.size * 4) { b.indent = first.x - restLeft; b.textX = restLeft; }
       }
+      // OCR size jitter: a body paragraph a little off the body size (13.7 among 12) is drawn at the body size.
+      // Lines of one paragraph in different sizes are OCR too: a digital paragraph keeps one size.
+      var mixed = b.lines.some(function (l) { return Math.abs(l.size - first.size) > 0.3; });
+      if ((jitter || mixed) && bodySize && !b.center && !b.right && !b.bold && (b.lines.length > 1 || b.text.length > 60) && b.size > bodySize * 0.85 && b.size < bodySize * 1.2) b.size = bodySize;
     });
     // A drop cap (one big letter beside the start of a paragraph) goes back
     // into its paragraph: "D" + "o you remember…" is translated as one text.
@@ -301,7 +339,13 @@
     canvas.width = image.width; canvas.height = image.height;
     var ctx = canvas.getContext('2d');
     ctx.drawImage(image, 0, 0);
-    if (layout.scan) clean(ctx, items, image.width / layout.width);
+    // a scan: every block; an OCR'd page: the blocks with a word left as picture over them
+    var patched = (layout.patches || []).filter(function (p) { return p.w > 1 && p.h > 1; });
+    var dirty = layout.scan ? items : items.filter(function (item) {
+      var b = item.block;
+      return patched.some(function (p) { return p.x < b.x + b.w && p.x + p.w > b.x && p.y < b.y + b.h && p.y + p.h > b.y; });
+    });
+    if (dirty.length) clean(ctx, dirty, image.width / layout.width);
     var k = image.width / layout.width;
     // How big the translation of one block can be and where its rows break; cap (a fraction of the original size) is
     // the largest type it may use.
@@ -473,7 +517,7 @@
       var page = await pdf.getPage(index + 1);
       var layout = await root.PdfLayout.layoutPage(page, {maxPx: maxPx, invisible: true});   // scans: their OCR text too
       page.cleanup();
-      var list = blocks(layout.runs, layout.width);
+      var list = blocks(layout.runs, layout.width, layout.patches);
       if (!list.length) { finished++; continue; }              // no text: the original page is used
       rooms(list, layout.width, layout.height);
       var size = list.reduce(function (s, b) { return s + b.text.length; }, 0);

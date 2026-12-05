@@ -212,13 +212,18 @@
       }
       return best;
     }
-    var pictures = [], cover = 0;
+    var pictures = [], cover = 0, patches = [];
     var proxy = new Proxy(ctx, {
       get: function (target, key) {
         if (key === 'drawImage') {
           return function () {
             var picture = options.images ? grabPicture(target, arguments, scale) : null;
-            cover = Math.max(cover, coverage(target, arguments));
+            var box = imageBox(target, arguments);
+            if (box) {
+              cover = Math.max(cover, box.cover);
+              // small pictures: in OCR'd books, words the OCR could not read are left as pictures among the letters
+              if (box.cover < 0.15) patches.push({ x: box.x0 / scale, y: box.y0 / scale, w: (box.x1 - box.x0) / scale, h: (box.y1 - box.y0) / scale });
+            }
             var result = target.drawImage.apply(target, arguments);
             if (picture) pictures.push(picture);
             return result;
@@ -268,7 +273,7 @@
         bold: /bold|black|heavy|semibold|demi/i.test(fontString), italic: /italic|oblique/i.test(fontString) });
     });
     // spaced: {text item index: its words} for letter-spaced titles (PdfWords uses it).
-    var layout = { width: base.width, height: base.height, background: background, runs: mergeRuns(runs), spaced: spaced, scan: scan };
+    var layout = { width: base.width, height: base.height, background: background, runs: mergeRuns(runs), spaced: spaced, scan: scan, patches: patches };
     if (options.images) layout.images = images;
     return layout;
   }
@@ -282,19 +287,20 @@
    * slide always looks like the page. Coordinates in PDF points. */
   var MIN_PICTURE_PT = 24;
 
-  // How much of the canvas a drawImage call paints (0-1): its destination box, transformed.
-  function coverage(ctx, args) {
+  // Where a drawImage call paints (canvas pixels) and how much of the canvas that is (cover, 0-1).
+  function imageBox(ctx, args) {
     var src = args[0], d = args.length >= 9 ? [args[5], args[6], args[7], args[8]] : args.length >= 5 ? [args[1], args[2], args[3], args[4]]
       : [args[1], args[2], src && src.width, src && src.height];
-    if (!d.every(function (v) { return Number.isFinite(v); })) return 0;
+    if (!d.every(function (v) { return Number.isFinite(v); })) return null;
     var m = ctx.getTransform(), xs = [], ys = [];
     [[d[0], d[1]], [d[0] + d[2], d[1]], [d[0], d[1] + d[3]], [d[0] + d[2], d[1] + d[3]]].forEach(function (c) {
       xs.push(m.a * c[0] + m.c * c[1] + m.e); ys.push(m.b * c[0] + m.d * c[1] + m.f);
     });
     var W = ctx.canvas.width, H = ctx.canvas.height;
-    var w = Math.min(W, Math.max.apply(null, xs)) - Math.max(0, Math.min.apply(null, xs));
-    var h = Math.min(H, Math.max.apply(null, ys)) - Math.max(0, Math.min.apply(null, ys));
-    return w > 0 && h > 0 ? (w * h) / (W * H) : 0;
+    var x0 = Math.max(0, Math.min.apply(null, xs)), x1 = Math.min(W, Math.max.apply(null, xs));
+    var y0 = Math.max(0, Math.min.apply(null, ys)), y1 = Math.min(H, Math.max.apply(null, ys));
+    if (!(x1 - x0 > 0 && y1 - y0 > 0)) return null;
+    return { x0: x0, y0: y0, x1: x1, y1: y1, cover: ((x1 - x0) * (y1 - y0)) / (W * H) };
   }
 
   function grabPicture(ctx, args, scale) {
