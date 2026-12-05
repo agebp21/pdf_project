@@ -241,19 +241,22 @@ body.is-erasing .page,body.is-erasing .pdf-page{cursor:crosshair;cursor:var(--hl
 #edition.is-busy{background-image:linear-gradient(90deg,rgba(45,140,100,.32) var(--edition-progress,0%),transparent var(--edition-progress,0%));font-variant-numeric:tabular-nums}
 #edition.is-translated{background:#e9e4ff}
 /* Translating (owner, 5 Dec 2026): a progress card at the bottom of the screen, with its own Stop and the outcome. */
-.book-tr-progress{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:2100;box-sizing:border-box;width:min(460px,calc(100vw - 24px));padding:13px 16px 12px;transform:translateX(-50%);
-  border:1px solid rgba(28,25,23,.1);border-radius:14px;background:#fffdf8;color:#1c1917;box-shadow:0 14px 36px rgba(28,25,23,.22);font:500 13px/1.45 'Plus Jakarta Sans',system-ui,sans-serif}
-.book-tr-head{display:flex;align-items:center;gap:10px}
-.book-tr-head b{flex:1;font-weight:800;font-size:14px}
-.book-tr-stop{flex:none;padding:6px 14px;border:1px solid #e3ddd1;border-radius:999px;background:#fff;color:#1c1917;font-family:inherit;font-weight:700;font-size:12.5px;cursor:pointer}
+/* (owner, 5 Dec 2026: "lebih kecil dan transparan") small and see-through over the book; solid while the pointer is on it */
+.book-tr-progress{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:2100;box-sizing:border-box;width:min(330px,calc(100vw - 24px));padding:7px 10px 7px 12px;transform:translateX(-50%);
+  border:1px solid rgba(255,255,255,.5);border-radius:12px;background:rgba(255,253,248,.62);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);
+  color:#1c1917;box-shadow:0 6px 18px rgba(28,25,23,.12);font:500 11.5px/1.4 'Plus Jakarta Sans',system-ui,sans-serif;transition:background-color .2s ease,box-shadow .2s ease}
+.book-tr-progress:hover,.book-tr-progress:focus-within{background:rgba(255,253,248,.94);box-shadow:0 10px 26px rgba(28,25,23,.2)}
+.book-tr-head{display:flex;align-items:center;gap:8px}
+.book-tr-head b{flex:1;min-width:0;font-weight:800;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.book-tr-stop{flex:none;padding:3px 10px;border:1px solid rgba(28,25,23,.16);border-radius:999px;background:rgba(255,255,255,.7);color:#1c1917;font-family:inherit;font-weight:700;font-size:11px;cursor:pointer}
 .book-tr-stop:hover{border-color:#c2410c;color:#c2410c}
-.book-tr-x{flex:none;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:#78716c;font-size:19px;line-height:1;cursor:pointer}
-.book-tr-x:hover{background:#f3efe6;color:#1c1917}
-.book-tr-bar{height:6px;margin-top:10px;border-radius:99px;background:#ece6da;overflow:hidden}
+.book-tr-x{flex:none;width:22px;height:22px;border:0;border-radius:6px;background:transparent;color:#57534e;font-size:16px;line-height:1;cursor:pointer}
+.book-tr-x:hover{background:rgba(28,25,23,.08);color:#1c1917}
+.book-tr-bar{height:4px;margin-top:6px;border-radius:99px;background:rgba(28,25,23,.1);overflow:hidden}
 .book-tr-bar i{display:block;height:100%;width:0;border-radius:inherit;background:#2d8c64;transition:width .5s ease}
 .book-tr-bar.is-waiting i{width:32%;animation:bookTrWait 1.4s ease-in-out infinite}
 @keyframes bookTrWait{0%{transform:translateX(-100%)}100%{transform:translateX(320%)}}
-.book-tr-note{margin:7px 0 0;color:#57534e;font-size:12.5px}
+.book-tr-note{margin:4px 0 0;color:#44403c;font-size:11px}
 .book-tr-progress.is-done .book-tr-head b{color:#21704f}
 .book-tr-progress.is-failed .book-tr-head b{color:#a23924}
 .book-tr-progress.is-flash{animation:bookTrFlash .6s ease}

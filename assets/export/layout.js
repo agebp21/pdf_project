@@ -2988,6 +2988,9 @@
           row.appendChild(el('span', '', t('Page', 'Halaman'))); row.appendChild(from); row.appendChild(el('span', '', t('to', 'sampai'))); row.appendChild(to);
           row.appendChild(el('span', 'book-sum-of', t('of ', 'dari ') + book.total));
           card.appendChild(row);
+          // (owner, 5 Dec 2026) the flipbook's own page numbers, not the ones printed on the pages: the pages open now say which
+          card.appendChild(el('p', 'book-sum-hint', t('Flipbook page numbers (not the numbers printed in the book)', 'Nomor halaman flipbook (bukan nomor cetak di buku)')
+            + (seen.length ? ' · ' + t('open now: ', 'yang terbuka sekarang: ') + (seen[0] === seen[seen.length - 1] ? seen[0] : seen[0] + '–' + seen[seen.length - 1]) : '')));
         }
       }
       card.appendChild(el('p', 'book-sum-label', t('Translator', 'Penerjemah')));
@@ -3074,15 +3077,19 @@
         if (run && todo) fill.style.width = Math.min(100, Math.round(run / todo * 100)) + '%';
         bar.appendChild(fill); box.appendChild(bar);
         box.appendChild(el('p', 'book-tr-note', run
-          ? run + ' / ' + todo + t(' pages · finished pages change language right away. Keep this page open.', ' halaman · halaman yang selesai langsung berganti bahasa. Biarkan halaman ini tetap terbuka.')
-          : t('Preparing the first pages… usually 10-30 seconds.', 'Menyiapkan halaman pertama… biasanya 10-30 detik.')));
+          ? run + ' / ' + todo + t(' pages · finished pages switch right away', ' halaman · yang selesai langsung berganti bahasa')
+          : t('Preparing the first pages… 10-30 seconds', 'Menyiapkan halaman pertama… 10-30 detik')));
       } else if (state === 'done') {
-        box.appendChild(el('p', 'book-tr-note', (todo ? todo + t(' pages translated.', ' halaman diterjemahkan.') + ' ' : '') + t('Switch back to the original from 🌐 Translate.', 'Kembali ke bahasa asli lewat 🌐 Terjemahkan.')));
+        const made = info && info.made != null ? info.made : todo, range = info && info.range;
+        box.appendChild(el('p', 'book-tr-note', (made ? (range ? span(range[0], range[1]) + ': ' : '') + made + t(' pages translated. ', ' halaman diterjemahkan. ') : '')
+          + (info && info.skipped ? info.skipped + t(' pages without text (pictures, scans) skipped. ', ' halaman tanpa teks (gambar/scan) dilewati. ') : '')
+          + t('Switch back to the original from 🌐 Translate.', 'Kembali ke bahasa asli lewat 🌐 Terjemahkan.')));
         cardTimer = setTimeout(hideCard, 6000);
       } else {
         const kept = run ? run + t(' of ', ' dari ') + todo + t(' pages are already in ', ' halaman sudah dalam bahasa ') + name + '. ' : '';
+        // nothing done and a reason given (no text, no allowance): the reason alone, no "carry on"
         box.appendChild(el('p', 'book-tr-note', (state === 'failed' && message ? message + ' ' : '') + kept
-          + t('Carry on any time from 🌐 Translate; finished pages are not translated again.', 'Lanjutkan kapan saja lewat 🌐 Terjemahkan; halaman yang sudah jadi tidak diterjemahkan ulang.')));
+          + (state === 'failed' && message && !run ? '' : t('Carry on any time from 🌐 Translate; finished pages are not translated again.', 'Lanjutkan kapan saja lewat 🌐 Terjemahkan; halaman yang sudah jadi tidak diterjemahkan ulang.'))));
         if (state === 'stopped') cardTimer = setTimeout(hideCard, 12000);
       }
     }
@@ -3090,7 +3097,8 @@
       busy = true; info = null; stopping = false;
       progress('run', lang);
       try {
-        await options.make(lang, (text, step) => { paint(text); if (step) { info = step; progress('run', lang); } }, how);
+        const result = await options.make(lang, (text, step) => { paint(text); if (step) { info = step; progress('run', lang); } }, how);
+        if (result && typeof result === 'object') info = Object.assign({}, info || {}, result);   // {made, skipped, range}
         show(lang);
         progress('done', lang);
       } catch (cause) {

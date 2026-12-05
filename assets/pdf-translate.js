@@ -25,9 +25,56 @@
   // Arabic reads right to left. Set per book from the target language.
   var rtl = false;
 
+  // (owner, 5 Dec 2026: "masih ada yang ketimpa") A footnote number in the middle of a line (smaller type, barely
+  // raised) splits it in PdfLayout into the words before and after it, on one baseline; translated, the first part ran
+  // into the second. Such parts are one line again: smaller type between them joins in when it has letters (small caps),
+  // a bare number or sign (the footnote mark) is left out, as marks were before.
+  function rejoin(lines) {
+    var LETTER = /[A-Za-zÀ-ɏЀ-ӿ]/;
+    var used = [], out = [];
+    var list = lines.slice().sort(function (a, b) {
+      return Math.abs(a.baseline - b.baseline) < Math.min(a.size, b.size) * 0.3 ? a.x - b.x : a.baseline - b.baseline;
+    });
+    list.forEach(function (line) {
+      if (used.indexOf(line) >= 0) return;
+      used.push(line);
+      var host = Object.assign({}, line, {parts: (line.parts || []).slice()});
+      for (var again = true; again;) {
+        again = false;
+        for (var i = 0; i < list.length; i++) {
+          var next = list[i];
+          if (next === line || used.indexOf(next) >= 0 || Math.abs(next.size - host.size) > Math.max(0.6, host.size * 0.12)) continue;
+          if (Math.abs(next.baseline - host.baseline) >= Math.min(next.size, host.size) * 0.3) continue;
+          var end = host.x + host.w, gap = next.x - end;
+          if (gap < -host.size * 0.5) continue;
+          var between = list.filter(function (o) {
+            return o !== line && o !== next && used.indexOf(o) < 0 && o.size < host.size * 0.85 && o.x >= end - 1 && o.x + o.w <= next.x + 1 &&
+              Math.abs((o.y + o.h / 2) - (host.y + host.h / 2)) < host.size;
+          });
+          var marks = between.reduce(function (s, o) { return s + o.w; }, 0);
+          if (gap > host.size * 1.2 + marks || (!between.length && gap > host.size * 0.6)) continue;
+          var words = between.filter(function (o) { return LETTER.test(o.text); }).map(function (o) { return o.text; });
+          var join = ' ' + (words.length ? words.join(' ') + ' ' : '');
+          host.text = host.text + join + next.text;
+          (next.parts && next.parts.length ? next.parts : [{text: next.text, bold: next.bold, italic: next.italic, color: next.color, font: next.font}])
+            .forEach(function (p, n) { host.parts.push(Object.assign({}, p, {text: (n ? '' : join) + p.text})); });
+          var bottom = Math.max(host.y + host.h, next.y + next.h);
+          host.y = Math.min(host.y, next.y); host.h = bottom - host.y;
+          host.w = Math.max(end, next.x + next.w) - host.x;
+          host.bold = host.bold && next.bold; host.italic = host.italic && next.italic;
+          used.push(next); between.forEach(function (o) { used.push(o); });
+          again = true;
+          break;
+        }
+      }
+      out.push(host);
+    });
+    return out;
+  }
+
   // Lines (merged runs from PdfLayout) → paragraph blocks.
   function blocks(lines, pageWidth) {
-    var sorted = lines.slice().sort(function (a, b) { return a.y - b.y || a.x - b.x; });
+    var sorted = rejoin(lines).sort(function (a, b) { return a.y - b.y || a.x - b.x; });
     // Table rows: a short cell with its value close beside it on the same
     // baseline ("Opening | : Ambient…"). Rows are never joined. Columns of a
     // magazine page also share baselines, but their lines are as wide as the

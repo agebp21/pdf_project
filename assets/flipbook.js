@@ -339,7 +339,7 @@
       // 🌐 Translate (owner, 1 Dec 2026): a menu — language (8, AI; ID/EN/MS also the free machine), pages, then the credit check.
       editions = FlipbookEditions.bind({button: $('#edition'), original: bookLang, menu: true,
         ready: () => Object.keys(bookVersions).filter(l => Object.keys(bookVersions[l] || {}).length),
-        langs: ['id-ID', 'en-US', 'ms-MY', 'es-ES', 'ar-SA', 'zh-CN', 'ja-JP', 'ko-KR'], free: ['id-ID', 'en-US', 'ms-MY'],
+        langs: ['id-ID', 'en-US', 'ms-MY', 'es-ES', 'ar-SA', 'zh-CN', 'ja-JP', 'ko-KR'], free: ['id-ID', 'en-US'],   // the free machine: ID / EN only (free_translate.LANGS)
         pages: () => ({total: pageElements.length, visible: visiblePages().map(i => i + 1)}),
         status: lang => bookComplete.has(lang) ? 'done' : (bookChecked[lang] && bookChecked[lang].size) || Object.keys(bookVersions[lang] || {}).length ? 'part' : null,
         estimate: translateEstimate,                          // no credit notice before translating (owner, 1 Dec 2026)
@@ -634,8 +634,8 @@
     const checked = bookChecked[lang] || (bookChecked[lang] = new Set());
     const pages = bookVersions[lang] || (bookVersions[lang] = {});
     const range = Array.isArray(how.pages) ? how.pages : null;
-    // AI (Gemini) by default; the free offline machine knows ID / EN / MS only
-    const translate = how.engine === 'free' && ['id-ID', 'en-US', 'ms-MY'].includes(lang) ? translateFree : (blocks, target) => translatePages(blocks, target, '/api/translate');
+    // AI (Gemini) by default; the free offline machine knows ID / EN only
+    const translate = how.engine === 'free' && ['id-ID', 'en-US'].includes(lang) ? translateFree : (blocks, target) => translatePages(blocks, target, '/api/translate');
     // From the page being read onward first, then the pages before it.
     const from = Math.min(...(visiblePages().length ? visiblePages() : [0]));
     const todo = translateTodo(lang, range).sort((a, b) => (a < from) - (b < from) || a - b);
@@ -644,6 +644,7 @@
     stopTranslating = false; liveLang = lang;
     // the button shows the count; the progress card under the book has the words and its Stop (FlipbookEditions)
     const say = done => report(`🌐 ${Math.min(total, before + done)} / ${total}`, {run: Math.min(done, todo.length), todo: todo.length, total});
+    let made = 0, first = null;                                // pages drawn in this run (pages without text are skipped)
     const original = () => pageElements.forEach((page, index) => { const image = page.querySelector('img'); if (image) image.src = imageUrls[index]; });
     say(0);
     // Carrying on after a stop: the pages done before show translated again right away.
@@ -657,6 +658,7 @@
           if (book !== pdf) return;
           if (pages[index]) URL.revokeObjectURL(pages[index]);
           pages[index] = URL.createObjectURL(blob);
+          made++; if (first === null || index < first) first = index;
           (bookVersionText[lang] || (bookVersionText[lang] = {}))[index] = said || [];   // read aloud by the audio book
           if (drawn && drawn.lines.length) (bookVersionWords[lang] || (bookVersionWords[lang] = {}))[index] = {w: boxedLines(drawn.lines, drawn.ratio), t: drawn.text};   // the highlighter snaps to it
           highlights?.refreshText(index);
@@ -678,14 +680,25 @@
       throw cause;
     }
     if (book !== pdf) throw Object.assign(Error('cancelled'), {gone: true});
+    const noText = range ? L(`Pages ${range[0]}–${range[1]} have no readable text (pictures or a scan), so they can't be translated.`,
+      `Halaman ${range[0]}–${range[1]} tidak punya teks yang bisa dibaca (gambar atau hasil scan), jadi tidak bisa diterjemahkan.`) : null;
     if (!Object.keys(pages).length) {
       delete bookVersions[lang];
-      throw Error(L('This book has no text to translate (a scan? run OCR first).', 'Buku ini tidak punya teks untuk diterjemahkan (hasil scan? jalankan OCR dulu).'));
+      throw Error(noText || L('This book has no text to translate (a scan? run OCR first).', 'Buku ini tidak punya teks untuk diterjemahkan (hasil scan? jalankan OCR dulu).'));
     }
-    liveLang = null;                                           // editions.show(lang) takes over
+    liveLang = null;
+    // (owner, 5 Dec 2026: "pilih halaman 16-30 tapi ga bisa di terjemahkan") chosen pages without text (pictures, a scan)
+    // used to end in "done" with nothing changed: say so
+    if (!made) {
+      throw Error(noText || L('The pages left have no readable text (pictures or a scan).', 'Halaman yang tersisa tidak punya teks yang bisa dibaca (gambar atau hasil scan).'));
+    }
     if (pageElements.every((_, index) => checked.has(index))) bookComplete.add(lang);   // only some pages chosen: not complete
     if (libraryId) archiveBook();                              // keep My Library up to date
+    // chosen pages while reading elsewhere: the book opens at the first one translated, so the result shows
+    if (range && first !== null && !visiblePages().some(index => index >= range[0] - 1 && index <= range[1] - 1)) turnTo(first);
+    return {made, skipped: todo.length - made, range};          // editions.show(lang) takes over; the card says how many
   }
+  function turnTo(index) { if (!book || !book.turnToPage) return; book.turnToPage(index); updatePage(); animate(true); }
   // Word lines in page fractions → the book page box (pages shaped unlike page 1
   // sit letterboxed in it, like PdfWords does for the original text).
   function boxedLines(lines, ratio) {
