@@ -2980,17 +2980,33 @@
         const seen = (book.visible || []).filter(n => n >= 1 && n <= book.total);
         if (pick.scope === 'here') card.appendChild(el('p', 'book-sum-hint', seen.length ? span(seen[0], seen[seen.length - 1]) : t('No page on screen.', 'Tidak ada halaman yang terbuka.')));
         else if (pick.scope === 'range') {
+          // (owner, 5 Dec 2026: "halaman e beda") a book's printed numbers run behind the flipbook's (covers, front matter);
+          // when the flipbook found them (offset: flipbook = printed + offset) pages are chosen by the printed numbers
+          const off = Number.isFinite(book.offset) && book.offset ? book.offset : 0;
+          const printed = !!off && pick.numbering !== 'flip', shift = printed ? off : 0;
+          if (off) card.appendChild(chipRow([['book', t('Numbers in the book', 'Nomor di buku')], ['flip', t('Flipbook numbers', 'Nomor flipbook')]], printed ? 'book' : 'flip',
+            numbering => { pick.numbering = numbering; openMenu(); }));
+          const lo = printed ? Math.max(1, 1 - off) : 1, hi = book.total - shift;
           const row = el('div', 'book-sum-range');
-          const num = (value, label) => { const i = el('input'); i.type = 'number'; i.min = '1'; i.max = String(book.total); i.value = String(value); i.setAttribute('aria-label', label); return i; };
-          const from = num(pick.from || seen[0] || 1, t('From page', 'Dari halaman')), to = num(pick.to || seen[seen.length - 1] || book.total, t('To page', 'Sampai halaman'));
-          const keep = () => { pick.from = clamp(+from.value, book.total); pick.to = clamp(+to.value, book.total); };
+          const num = (value, label) => { const i = el('input'); i.type = 'number'; i.min = String(lo); i.max = String(hi); i.value = String(Math.max(lo, Math.min(hi, value))); i.setAttribute('aria-label', label); return i; };
+          const from = num((pick.from || seen[0] || 1) - shift, t('From page', 'Dari halaman')), to = num((pick.to || seen[seen.length - 1] || book.total) - shift, t('To page', 'Sampai halaman'));
+          const hint = el('p', 'book-sum-hint');
+          const keep = () => {
+            pick.from = clamp(+from.value + shift, book.total); pick.to = clamp(+to.value + shift, book.total);
+            const a = Math.min(pick.from, pick.to), b = Math.max(pick.from, pick.to), open = seen.length ? [seen[0], seen[seen.length - 1]] : null;
+            const runs = (x, y) => (x === y ? String(x) : x + '–' + y);
+            hint.textContent = !off
+              ? t('Flipbook page numbers (not the numbers printed in the book)', 'Nomor halaman flipbook (bukan nomor cetak di buku)')
+                + (open ? ' · ' + t('open now: ', 'yang terbuka sekarang: ') + runs(open[0], open[1]) : '')
+              : printed
+                ? t('= flipbook pages ', '= halaman flipbook ') + runs(a, b) + (open && open[1] - off >= 1 ? ' · ' + t('open now: book p. ', 'yang terbuka: hlm. buku ') + runs(Math.max(1, open[0] - off), open[1] - off) : '')
+                : t('= book p. ', '= hlm. buku ') + runs(a - off, b - off) + (open ? ' · ' + t('open now: ', 'yang terbuka: ') + runs(open[0], open[1]) : '');
+          };
           from.oninput = keep; to.oninput = keep; keep();
-          row.appendChild(el('span', '', t('Page', 'Halaman'))); row.appendChild(from); row.appendChild(el('span', '', t('to', 'sampai'))); row.appendChild(to);
-          row.appendChild(el('span', 'book-sum-of', t('of ', 'dari ') + book.total));
+          row.appendChild(el('span', '', printed ? t('Book page', 'Hlm. buku') : t('Page', 'Halaman'))); row.appendChild(from); row.appendChild(el('span', '', t('to', 'sampai'))); row.appendChild(to);
+          if (!printed) row.appendChild(el('span', 'book-sum-of', t('of ', 'dari ') + book.total));
           card.appendChild(row);
-          // (owner, 5 Dec 2026) the flipbook's own page numbers, not the ones printed on the pages: the pages open now say which
-          card.appendChild(el('p', 'book-sum-hint', t('Flipbook page numbers (not the numbers printed in the book)', 'Nomor halaman flipbook (bukan nomor cetak di buku)')
-            + (seen.length ? ' · ' + t('open now: ', 'yang terbuka sekarang: ') + (seen[0] === seen[seen.length - 1] ? seen[0] : seen[0] + '–' + seen[seen.length - 1]) : '')));
+          card.appendChild(hint);
         }
       }
       card.appendChild(el('p', 'book-sum-label', t('Translator', 'Penerjemah')));
@@ -3003,17 +3019,20 @@
       const cancel = el('button', 'book-sum-cancel', t('Cancel', 'Batal')); cancel.type = 'button'; cancel.onclick = closeMenu;
       const go = el('button', 'book-sum-go', t('🌐 Translate', '🌐 Terjemahkan')); go.type = 'button';
       go.onclick = () => {
-        const range = rangeFor(options.pages && options.pages());
+        const pages = options.pages && options.pages(), range = rangeFor(pages);
         if (range === false) return;
-        if (options.cost) confirmMenu(range); else { closeMenu(); start(pick.lang, {pages: range, engine: pick.engine}); }   // no cost(): straight on
+        const off = pages && Number.isFinite(pages.offset) ? pages.offset : 0;
+        const label = range && off && pick.scope === 'range' && pick.numbering !== 'flip'
+          ? t('Book p. ', 'Hlm. buku ') + (range[0] === range[1] ? range[0] - off : (range[0] - off) + '–' + (range[1] - off)) : null;
+        if (options.cost) confirmMenu(range, label); else { closeMenu(); start(pick.lang, Object.assign({pages: range, engine: pick.engine}, label ? {label} : {})); }   // no cost(): straight on
       };
       foot.appendChild(cancel); foot.appendChild(go); card.appendChild(foot);
       const on = card.querySelector('.book-sum-chip.is-on') || go; on.focus();
     }
-    function confirmMenu(range) {
+    function confirmMenu(range, label) {
       const card = frame(), lang = pick.lang, engine = pick.engine;
       const guess = options.estimate ? options.estimate(lang, range, engine) || {} : {};
-      const where = range ? span(range[0], range[1]) : t('Whole book', 'Semua halaman');
+      const where = label || (range ? span(range[0], range[1]) : t('Whole book', 'Semua halaman'));
       card.appendChild(el('p', 'book-sum-picked', [nameOf(lang), where + (guess.pages ? ' (' + guess.pages + t(' pages to do', ' hlm. diproses') + ')' : ''),
         engine === 'ai' ? 'AI' : t('Standard translation', 'Terjemahan biasa')].join(' · ')));
       const cost = el('p', 'book-sum-cost');
@@ -3024,7 +3043,7 @@
       const foot = el('div', 'book-sum-foot');
       const back = el('button', 'book-sum-cancel', t('Back', 'Kembali')); back.type = 'button'; back.onclick = openMenu;
       const yes = el('button', 'book-sum-go', t('Yes, translate', 'Ya, terjemahkan')); yes.type = 'button';
-      yes.onclick = () => { closeMenu(); start(lang, {pages: range, engine}); };
+      yes.onclick = () => { closeMenu(); start(lang, Object.assign({pages: range, engine}, label ? {label} : {})); };
       foot.appendChild(back); foot.appendChild(yes); card.appendChild(foot);
       yes.focus();
       if (engine !== 'ai' || !options.cost) return;
@@ -3081,7 +3100,7 @@
           : t('Preparing the first pages… 10-30 seconds', 'Menyiapkan halaman pertama… 10-30 detik')));
       } else if (state === 'done') {
         const made = info && info.made != null ? info.made : todo, range = info && info.range;
-        box.appendChild(el('p', 'book-tr-note', (made ? (range ? span(range[0], range[1]) + ': ' : '') + made + t(' pages translated. ', ' halaman diterjemahkan. ') : '')
+        box.appendChild(el('p', 'book-tr-note', (made ? (info && info.label ? info.label + ': ' : range ? span(range[0], range[1]) + ': ' : '') + made + t(' pages translated. ', ' halaman diterjemahkan. ') : '')
           + (info && info.skipped ? info.skipped + t(' pages without text (pictures, scans) skipped. ', ' halaman tanpa teks (gambar/scan) dilewati. ') : '')
           + t('Switch back to the original from 🌐 Translate.', 'Kembali ke bahasa asli lewat 🌐 Terjemahkan.')));
         cardTimer = setTimeout(hideCard, 6000);
@@ -3098,7 +3117,7 @@
       progress('run', lang);
       try {
         const result = await options.make(lang, (text, step) => { paint(text); if (step) { info = step; progress('run', lang); } }, how);
-        if (result && typeof result === 'object') info = Object.assign({}, info || {}, result);   // {made, skipped, range}
+        if (result && typeof result === 'object') info = Object.assign({}, info || {}, result, {label: how && how.label});   // {made, skipped, range}
         show(lang);
         progress('done', lang);
       } catch (cause) {

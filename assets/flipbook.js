@@ -85,6 +85,36 @@
   }
   // Document pages on screen.
   const visiblePages = () => sheetsOnScreen().filter(index => index < pageElements.length);
+  // (owner, 5 Dec 2026: "halaman e beda") The numbers printed on the pages ("4 CARROLL", "Konsep Estetis Seni 79", a lone
+  // "25" at the foot) against the flipbook's: flipbook page = printed + offset. From the commonest difference over the
+  // pages' first and last lines; null when there are too few numbers or they disagree.
+  let numbering = null;
+  function printedOffset() {
+    const pages = Object.keys(bookText);
+    if (numbering && numbering.text === bookText && numbering.count === pages.length) return numbering.offset;
+    const votes = {};
+    let seen = 0;
+    pages.forEach(key => {
+      const list = (bookText[key] || []).map(l => String(l).replace(/\s+/g, ' ').trim()).filter(Boolean);
+      if (!list.length) return;
+      const found = new Set();
+      [list[0], list[1], list[list.length - 2], list[list.length - 1]].forEach(line => {
+        if (!line || line.length > 60) return;                    // a running head or a folio, not a line of text
+        const m = /^(\d{1,4})(?=\s|$)/.exec(line) || /(?:^|\s)(\d{1,4})$/.exec(line);
+        if (m && +m[1] > 0) found.add(+m[1]);
+      });
+      if (found.size) seen++;
+      found.forEach(n => { const off = +key + 1 - n; votes[off] = (votes[off] || 0) + 1; });
+    });
+    const best = Object.entries(votes).sort((a, b) => b[1] - a[1])[0];
+    const offset = best && best[1] >= 3 && best[1] >= seen * 0.3 && +best[0] !== 0 ? +best[0] : null;
+    numbering = {text: bookText, count: pages.length, offset};
+    return offset;
+  }
+  function printedNote(visible) {                              // " · book p. 3–4" beside the flipbook's numbers
+    const offset = printedOffset(), nums = visible.map(i => i + 1 - offset).filter(n => n >= 1);
+    return offset === null || !nums.length ? '' : L(' · book p. ', ' · hlm. buku ') + nums.join('–');
+  }
   function updatePage() {
     const shown = sheetsOnScreen(), visible = visiblePages();
     if (!shown.length) return;
@@ -95,7 +125,7 @@
     $('#page-status').textContent = isCover ? L(`Front cover · 1 / ${total}`, `Sampul depan · 1 / ${total}`)
       : isBack ? L(`Back cover · ${total} / ${total}`, `Sampul belakang · ${total} / ${total}`)
       : !visible.length ? L('Inside back cover','Bagian dalam sampul belakang')
-      : L(`Pages ${visible.map(i => i + 1).join('–')} / ${total}`, `Halaman ${visible.map(i => i + 1).join('–')} / ${total}`);
+      : L(`Pages ${visible.map(i => i + 1).join('–')} / ${total}`, `Halaman ${visible.map(i => i + 1).join('–')} / ${total}`) + printedNote(visible);
     $('#next').textContent = isCover ? L('Open cover →', 'Buka sampul →') : '→';
     $('#next').setAttribute('aria-label', isCover ? 'Open cover' : 'Next page');
     $('#prev').disabled = $('#home').disabled = isCover;
@@ -340,7 +370,7 @@
       editions = FlipbookEditions.bind({button: $('#edition'), original: bookLang, menu: true,
         ready: () => Object.keys(bookVersions).filter(l => Object.keys(bookVersions[l] || {}).length),
         langs: ['id-ID', 'en-US', 'ms-MY', 'es-ES', 'ar-SA', 'zh-CN', 'ja-JP', 'ko-KR'], free: ['id-ID', 'en-US'],   // the free machine: ID / EN only (free_translate.LANGS)
-        pages: () => ({total: pageElements.length, visible: visiblePages().map(i => i + 1)}),
+        pages: () => ({total: pageElements.length, visible: visiblePages().map(i => i + 1), offset: printedOffset()}),
         status: lang => bookComplete.has(lang) ? 'done' : (bookChecked[lang] && bookChecked[lang].size) || Object.keys(bookVersions[lang] || {}).length ? 'part' : null,
         estimate: translateEstimate,                          // no credit notice before translating (owner, 1 Dec 2026)
         // Basic members open it too: the quick machine translation is theirs (a small allowance);
