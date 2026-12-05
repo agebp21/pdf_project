@@ -261,12 +261,13 @@ def ai_usage_rows(db, rows, now):
         usage = counts.get(r['id'])
         tier = r['plan'] if paid_active(r, now) and r['plan'] in accounts.PAID else 'basic'
         first = usage['window_first'] if usage else None
+        free = accounts.unlimited_ai(r) and tier in accounts.PAID        # trial accounts (.env UNLIMITED_USERS)
         result[r['id']] = dict(
             week=dict(used=usage['week_used'] if usage else 0,
-                      limit=accounts.ai_limit(tier, 'week'),
+                      limit=None if free else accounts.ai_limit(tier, 'week'),
                       resetAt=usage['week_first'] + accounts.WEEK if usage and usage['week_first'] else None),
             window=dict(used=usage['window_used'] if usage else 0,
-                        limit=accounts.ai_limit(tier, 'window'), resetAt=first + window if first else None,
+                        limit=None if free else accounts.ai_limit(tier, 'window'), resetAt=first + window if first else None,
                         hours=window / 3600),
             credits=r['ai_credits'] if 'ai_credits' in r.keys() else 0,
         )

@@ -166,6 +166,16 @@ def ai_limit(plan, period='month'):
     return {'month': AI_MONTH, 'week': AI_WEEK}.get(period, AI_WINDOW)[plan]
 
 
+def unlimited_ai(user):
+    """Accounts the owner opened up for trials (owner, 5 Dec 2026: "tanpa batas mingguan dan 5 jam"): no 5-hour and
+    no 7-day AI limit; what they use is still counted. .env UNLIMITED_USERS = member ids or e-mails, comma-separated."""
+    keys = {k.strip().lower() for k in os.environ.get('UNLIMITED_USERS', '').split(',') if k.strip()}
+    if not keys or not user:
+        return False
+    fields = user.keys()
+    return (str(user['id']) if 'id' in fields else '') in keys or str((user['email'] if 'email' in fields else '') or '').lower() in keys
+
+
 # AI credit packs (owner, 2026-11-02; in credits since 1 Dec 2026): more AI credits for a Medium/Pro
 # member who used up the month's allowance (AI_MONTH). Rupiah only; credits never expire but are spent
 # only while the plan is active. ~Rp125 of Gemini per 100 credits, so a pack keeps about half as margin.

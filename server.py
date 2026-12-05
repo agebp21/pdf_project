@@ -319,8 +319,8 @@ def summary_words_limit(user):
 
 
 def ai_week_limit(user):
-    """The member's AI credits per rolling 7 days, None = no limit (Basic has no AI at all)."""
-    return accounts.ai_limit(user['plan'], 'week')
+    """The member's AI credits per rolling 7 days, None = no limit (Basic has no AI at all; accounts.unlimited_ai none)."""
+    return None if accounts.unlimited_ai(user) else accounts.ai_limit(user['plan'], 'week')
 
 
 def month_label(ts):
@@ -343,7 +343,7 @@ def quota_limit(user, kind):
     # the small allowance: that is what makes piles of new accounts not worth it.
     tier = user['plan'] if user['plan'] in accounts.PAID else accounts.FREE_PLAN
     if kind == 'ai' and tier in accounts.PAID:
-        return accounts.ai_limit(tier, 'window')
+        return None if accounts.unlimited_ai(user) else accounts.ai_limit(tier, 'window')
     value = os.environ.get(f'QUOTA_{tier.upper()}_{kind.upper()}', '').strip()
     if value:
         return None if value.lower() in ('0', 'none', 'unlimited') else int(value)
