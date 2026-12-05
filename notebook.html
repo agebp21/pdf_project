@@ -319,7 +319,12 @@
   /* Split with the e-book, book mode (owner, 3 Dec 2026): the form on the left, the pages / text on the right */
   .book-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
   .book-split>div{min-width:0}
-  .book-split>.split-right{position:sticky;top:8px;max-height:calc(100dvh - 160px);overflow:auto;padding-right:4px}      /* short enough to stay whole at the end of the page: the dock never slides under the header */
+  /* the pages column reaches down to 12px above the screen's bottom on every monitor (owner, 5 Dec 2026): it sits where it starts
+     (18px scroller padding, inside which sticky counts, + 14px sheet padding under the header, whose real height is --cl-top);
+     the bottom paddings no longer push it up */
+  .book-split>.split-right{position:sticky;top:14px;max-height:calc(100dvh - var(--cl-top, 68px) - 44px);overflow:auto;padding-right:4px}
+  @media (min-width:1101px){.book-mode.split-on .viewer-body{padding-bottom:0!important}.book-mode.split-on .viewer-main>.sheet{padding-bottom:12px}
+    .book-split>.split-right .draft-preview-box iframe{height:calc(100dvh - var(--cl-top, 68px) - 176px);min-height:240px}}      /* Pratinjau fills the column without a scroll */
   .book-split>.split-right .draft-pages,.book-split>.split-right .draft-text{min-height:60vh}
   .book-split>.split-right .draft-text{background:#fff}
   .book-mode.split-on .viewer-main{max-width:1440px}
@@ -400,6 +405,8 @@
   .cover-logo{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .cover-logo img{height:34px;max-width:90px;object-fit:contain;border:1px solid #EFE9DC;border-radius:6px;background:#fff}
   .cover-note{font-size:11.5px;color:#78716C;margin:0}
+  .cover-form label.cv-check{display:flex;align-items:center;gap:8px;font-weight:600}
+  .cover-form label.cv-check input{width:16px;height:16px;accent-color:#1E5A36;margin:0}
   @media (max-width:640px){.cover-grid{grid-template-columns:1fr}.cover-grid canvas{justify-self:center}.cover-row{grid-template-columns:1fr}}
   .draft-actions .primary{background:#1A3C34;border-color:#1A3C34;color:#fff}
   .book-dock{position:sticky;top:0;z-index:7;background:var(--dock-bg,#FBFAF7);padding:8px 0 4px;margin-top:-8px}
@@ -850,7 +857,7 @@
       <details id="create-menu" class="create-menu"><summary data-en="Create a book ▾">Buat buku ▾</summary><div class="create-menu-items">
             <button id="book-new" type="button" data-ico="book" data-en="Make a book">Buat buku</button>
             <button id="article-new" type="button" data-en="Make an article">Buat artikel</button>
-            <button id="journal-new" type="button" data-en="Make a journal">Buat jurnal</button>
+            <button id="proposal-new" type="button" data-en="Make a proposal">Buat proposal</button>
           </div></details>
       <h3 class="book-list-h" data-en="My books" hidden>Buku saya</h3><ul id="book-list" class="book-list" hidden></ul>
       <button id="library-open" class="clay-btn clay-btn-primary" type="button" hidden data-ico="book" data-en="Open My Library">Buka My Library</button>
@@ -912,7 +919,7 @@
         <div class="vpanel sheet source-document" data-panel="document" hidden><div id="doc-pager" class="doc-pager" hidden><button id="dp-prev" type="button" aria-label="Halaman sebelumnya" data-en-aria="Previous page">←</button><span id="dp-page"></span><button id="dp-next" type="button" aria-label="Halaman berikutnya" data-en-aria="Next page">→</button></div><div id="source-pages" class="source-pages"></div><p id="source-preview-status" class="status" role="status"></p></div>
         <div class="vpanel sheet" data-panel="draft" hidden>
           <div class="draft-controls"><select id="draft-list" class="field" aria-label="Pilih dokumen" data-en-aria="Choose document"></select><select id="draft-kind" class="field" aria-label="Jenis dokumen" data-en-aria="Document type"><option value="laporan" data-en="Report">Laporan</option><option value="proposal" data-en="Proposal">Proposal</option><option value="jurnal" data-en="Journal">Jurnal</option><option value="artikel" data-en="Article">Artikel</option><option value="buku" data-en="E-book">E-book</option></select><label for="draft-title" class="draft-title-label" data-en="Title">Judul</label><input id="draft-title" class="field" type="text" maxlength="150" placeholder="Judul dokumen" data-en-ph="Document title" aria-label="Judul dokumen" data-en-aria="Document title"></div>
-          <details id="cover-tools" class="cover-tools"><summary><span data-en="Cover">Sampul</span> <span id="cover-state" class="cv-state"></span></summary>
+          <details id="cover-tools" class="cover-tools"><summary><span data-en="Front cover">Sampul depan</span> <span id="cover-state" class="cv-state"></span></summary>
             <div class="cover-grid"><canvas id="cover-preview" width="300" height="424" aria-label="Pratinjau sampul" data-en-aria="Cover preview"></canvas>
               <div class="cover-form">
                 <div class="cover-modes" role="group" aria-label="Jenis sampul" data-en-aria="Cover type"><button type="button" data-cover-mode="none" data-en="No cover">Tanpa sampul</button><button type="button" data-cover-mode="image" data-en="Image">Gambar</button><button type="button" data-cover-mode="design" data-en="Design + pictures">Desain + gambar</button></div>
@@ -930,6 +937,24 @@
                   <div class="cover-row"><label><span data-en="Author">Penulis</span><input type="text" id="cover-author" maxlength="120"></label><label><span data-en="Year">Tahun</span><input type="text" id="cover-year" maxlength="20"></label></div>
                   <div class="cover-themes" role="group" aria-label="Warna sampul" data-en-aria="Cover colour"><span class="cover-note" data-en="Colour">Warna</span></div>
 
+                </div>
+              </div></div>
+          </details>
+          <details id="back-tools" class="cover-tools"><summary><span data-en="Back cover">Sampul belakang</span> <span id="back-state" class="cv-state"></span></summary>
+            <div class="cover-grid"><canvas id="back-preview" width="300" height="424" aria-label="Pratinjau sampul belakang" data-en-aria="Back cover preview"></canvas>
+              <div class="cover-form">
+                <div class="cover-modes" role="group" aria-label="Jenis sampul belakang" data-en-aria="Back cover type"><button type="button" data-back-mode="none" data-en="No back cover">Tanpa sampul belakang</button><button type="button" data-back-mode="image" data-en="Image">Gambar</button><button type="button" data-back-mode="design" data-en="Design">Desain</button></div>
+                <div data-back-for="image" hidden><button type="button" class="cv-btn" id="back-image-btn" data-en="Choose back cover image">Pilih gambar sampul belakang</button><input type="file" id="back-image" accept="image/png,image/jpeg,image/webp" hidden>
+                  <p class="cover-note" data-en="JPG, PNG or WebP. A portrait (A4) picture fits best; it fills the whole last page.">JPG, PNG, atau WebP. Gambar tegak (A4) paling pas; gambar memenuhi seluruh halaman terakhir.</p></div>
+                <div data-back-for="design" hidden style="display:grid;gap:10px">
+                  <label><span data-en="Synopsis (back cover text)">Sinopsis (teks sampul belakang)</span><textarea id="back-blurb" rows="5" maxlength="1200"></textarea></label>
+                  <div class="cover-logo"><button type="button" class="cv-btn" id="back-blurb-ai" data-en="✨ Write the synopsis with AI">✨ Tulis sinopsis dengan AI</button></div>
+                  <div class="cover-logo"><button type="button" class="cv-btn" id="back-photo-btn" data-en="Add photo">Tambah foto</button><img id="back-photo-img" alt="" hidden><button type="button" class="cv-btn" id="back-photo-del" hidden data-en="Remove photo">Hapus foto</button><input type="file" id="back-photo" accept="image/png,image/jpeg,image/webp" hidden></div>
+                  <p class="cover-note" data-en="E.g. the author's photo, next to About the author.">Mis. foto penulis, di samping Tentang penulis.</p>
+                  <label><span data-en="About the author">Tentang penulis</span><textarea id="back-bio" rows="3" maxlength="500"></textarea></label>
+                  <label><span data-en="Bottom text (one line per row), e.g. Publisher …, ISBN …, website">Teks bawah (satu baris per baris), mis. Penerbit …, ISBN …, situs</span><textarea id="back-foot" rows="3" maxlength="300"></textarea></label>
+                  <label class="cv-check"><input type="checkbox" id="back-brand"><span data-en="Logo and institution name from the front cover">Logo dan nama instansi dari sampul depan</span></label>
+                  <div class="cover-themes back-themes" role="group" aria-label="Warna sampul belakang" data-en-aria="Back cover colour"><span class="cover-note" data-en="Colour">Warna</span></div>
                 </div>
               </div></div>
           </details>
@@ -1249,8 +1274,11 @@ window.addEventListener('DOMContentLoaded', () => {
     proposal: [['Latar belakang','Background'],['Tujuan kegiatan','Objectives'],['Sasaran dan manfaat','Target and benefits'],['Bentuk dan rangkaian kegiatan','Activities'],['Waktu dan tempat','Time and place'],['Susunan panitia','Committee'],['Rencana anggaran biaya','Budget'],['Penutup','Closing']]
   };
   const BOOK_FRONT = {doa: true, nonfiksi: true, modul: true, panduan: true, ajar: true, skripsi: true, proposal: true};
-  const structuredDraft = d => d && ['buku','artikel','jurnal'].includes(d.kind) && Array.isArray(d.bookChapters) && d.bookChapters.length > 0;
-  const bookKind = d => !!d && ['buku','artikel','jurnal'].includes(d.kind);
+  const structuredDraft = d => d && ['buku','artikel','jurnal','usulan'].includes(d.kind) && Array.isArray(d.bookChapters) && d.bookChapters.length > 0;
+  const bookKind = d => !!d && ['buku','artikel','jurnal','usulan'].includes(d.kind);
+  // a proposal ('usulan') is laid out like a book: BAB, front matter, a chapter per page
+  const bookLike = d => d?.kind === 'buku' || d?.kind === 'usulan';
+  const kindWord = d => ({buku: 'e-book', usulan: 'proposal'})[d.kind] || d.kind;
   const BOOK_LENGTHS = {short:['pendek, sekitar 200-300 kata per bab','short, about 200-300 words per chapter'],medium:['sedang, sekitar 400-600 kata per bab','medium, about 400-600 words per chapter'],long:['panjang, sekitar 800-1000 kata per bab','long, about 800-1000 words per chapter']};
   const BOOK_STYLES = {popular:['populer, jelas dan mudah dipahami','accessible popular nonfiction'],academic:['akademik dan analitis; bedakan fakta dari tafsir','academic and analytical; distinguish evidence from interpretation'],narrative:['naratif dan mengalir seperti cerita nonfiksi','narrative nonfiction with a flowing story'],educational:['edukatif, bertahap, dengan penjelasan istilah','educational, step by step, explaining terms'],formal:['formal dan profesional','formal and professional']};
   // words per page by paper (about, body text with headings), for the target pages
@@ -1259,10 +1287,10 @@ window.addEventListener('DOMContentLoaded', () => {
   // the pages that are not chapter text: cover + title, preface, contents, the half page each chapter leaves on its last page,
   // the notes, the bibliography (owner, 4 Dec 2026: 175 pages asked, over 200 came out)
   const frontPages = d => { const n = d.bookChapters?.length || 0, refs = Array.isArray(d.refs) ? d.refs.length : 0;
-    return 2 + (d.bookFront?.pengantar ? 2 : 0) + (d.bookFront?.toc ? Math.ceil((n + 3) / 25) : 0) + Math.ceil(n * 0.5) + (refs ? 1 + Math.ceil(refs / 12) + Math.ceil(n / 3) : 0); };
+    return 2 + (hasBack(d) ? 1 : 0) + (d.bookFront?.pengantar ? 2 : 0) + (d.bookFront?.toc ? Math.ceil((n + 3) / 25) : 0) + Math.ceil(n * 0.5) + (refs ? 1 + Math.ceil(refs / 12) + Math.ceil(n / 3) : 0); };
   const chapterWords = d => d.targetPages > 0 && d.bookChapters?.length ? Math.round(Math.max(d.targetPages * 0.6, d.targetPages - frontPages(d)) * (WORDS_PER_PAGE[d.paper] || 420) / d.bookChapters.length) : 0;
   const bookSettings = d => chapterWords(d) ? `Panjang bab ini sekitar ${chapterWords(d)} kata (target buku ${d.targetPages} halaman). Gaya: ${L(BOOK_STYLES[d.bookStyle || 'popular'][1], BOOK_STYLES[d.bookStyle || 'popular'][0])}.` : d.kind === 'buku' ? `Panjang: ${L(BOOK_LENGTHS[d.bookLength || 'medium'][1], BOOK_LENGTHS[d.bookLength || 'medium'][0])}. Gaya: ${L(BOOK_STYLES[d.bookStyle || 'popular'][1], BOOK_STYLES[d.bookStyle || 'popular'][0])}.` : '';
-  const chapterHeading = (d, i) => `${d.kind === 'buku' ? (d.bookLanguage === 'en' ? 'Chapter' : 'Bab') : (d.bookLanguage === 'en' ? 'Section' : 'Bagian')} ${i + 1}: ${d.bookChapters[i]}`;
+  const chapterHeading = (d, i) => `${bookLike(d) ? (d.bookLanguage === 'en' ? 'Chapter' : 'Bab') : (d.bookLanguage === 'en' ? 'Section' : 'Bagian')} ${i + 1}: ${d.bookChapters[i]}`;
   function syncDraftLanguage(d, language) {
     if (!structuredDraft(d) || d.bookLanguage === language) return;
     const oldHeadings = d.bookChapters.map((_, i) => chapterHeading(d, i));
@@ -1285,7 +1313,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const FRONT_HEADS = d => d.bookLanguage === 'en' ? ['Preface', 'Table of Contents'] : ['Kata Pengantar', 'Daftar Isi'];
   // the contents: one line per part; never the same text as a heading (that is how the chapters are found)
   function tocLines(d, withPreface = true) {
-    const [preface] = FRONT_HEADS(d), word = d.kind === 'buku' ? (d.bookLanguage === 'en' ? 'Chapter' : 'Bab') : (d.bookLanguage === 'en' ? 'Section' : 'Bagian');
+    const [preface] = FRONT_HEADS(d), word = bookLike(d) ? (d.bookLanguage === 'en' ? 'Chapter' : 'Bab') : (d.bookLanguage === 'en' ? 'Section' : 'Bagian');
     return [...(d.bookFront?.pengantar && withPreface ? ['• ' + preface] : []), ...d.bookChapters.map((t, i) => `• ${word} ${i + 1} — ${t}`),
       ...(refsOf(d).length ? ['• ' + BIBLIO_HEAD(d)] : [])];
   }
@@ -1336,7 +1364,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const c = await caps(); if (c.paywall && !c.entitlements?.includes('ai')) { location.href = '/harga'; return; }
       const author = coverOf(d).author ? ` Penulis: ${coverOf(d).author}.` : '';
       const r = await post('/api/ask', {createFromPrompt: 'section', prompt: (d.prompt || '').trim().length >= 8 ? d.prompt : `Karya berjudul ${d.title}`,
-        question: `Tulis Kata Pengantar untuk ${d.kind === 'buku' ? 'buku' : d.kind} berjudul "${d.title}" dalam 2-4 paragraf: ungkapan syukur dan terima kasih secara umum, tujuan karya ini, gambaran singkat isi (${d.bookChapters.join('; ')}), dan harapan bagi pembaca; akhiri dengan baris tanggal "${prefaceDate(d)}" lalu baris "${coverOf(d).author || L('The author', 'Penulis')}". Jangan menulis nama kota atau tanggal lain.${author} Jangan menyebut nama orang atau lembaga yang tidak diberikan.`,
+        question: `Tulis Kata Pengantar untuk ${d.kind === 'buku' ? 'buku' : kindWord(d)} berjudul "${d.title}" dalam 2-4 paragraf: ungkapan syukur dan terima kasih secara umum, tujuan karya ini, gambaran singkat isi (${d.bookChapters.join('; ')}), dan harapan bagi pembaca; akhiri dengan baris tanggal "${prefaceDate(d)}" lalu baris "${coverOf(d).author || L('The author', 'Penulis')}". Jangan menulis nama kota atau tanggal lain.${author} Jangan menyebut nama orang atau lembaga yang tidak diberikan.`,
         title: d.title, language: d.bookLanguage});
       // a date the AI made up anyway ("Yogyakarta, 17 Oktober 2023"): today's date
       const text = String(r.answer || '').trim().replace(PREFACE_DATE, prefaceDate(d));
@@ -1364,7 +1392,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   async function makeOutline(auto = false) {
     const d = currentDraft(), prompt = $('#book-prompt').value.trim();
-    if (!bookKind(d) || prompt.length < 8) { status('#draft-status', L('Describe your book, article, or journal first.', 'Tulis topik buku, artikel, atau jurnal terlebih dahulu.'), true); return; }
+    if (!bookKind(d) || prompt.length < 8) { status('#draft-status', L('Describe your book, article, or proposal first.', 'Tulis topik buku, artikel, atau proposal terlebih dahulu.'), true); return; }
     if (!auto && d.text.trim() && !await MFDialog.confirm({title:L('Replace the current outline?', 'Ganti kerangka sekarang?'), message:L('The current section text will be replaced.', 'Isi bagian sekarang akan diganti.'), ok:L('Replace', 'Ganti'), cancel:L('Cancel', 'Batal')})) return;
     const button = $('#book-outline'), draftId = d.id;
     button.disabled = true; status('#draft-status', L('Creating the outline…', 'Menyusun kerangka…'));
@@ -1373,12 +1401,12 @@ window.addEventListener('DOMContentLoaded', () => {
       const theory = refsOf(d).length ? ` Sertakan bagian Landasan Teori / Tinjauan Pustaka yang membahas teori dari referensi: ${refsOf(d).slice(0, 12).map(r => r.title).join('; ')}.` : '';
       readTargets(d, true);
       const want = d.targetChapters ? ` Buat tepat ${d.targetChapters} judul bab.` : '';
-      const r = await post('/api/ask', {createFromPrompt:'outline', prompt, question:`Buat kerangka ${d.kind} yang spesifik.${want} ${bookSettings(d)} Instruksi: ${prompt}${theory}`, title:d.title, language:d.bookLanguage});
+      const r = await post('/api/ask', {createFromPrompt:'outline', prompt, question:`Buat kerangka ${kindWord(d)} yang spesifik.${want} ${bookSettings(d)} Instruksi: ${prompt}${theory}`, title:d.title, language:d.bookLanguage});
       if (currentDraftId !== draftId) return;
       const titles = outlineTitles(r.answer, d.targetChapters);
       if (titles.length < 3) throw Error(L('AI outline needs another try.', 'Kerangka AI belum lengkap. Coba lagi.'));
       d.prompt = prompt; d.bookChapters = titles;
-      if (/^(Buku baru|E-book baru|Artikel baru|Jurnal baru|New (book|e-book|article|journal))$/i.test(d.title)) {
+      if (/^(Buku baru|E-book baru|Artikel baru|Jurnal baru|Proposal baru|New (book|e-book|article|journal|proposal))$/i.test(d.title)) {
         const topic = prompt.match(/\b(?:tentang|about)\s+(.+)/i)?.[1];
         if (topic) d.title = topic.slice(0, 150).replace(/[.!?]+$/, '');
       }
@@ -1411,7 +1439,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const c = await caps(); if (c.paywall && !c.entitlements?.includes('ai')) { location.href = '/harga'; return; }
       const others = d.bookChapters.map((t, k) => k === i ? null : `${k + 1}. ${t}`).filter(Boolean).join('; ');
       const r = await post('/api/ask', {createFromPrompt: 'outline', prompt: (d.prompt || d.title || idea).padEnd(8, ' '),
-        question: `Perbaiki SATU judul bab ke-${i + 1} untuk ${d.kind === 'buku' ? 'e-book' : d.kind} berjudul "${d.title}". Ide/keinginan penulis untuk bab ini: "${idea}". `
+        question: `Perbaiki SATU judul bab ke-${i + 1} untuk ${kindWord(d)} berjudul "${d.title}". Ide/keinginan penulis untuk bab ini: "${idea}". `
           + `Ikuti maksud penulis, buat judul yang spesifik, jelas, dan menarik (paling banyak 12 kata), sesuai gaya judul bab lain, dan tidak mengulang bab lain: ${others}. Hasilkan tepat 1 judul.`,
         title: d.title, language: d.bookLanguage});
       const next = outlineTitles(r.answer, 1)[0];
@@ -1429,7 +1457,7 @@ window.addEventListener('DOMContentLoaded', () => {
     $('#book-add-chapter').hidden = !has; $('#book-write-all').hidden = !has;
     if (!has) return;
     $('#book-template').value = d.bookTemplate || 'nonfiksi';
-    const allowed = d.kind === 'buku' ? ['nonfiksi','modul','panduan','ajar','skripsi','proposal','doa'] : d.kind === 'artikel' ? ['artikel','opini'] : ['jurnal','tinjauan'];
+    const allowed = d.kind === 'buku' ? ['nonfiksi','modul','panduan','ajar','skripsi','proposal','doa'] : d.kind === 'artikel' ? ['artikel','opini'] : d.kind === 'usulan' ? ['proposal'] : ['jurnal','tinjauan'];
     [...$('#book-template').options].forEach(option => { option.hidden = !allowed.includes(option.value); option.disabled = option.hidden; });
     const litRefs = refsPayload(d), litList = litItems(d, bookActives(d, litRefs), litRefs);      // the 📚 button of each chapter
     (d.bookChapters || []).forEach((name, i) => {
@@ -1794,7 +1822,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const refsInstruction = (d, heading, refs = refsOf(d)) => refs.length ? ` Landasan teori: gunakan referensi berlabel (Penulis, Tahun) sebagai dasar teori karya ini. Analisis teori/konsep dari referensi itu, bandingkan bila relevan, dan terapkan pada topik ${heading}. Kutip dengan gaya APA 7 di dalam teks, mis. (${refLabel(refs[0], d)}). Jangan mengutip atau menyebut referensi lain di luar daftar ini; bila teori yang dibutuhkan tidak ada di referensi, uraikan tanpa sitasi (tanpa penanda dalam kurung siku).` + (/teori|pustaka|literatur|kajian|theor|literature/i.test(heading) ? ' Bagian ini adalah landasan teori / tinjauan pustaka: uraikan teori utama dari setiap referensi satu per satu, lalu tutup dengan kerangka berpikir yang menghubungkannya.' : '') : '';
 
   // the sources a chapter is written from, numbered as the AI sees them (Sumber 1, 2, …)
-  const bookActives = (d, refPack) => (d?.kind === 'buku' && !d.useSources ? [] : activeSources()).filter(s => !refPack.some(x => x.id === s.id));
+  const bookActives = (d, refPack) => (bookLike(d) && !d.useSources ? [] : activeSources()).filter(s => !refPack.some(x => x.id === s.id));
   function bookPack(d) {
     const refPack = refsPayload(d);
     return [...bookActives(d, refPack).map(s => ({src: s, name: s.name.replace(/\.pdf$/i, '')})), ...refPack.map(x => ({ref: x.ref, name: x.name, abstractOnly: x.abstractOnly}))];
@@ -1929,12 +1957,12 @@ window.addEventListener('DOMContentLoaded', () => {
     try {
       const c = await caps(); if (c.paywall && !c.entitlements?.includes('ai')) { location.href = '/harga'; return; }
       const doaRule = d.bookTemplate === 'doa' || /\b(doa|do'a|ayat|hadis|hadits|zikir|dzikir|surat|surah|arab)\b/i.test(d.prompt || '') ? ' Untuk setiap doa: judul doa, teks Arab lengkap berharakat di barisnya sendiri, baris "Latin: ...", baris "Artinya: ...", dan sumber hadis/ayat bila diketahui pasti.' : '';
-      const question = `Tulis hanya isi ${heading} untuk ${d.kind === 'buku' ? 'e-book' : d.kind} berjudul "${d.title}". ${bookSettings(d)} Template: ${d.bookTemplate}. Daftar bagian: ${d.bookChapters.join('; ')}. Bahasa keluaran: ${d.bookLanguage === 'en' ? 'English' : 'Bahasa Indonesia'}. Tulis uraian lengkap beberapa paragraf sesuai kebutuhan bagian dan panjang karya. Gunakan sumber terpilih dan catatan pembaca sebagai dasar; sertakan rujukan halaman hanya untuk fakta dari sumber. Jangan mengarang data, kutipan, metode penelitian, hasil, atau referensi. Tulis sebagai naskah siap terbit: jangan menulis penanda dalam kurung siku seperti [perlu dilengkapi], [perlu verifikasi], atau [perlu referensi]; bila sumber kurang, kembangkan dengan pengetahuan umum yang diterima luas dan lewati detail yang tidak pasti. Jangan ulangi judul bagian atau menulis bagian lain.${doaRule}`;
+      const question = `Tulis hanya isi ${heading} untuk ${kindWord(d)} berjudul "${d.title}". ${bookSettings(d)} Template: ${d.bookTemplate}. Daftar bagian: ${d.bookChapters.join('; ')}. Bahasa keluaran: ${d.bookLanguage === 'en' ? 'English' : 'Bahasa Indonesia'}. Tulis uraian lengkap beberapa paragraf sesuai kebutuhan bagian dan panjang karya. Gunakan sumber terpilih dan catatan pembaca sebagai dasar; sertakan rujukan halaman hanya untuk fakta dari sumber. Jangan mengarang data, kutipan, metode penelitian, hasil, atau referensi. Tulis sebagai naskah siap terbit: jangan menulis penanda dalam kurung siku seperti [perlu dilengkapi], [perlu verifikasi], atau [perlu referensi]; bila sumber kurang, kembangkan dengan pengetahuan umum yang diterima luas dan lewati detail yang tidak pasti. Jangan ulangi judul bagian atau menulis bagian lain.${doaRule}`;
       const pack = slimPack([...actives.map(s => ({id: s.id, name: s.name.replace(/\.pdf$/i, ''), text: s.text})), ...refPack.map(x => ({id: x.id, name: x.name, text: x.text}))],
         `${heading} ${d.bookChapters[i] || ''} ${d.title} ${d.prompt || ''}`);
       const askPart = extra => pack.length
         ? post('/api/ask', {mode: 'write', title: notebookTitle || title(), sources: pack, question: question + extra + refsInstruction(d, heading, chosenRefs) + FN_RULE + (d.prompt ? ` Instruksi pengguna: ${d.prompt}` : ''), history: [], work: window.NotebookWork ? NotebookWork.context() : ''})
-        : post('/api/ask', {createFromPrompt:'section', prompt:d.prompt, question:`Tulis isi ${heading} untuk ${d.kind} berjudul "${d.title}". ${bookSettings(d)} Urutan bagian: ${d.bookChapters.join('; ')}. Ikuti instruksi pengguna. Jangan mengarang sitasi, nomor halaman, data penelitian, atau referensi.${doaRule}${extra}`, title:d.title, language:d.bookLanguage});
+        : post('/api/ask', {createFromPrompt:'section', prompt:d.prompt, question:`Tulis isi ${heading} untuk ${kindWord(d)} berjudul "${d.title}". ${bookSettings(d)} Urutan bagian: ${d.bookChapters.join('; ')}. Ikuti instruksi pengguna. Jangan mengarang sitasi, nomor halaman, data penelitian, atau referensi.${doaRule}${extra}`, title:d.title, language:d.bookLanguage});
       const namePack = [...actives.map(s => ({src: s, name: s.name.replace(/\.pdf$/i, '')})), ...refPack.map(x => ({ref: x.ref, name: x.name, abstractOnly: x.abstractOnly}))];
       const clean = r => String(r.answer || '').replace(/\[(\d+)\]/g, (m, n) => { const cite = (r.citations || []).find(c => c.n === +n); if (!cite) return m;
         const ref = refPack.find(x => x.name === cite.source);
@@ -1957,7 +1985,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (parts > 1) status('#draft-status', L(`Writing chapter ${i + 1}, part ${k} of ${parts}…`, `Menulis bab ${i + 1}, bagian ${k} dari ${parts}…`));
         const extra = parts > 1 ? ` Ini bagian ${k} dari ${parts} untuk bab ini; tulis sekitar ${Math.round(words / parts)} kata. ` + (k === 1 ? 'Mulai dari awal bab; jangan menutup bab.' : `Lanjutkan langsung dari akhir teks sebelumnya tanpa mengulang${k === parts ? ', lalu tutup bab dengan rangkuman singkat' : '; jangan menutup bab'}. Akhir teks sebelumnya: "${answer.slice(-900)}"`) : '';
         const r = await askPart(extra);
-        if (currentDraftId !== draftId || (actives.length ? sourceKey() : '') !== scope || (d.kind === 'buku' && !!d.useSources !== usingSources)) return false;
+        if (currentDraftId !== draftId || (actives.length ? sourceKey() : '') !== scope || (bookLike(d) && !!d.useSources !== usingSources)) return false;
         const piece = clean(r);
         if (!piece) break;
         answer = answer ? answer + '\n\n' + piece : piece;
@@ -2063,7 +2091,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   document.addEventListener('langchange', () => { paintWriteAll(); paintChapterRows(); });
   const inMode = d => !!d && (window.MF_BOOK_MODE ? bookKind(d) : !bookKind(d));
-  const KIND_NAME = {buku: ['E-book', 'E-book'], artikel: ['Article', 'Artikel'], jurnal: ['Journal', 'Jurnal']};
+  const KIND_NAME = {buku: ['E-book', 'E-book'], artikel: ['Article', 'Artikel'], jurnal: ['Journal', 'Jurnal'], usulan: ['Proposal', 'Proposal']};
   // delete a book from this browser (asked first); an empty Buat Buku starts a new one
   async function deleteBook(d) {
     const ok = await MFDialog.confirm({title: L('Delete this book?', 'Hapus buku ini?'),
@@ -2080,7 +2108,7 @@ window.addEventListener('DOMContentLoaded', () => {
   // the sidebar's "new" button of the open document's kind is the green one
   function paintKindMenu() {
     const kind = currentDraft()?.kind || 'buku';
-    [['book-new', 'buku'], ['article-new', 'artikel'], ['journal-new', 'jurnal']].forEach(([id, k]) => $('#' + id)?.setAttribute('aria-current', String(k === kind)));
+    [['book-new', 'buku'], ['article-new', 'artikel'], ['proposal-new', 'usulan']].forEach(([id, k]) => $('#' + id)?.setAttribute('aria-current', String(k === kind)));
   }
   function renderBookList() {
     paintKindMenu();
@@ -2117,7 +2145,7 @@ window.addEventListener('DOMContentLoaded', () => {
     setEditor(d.text);
     $('#book-prompt').value = d.prompt || '';
     readTargets(d, false);
-    $('#book-options').hidden = d.kind !== 'buku';
+    $('#book-options').hidden = !bookLike(d);
     $('#book-length').value = BOOK_LENGTHS[d.bookLength] ? d.bookLength : 'medium';
     $('#book-style').value = BOOK_STYLES[d.bookStyle] ? d.bookStyle : 'popular';
     $('#book-use-sources').checked = !!d.useSources;
@@ -2139,7 +2167,7 @@ window.addEventListener('DOMContentLoaded', () => {
   function newStructuredDraft(kind, key, english, indonesian) {
     $('#create-menu').open = false;
     const d = {id: crypto.randomUUID(), title: L(english, indonesian), kind, text: '', prompt: '', bookTemplate: key, bookLength:'medium', bookStyle:'popular', useSources:false, bookLanguage: window.I18N?.get() === 'en' ? 'en' : 'id', bookChapters: [], scope: sourceKey()};
-    d.bookFront = {pengantar: kind === 'buku', toc: kind === 'buku'};      // no template list: the AI outline makes the chapters
+    d.bookFront = {pengantar: bookLike(d), toc: bookLike(d)};      // no template list: the AI outline makes the chapters
     drafts.push(d); currentDraftId = d.id; renderDrafts(); viewer.show('draft');
     $('#draft-title').focus({preventScroll: true}); $('#draft-title').select();
   }
@@ -2148,12 +2176,12 @@ window.addEventListener('DOMContentLoaded', () => {
     // the sidebar: "new" buttons always open, then the books of this notebook
     const menu = $('#create-menu'); menu.open = true; menu.addEventListener('toggle', () => { if (!menu.open) menu.open = true; });
     const h = document.querySelector('.sources .col-h'); h.textContent = L('Make a book', 'Buat buku'); h.dataset.en = 'Make a book'; if (h.dataset.idHtml != null) h.dataset.idHtml = 'Buat buku';
-    for (const [id, en, idn] of [['book-new', '+ New book', '+ Buku baru'], ['article-new', '+ New article', '+ Artikel baru'], ['journal-new', '+ New journal', '+ Jurnal baru']]) { const b = $('#' + id); b.textContent = L(en, idn); b.dataset.en = en; if (b.dataset.idHtml != null) b.dataset.idHtml = idn; }
+    for (const [id, en, idn] of [['book-new', '+ New book', '+ Buku baru'], ['article-new', '+ New article', '+ Artikel baru'], ['proposal-new', '+ New proposal', '+ Proposal baru']]) { const b = $('#' + id); b.textContent = L(en, idn); b.dataset.en = en; if (b.dataset.idHtml != null) b.dataset.idHtml = idn; }
   }
   // called once the saved session is back (or there is none): an empty book mode starts a new book
   window.MF_BOOK_START = () => { if (window.MF_BOOK_MODE && !drafts.some(inMode)) newStructuredDraft('buku', 'nonfiksi', 'New e-book', 'E-book baru'); else if (window.MF_BOOK_MODE && currentDraft()) viewer.show('draft'); };
   $('#article-new').addEventListener('click', () => newStructuredDraft('artikel', 'artikel', 'New article', 'Artikel baru'));
-  $('#journal-new').addEventListener('click', () => newStructuredDraft('jurnal', 'jurnal', 'New journal', 'Jurnal baru'));
+  $('#proposal-new').addEventListener('click', () => newStructuredDraft('usulan', 'proposal', 'New proposal', 'Proposal baru'));
   document.addEventListener('langchange', () => {
     const language = I18N.get();
     drafts.forEach(d => syncDraftLanguage(d, language));
@@ -2161,9 +2189,9 @@ window.addEventListener('DOMContentLoaded', () => {
     status('#draft-status', '');
     remember();
   });
-  $('#book-length').addEventListener('change', e => { const d = currentDraft(); if (d?.kind === 'buku' && BOOK_LENGTHS[e.target.value]) { d.bookLength = e.target.value; remember(); } });
-  $('#book-style').addEventListener('change', e => { const d = currentDraft(); if (d?.kind === 'buku' && BOOK_STYLES[e.target.value]) { d.bookStyle = e.target.value; remember(); } });
-  $('#book-use-sources').addEventListener('change', e => { const d = currentDraft(); if (d?.kind === 'buku') { d.useSources = e.target.checked; remember(); } });
+  $('#book-length').addEventListener('change', e => { const d = currentDraft(); if (bookLike(d) && BOOK_LENGTHS[e.target.value]) { d.bookLength = e.target.value; remember(); } });
+  $('#book-style').addEventListener('change', e => { const d = currentDraft(); if (bookLike(d) && BOOK_STYLES[e.target.value]) { d.bookStyle = e.target.value; remember(); } });
+  $('#book-use-sources').addEventListener('change', e => { const d = currentDraft(); if (bookLike(d)) { d.useSources = e.target.checked; remember(); } });
   document.addEventListener('click', e => { if (!$('#create-menu').contains(e.target)) $('#create-menu').open = false; });
   $('#book-apply').addEventListener('click', async () => {
     const d = currentDraft(); if (!d) return;
@@ -2172,7 +2200,7 @@ window.addEventListener('DOMContentLoaded', () => {
   });
   $('#book-add-chapter').addEventListener('click', () => {
     const d = currentDraft(); if (!d || d.bookChapters.length >= 30) return;
-    d.bookChapters.push(d.kind === 'buku' ? L('New chapter', 'Bab baru') : L('New section', 'Bagian baru'));
+    d.bookChapters.push(bookLike(d) ? L('New chapter', 'Bab baru') : L('New section', 'Bagian baru'));
     d.text = d.text.trimEnd() + '\n\n' + chapterHeading(d, d.bookChapters.length - 1) + '\n\n';
     setEditor(d.text); renderBookChapters(); remember();
   });
@@ -2248,6 +2276,11 @@ window.addEventListener('DOMContentLoaded', () => {
         const jpg = await new Promise(ok => coverCanvas.toBlob(ok, 'image/jpeg', 0.9));
         coverPart.push(new Paragraph({children: [new ImageRun({type: 'jpg', data: await jpg.arrayBuffer(), transformation: {width: 600, height: 849}})]}));
       }
+      const backCanvas = await renderBack(d).catch(() => null), backPart = [];
+      if (backCanvas && ImageRun) {
+        const jpg = await new Promise(ok => backCanvas.toBlob(ok, 'image/jpeg', 0.9));
+        backPart.push(new Paragraph({pageBreakBefore: true, children: [new ImageRun({type: 'jpg', data: await jpg.arrayBuffer(), transformation: {width: 600, height: 849}})]}));
+      }
       const lines = d.text.split(/\n+/).map(x => x.trim()).filter(Boolean);
       // a line's marks as runs: **tebal**, *miring*, __garis bawah__
       const runs = (x, extra = {}) => {
@@ -2288,6 +2321,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const mediaMap = new Map();
       for (const x of lines) if (MEDIA_LINE.test(x) && !mediaMap.has(x)) mediaMap.set(x, await mediaParts(x).catch(() => null));
       const children = [...coverPart, new Paragraph({text: d.title, heading: HeadingLevel.TITLE, pageBreakBefore: coverPart.length > 0}), ...lines.flatMap((x, li) => mediaMap.get(x) || [AR.test(x) && TextRun ? new Paragraph({bidirectional: true, alignment: AlignmentType?.RIGHT, children: [new TextRun({text: x, rightToLeft: true, bold: true, font: 'Traditional Arabic', size: 48})]}) : isSubTitle(x, true, lines[li + 1] || '') && TextRun && !/^(?:Bab|Chapter|Bagian|Section)\s+\d+:/i.test(x) ? new Paragraph({children: [new TextRun({text: x, bold: true, size: 26})]}) : LABEL.test(x) && TextRun ? new Paragraph({children: [new TextRun({text: x.match(LABEL)[0], bold: true}), new TextRun({text: x.slice(x.match(LABEL)[0].length)})]}) : /^(?:Bab|Chapter|Bagian|Section)\s+\d+:|^(?:abstrak|pendahuluan|metode|hasil|pembahasan|kesimpulan|daftar pustaka|kata pengantar|daftar isi|preface|table of contents|references|latar belakang|tujuan|penutup)\b/i.test(x) && x.length < 100 ? new Paragraph({text: x, heading: HeadingLevel.HEADING_1}) : mdParagraph(x)])];
+      children.push(...backPart);
       const blob = await Packer.toBlob(new Document({creator: 'MyFlipbook', title: d.title, sections: [{children}]}));
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = d.title.replace(/[\\/:*?"<>|]+/g, '-') + '.docx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     } catch (e) { status('#draft-status', L('Could not make the Word file.', 'Gagal membuat file Word.'), true); }
@@ -2444,6 +2478,14 @@ window.addEventListener('DOMContentLoaded', () => {
       author: cleanText(c.author, 120), year: cleanText(c.year, 20), theme: COVER_THEMES[c.theme] ? c.theme : 'hijau'};
   }
   const coverOf = d => (d.cover = cleanCover(d.cover) || cleanCover({}));
+  // the back cover (owner, 5 Dec 2026): theme '' = the front cover's colour
+  function cleanBack(c) {
+    if (!c || typeof c !== 'object') return null;
+    return {mode: ['image', 'design'].includes(c.mode) ? c.mode : 'none', image: cleanImage(c.image), photo: cleanImage(c.photo), blurb: cleanText(c.blurb, 1200),
+      bio: cleanText(c.bio, 500), foot: cleanText(c.foot, 300), brand: c.brand !== false, theme: COVER_THEMES[c.theme] ? c.theme : ''};
+  }
+  const backOf = d => (d.backCover = cleanBack(d.backCover) || cleanBack({}));
+  const hasBack = d => { const b = d?.backCover; return !!b && (b.mode === 'design' || (b.mode === 'image' && !!b.image)); };
   const loadImg = src => new Promise((ok, fail) => { const img = new Image(); img.onload = () => ok(img); img.onerror = () => fail(Error(L('The image could not be read.', 'Gambar tidak bisa dibaca.'))); img.src = src; });
   async function fileToDataUrl(file, maxSide, type) {
     if (!/^image[/]/.test(file.type)) throw Error(L('Choose a picture (JPG, PNG or WebP).', 'Pilih file gambar (JPG, PNG, atau WebP).'));
@@ -2539,18 +2581,104 @@ window.addEventListener('DOMContentLoaded', () => {
     return canvas;
   }
   const coverJpegUrl = async d => { const canvas = await renderCover(d); return canvas ? canvas.toDataURL('image/jpeg', 0.9) : ''; };
+  // the back cover as a canvas (A4, like the front), or null
+  async function renderBack(d, target) {
+    const c = backOf(d);
+    if (c.mode === 'none' || (c.mode === 'image' && !c.image)) return null;
+    const W = 1190, H = 1684, canvas = target || document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (c.mode === 'image') {
+      const img = await loadImg(c.image), k = Math.max(W / img.width, H / img.height);
+      ctx.drawImage(img, (W - img.width * k) / 2, (H - img.height * k) / 2, img.width * k, img.height * k);
+      return canvas;
+    }
+    const front = coverOf(d), [from, to, ink] = COVER_THEMES[c.theme || front.theme];
+    const g = ctx.createLinearGradient(W, 0, 0, H); g.addColorStop(0, to); g.addColorStop(1, from);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 0.08; ctx.fillStyle = ink === '#fff' ? '#fff' : '#1E5A36';
+    ctx.beginPath(); ctx.arc(W * 0.08, H * 0.06, 320, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(W * 0.95, H * 0.96, 300, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1; ctx.fillStyle = ink; ctx.textBaseline = 'alphabetic';
+    const M = 130, maxW = W - M * 2, FONT = '"Plus Jakarta Sans", Arial, sans-serif';
+    // the bottom, from the page's foot up: the bottom text, then the logo + institution of the front cover
+    let by = H - 110;
+    ctx.textAlign = 'center';
+    const foot = c.foot.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 4);
+    if (foot.length) {
+      ctx.font = `500 32px ${FONT}`; ctx.globalAlpha = 0.9;
+      const rows = []; foot.forEach(line => rows.push(...coverLines(ctx, line, maxW)));
+      rows.slice(0, 5).reverse().forEach(line => { ctx.fillText(line, W / 2, by); by -= 44; });
+      ctx.globalAlpha = 1; by -= 16;
+    }
+    if (c.brand && front.inst) {
+      ctx.font = `700 36px ${FONT}`;
+      coverLines(ctx, front.inst, maxW).slice(0, 2).reverse().forEach(line => { ctx.fillText(line, W / 2, by); by -= 48; });
+      by -= 6;
+    }
+    if (c.brand && front.logo) {
+      try {
+        const logo = await loadImg(front.logo), k = Math.min(200 / logo.width, 120 / logo.height), w = logo.width * k, h = logo.height * k;
+        ctx.drawImage(logo, (W - w) / 2, by - h + 8, w, h); by -= h + 24;
+      } catch (e) {}
+    }
+    let floor = by - 40;
+    // About the author (with the photo on its left) just above
+    const photo = c.photo ? await loadImg(c.photo).catch(() => null) : null;
+    if (c.bio.trim() || photo) {
+      const P = photo ? 230 : 0, tx = M + (photo ? P + 40 : 0), tw = maxW - (photo ? P + 40 : 0);
+      ctx.font = `500 31px ${FONT}`;
+      const bio = c.bio.trim() ? coverLines(ctx, c.bio.trim().replace(/\s*\n\s*/g, ' '), tw).slice(0, 7) : [];
+      const textH = bio.length ? 50 + bio.length * 44 : 0, blockH = Math.max(P, textH), top = floor - blockH;
+      ctx.globalAlpha = 0.35; ctx.fillRect(M, top - 46, maxW, 2); ctx.globalAlpha = 1;
+      if (photo) {
+        const k = Math.max(P / photo.width, P / photo.height), w = photo.width * k, h = photo.height * k;
+        ctx.save(); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(M, top, P, P, 24) : ctx.rect(M, top, P, P); ctx.clip();
+        ctx.drawImage(photo, M + (P - w) / 2, top + (P - h) / 2, w, h); ctx.restore();
+      }
+      if (bio.length) {
+        ctx.textAlign = 'left'; let ty = top + 34;
+        ctx.font = `800 32px ${FONT}`; ctx.fillText(L('About the author', 'Tentang penulis'), tx, ty); ty += 50;
+        ctx.font = `500 31px ${FONT}`; ctx.globalAlpha = 0.95; bio.forEach(line => { ctx.fillText(line, tx, ty); ty += 44; }); ctx.globalAlpha = 1;
+      }
+      floor = top - 96;
+    }
+    // the title on top, then the synopsis filling the space between
+    let y = 200;
+    ctx.textAlign = 'center';
+    const title = (front.title.trim() || d.title || '').trim();
+    if (title) {
+      ctx.font = `800 54px ${FONT}`;
+      coverLines(ctx, title, maxW).slice(0, 3).forEach(line => { ctx.fillText(line, W / 2, y); y += 66; });
+      y += 4; ctx.globalAlpha = 0.5; ctx.fillRect(W / 2 - 60, y, 120, 6); ctx.globalAlpha = 1; y += 96;
+    }
+    const paras = c.blurb.split(/\n+/).map(x => x.trim()).filter(Boolean);
+    if (paras.length) {
+      let size = 42, rows;
+      const fit = () => { ctx.font = `500 ${size}px ${FONT}`; rows = []; paras.forEach((t, i) => { if (i) rows.push(''); rows.push(...coverLines(ctx, t, maxW)); }); return rows.length * size * 1.5 <= floor - y; };
+      while (!fit() && size > 26) size -= 2;
+      const lh = size * 1.5, max = Math.max(1, Math.floor((floor - y) / lh));
+      if (rows.length > max) { rows = rows.slice(0, max); rows[max - 1] = rows[max - 1].replace(/\s*\S*$/, '') + '…'; }
+      ctx.textAlign = 'left'; ctx.globalAlpha = 0.97;
+      rows.forEach(line => { if (line) ctx.fillText(line, M, y + size); y += lh; });
+      ctx.globalAlpha = 1;
+    }
+    return canvas;
+  }
+  const backJpegUrl = async d => { const canvas = await renderBack(d); return canvas ? canvas.toDataURL('image/jpeg', 0.9) : ''; };
   // the cover page in the HTML outputs (print, preview, flipbook PDF): a full-bleed first page
   // paper sizes for the PDF / flipbook (mm): width, height, margin, body text size (pt)
   const PAPERS = {a4: ['A4 (21 × 29,7 cm)', 'A4 (21 × 29.7 cm)', 210, 297, 20, 12], a5: ['A5 (14,8 × 21 cm)', 'A5 (14.8 × 21 cm)', 148, 210, 15, 10.5],
     b5: ['B5 (17,6 × 25 cm)', 'B5 (17.6 × 25 cm)', 176, 250, 18, 11], unesco: ['Buku standar / UNESCO (15,5 × 23 cm)', 'Standard book (15.5 × 23 cm)', 155, 230, 16, 10.5],
     letter: ['Letter (21,6 × 27,9 cm)', 'Letter (8.5 × 11 in)', 216, 279, 20, 12]};
   const paperOf = d => PAPERS[d?.paper] || PAPERS.a4;
-  const coverCss = d => { const [, , w, h] = paperOf(d); return `@page cover{margin:0}.mf-cover{page:cover;break-after:page;width:${w}mm;height:${h}mm;margin:0;padding:0}.mf-cover img{display:block;width:${w}mm;height:${h}mm;object-fit:cover}`; };
+  const coverCss = d => { const [, , w, h] = paperOf(d); return `@page cover{margin:0}.mf-cover{page:cover;break-after:page;width:${w}mm;height:${h}mm;margin:0;padding:0}.mf-cover img{display:block;width:${w}mm;height:${h}mm;object-fit:cover}.mf-cover.mf-back{break-before:page;break-after:auto}`; };
   const COVER_CSS = coverCss(null);
   // a book: the title alone on its page, then every part (preface, contents, each chapter, references) on a new page
   const pageCss = d => { const [, , w, h, m, pt] = paperOf(d); return `@page{size:${w}mm ${h}mm;margin:${m}mm ${m}mm ${m + 6}mm}body{font-size:${pt}pt}`
-    + (d.kind === 'buku' ? 'h1{margin-top:30%!important;margin-bottom:0!important;break-after:page}h2{break-before:page;margin-top:0!important}' : ''); };
+    + (bookLike(d) ? 'h1{margin-top:30%!important;margin-bottom:0!important;break-after:page}h2{break-before:page;margin-top:0!important}' : ''); };
   const coverSection = url => url ? `<section class="mf-cover"><img src="${url}" alt=""></section>` : '';
+  const backSection = url => url ? `<section class="mf-cover mf-back"><img src="${url}" alt=""></section>` : '';
   async function paintCover() {
     const d = currentDraft(); if (!d) return;
     const c = coverOf(d);
@@ -2570,6 +2698,7 @@ window.addEventListener('DOMContentLoaded', () => {
       if (canvas) ctx.drawImage(canvas, 0, 0, preview.width, preview.height);
       else { ctx.fillStyle = '#F3EFE6'; ctx.fillRect(0, 0, preview.width, preview.height); ctx.fillStyle = '#A8A29E'; ctx.font = '600 22px "Plus Jakarta Sans", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(L('No cover', 'Tanpa sampul'), preview.width / 2, preview.height / 2); }
     } catch (e) { status('#draft-status', e.message, true); }
+    paintBack();
   }
   Object.keys(COVER_THEMES).forEach(key => {
     const b = Object.assign(document.createElement('button'), {type: 'button', title: key});
@@ -2609,10 +2738,75 @@ window.addEventListener('DOMContentLoaded', () => {
   $('#cover-art-del').addEventListener('click', () => { const d = currentDraft(); if (!d) return; coverOf(d).art = ''; remember(); paintCover(); });
   $('#cover-logo-del').addEventListener('click', () => { const d = currentDraft(); if (!d) return; coverOf(d).logo = ''; remember(); paintCover(); });
   document.addEventListener('langchange', () => paintCover());
+  const BACK_FIELDS = [['#back-blurb', 'blurb'], ['#back-bio', 'bio'], ['#back-foot', 'foot']];
+  async function paintBack() {
+    const d = currentDraft(); if (!d) return;
+    const c = backOf(d), front = coverOf(d);
+    document.querySelectorAll('[data-back-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.backMode === c.mode)));
+    document.querySelectorAll('[data-back-for]').forEach(box => { box.hidden = box.dataset.backFor !== c.mode; });
+    $('#back-state').textContent = c.mode === 'image' ? (c.image ? L('· image', '· gambar') : L('· choose an image', '· pilih gambar')) : c.mode === 'design' ? L('· design', '· desain') : L('· none', '· tidak ada');
+    BACK_FIELDS.forEach(([id, key]) => { if (document.activeElement !== $(id)) $(id).value = c[key]; });
+    $('#back-brand').checked = c.brand;
+    $('#back-photo-img').hidden = !c.photo; if (c.photo) $('#back-photo-img').src = c.photo;
+    $('#back-photo-del').hidden = !c.photo;
+    document.querySelectorAll('[data-back-theme]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.backTheme === (c.theme || front.theme))));
+    const preview = $('#back-preview'), ctx = preview.getContext('2d');
+    try {
+      const canvas = await renderBack(d);
+      ctx.clearRect(0, 0, preview.width, preview.height);
+      if (canvas) ctx.drawImage(canvas, 0, 0, preview.width, preview.height);
+      else { ctx.fillStyle = '#F3EFE6'; ctx.fillRect(0, 0, preview.width, preview.height); ctx.fillStyle = '#A8A29E'; ctx.font = '600 22px "Plus Jakarta Sans", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(L('No back cover', 'Tanpa sampul belakang'), preview.width / 2, preview.height / 2); }
+    } catch (e) { status('#draft-status', e.message, true); }
+  }
+  Object.keys(COVER_THEMES).forEach(key => {
+    const b = Object.assign(document.createElement('button'), {type: 'button', title: key});
+    b.dataset.backTheme = key; b.style.background = `linear-gradient(135deg, ${COVER_THEMES[key][1]}, ${COVER_THEMES[key][0]})`;
+    b.addEventListener('click', () => { const d = currentDraft(); if (!d) return; backOf(d).theme = key; remember(); paintBack(); });
+    document.querySelector('.back-themes').append(b);
+  });
+  document.querySelectorAll('[data-back-mode]').forEach(b => b.addEventListener('click', () => {
+    const d = currentDraft(); if (!d) return; backOf(d).mode = b.dataset.backMode; remember(); paintBack();
+    if (b.dataset.backMode === 'image' && !d.backCover.image) $('#back-image').click();
+  }));
+  BACK_FIELDS.forEach(([id, key]) => $(id).addEventListener('input', () => { const d = currentDraft(); if (!d) return; backOf(d)[key] = $(id).value; remember(); paintBack(); }));
+  $('#back-brand').addEventListener('change', () => { const d = currentDraft(); if (!d) return; backOf(d).brand = $('#back-brand').checked; remember(); paintBack(); });
+  $('#back-image-btn').addEventListener('click', () => $('#back-image').click());
+  $('#back-image').addEventListener('change', async () => {
+    const file = $('#back-image').files[0], d = currentDraft(); $('#back-image').value = '';
+    if (!file || !d) return;
+    try { const c = backOf(d); c.image = await fileToDataUrl(file, 1684, 'image/jpeg'); c.mode = 'image'; remember(); paintBack(); }
+    catch (e) { status('#draft-status', e.message, true); }
+  });
+  $('#back-photo-btn').addEventListener('click', () => $('#back-photo').click());
+  $('#back-photo').addEventListener('change', async () => {
+    const file = $('#back-photo').files[0], d = currentDraft(); $('#back-photo').value = '';
+    if (!file || !d) return;
+    try { backOf(d).photo = await fileToDataUrl(file, 600, 'image/jpeg'); remember(); paintBack(); }
+    catch (e) { status('#draft-status', e.message, true); }
+  });
+  $('#back-photo-del').addEventListener('click', () => { const d = currentDraft(); if (!d) return; backOf(d).photo = ''; remember(); paintBack(); });
+  // the synopsis written by AI from the title, the prompt and the chapters
+  $('#back-blurb-ai').addEventListener('click', async () => {
+    const d = currentDraft(), button = $('#back-blurb-ai'); if (!d) return;
+    button.disabled = true; status('#draft-status', L('Writing the synopsis…', 'Menulis sinopsis…'));
+    try {
+      const c = await caps(); if (c.paywall && !c.entitlements?.includes('ai')) { location.href = '/harga'; return; }
+      const parts = Array.isArray(d.bookChapters) && d.bookChapters.length ? ` Isi bab: ${d.bookChapters.join('; ')}.` : '';
+      const r = await post('/api/ask', {createFromPrompt: 'section', prompt: (d.prompt || '').trim().length >= 8 ? d.prompt : `Karya berjudul ${d.title}`,
+        question: `Tulis sinopsis untuk sampul belakang ${kindWord(d)} berjudul "${d.title}": 1-2 paragraf, paling banyak 90 kata, menarik minat pembaca dan menggambarkan isi serta manfaatnya. Tanpa judul, tanpa markdown, tanpa tanda kutip.${parts}${d.bookLanguage === 'en' ? ' Tulis dalam bahasa Inggris.' : ''}`,
+        title: d.title, language: d.bookLanguage});
+      const text = String(r.answer || '').replace(/^\s*(sinopsis|synopsis)\s*:?\s*/i, '').replace(/\*\*|__|^#+\s*/gm, '').replace(/^["“]|["”]$/g, '').trim().slice(0, 1200);
+      if (!text) throw Error(L('AI did not write the synopsis.', 'AI belum menghasilkan sinopsis.'));
+      const b = backOf(d); b.blurb = text; if (b.mode !== 'design') b.mode = 'design';
+      remember(); paintBack();
+      status('#draft-status', L('Synopsis ready. Edit it in Back cover.', 'Sinopsis siap. Edit di Sampul belakang.'));
+    } catch (e) { failed('#draft-status', e); }
+    finally { button.disabled = false; }
+  });
 
-  function draftPreviewHtml(d, print, cover = '') {
+  function draftPreviewHtml(d, print, cover = '', back = '') {
     const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-    return `<!doctype html><html lang="${d.bookLanguage === 'en' ? 'en' : 'id'}"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>body{font:12pt/1.65 Arial,Helvetica,sans-serif;max-width:750px;margin:50px auto;padding:0 20px;color:#222}h1{text-align:center;font-size:20pt}h2{font-size:16pt;break-after:avoid;margin:2em 0 .8em}pre{white-space:pre-wrap;font:inherit}${AR_CSS}${TOC_CSS}${MEDIA_CSS}${FN_CSS}@page{size:A4;margin:22mm}${cover ? COVER_CSS + '@media screen{.mf-cover{width:auto;height:auto;margin:0 auto 40px;max-width:520px;box-shadow:0 10px 30px rgba(0,0,0,.18)}.mf-cover img{width:100%;height:auto}}' : ''}</style></head><body>${coverSection(cover)}<h1>${esc(d.title)}</h1>${structuredDraft(d) ? bookBodyHtml(d) : `<pre>${arPlain(d.text)}</pre>`}${print ? '<script>onload=()=>print()<\/script>' : ''}</body></html>`;
+    return `<!doctype html><html lang="${d.bookLanguage === 'en' ? 'en' : 'id'}"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>body{font:12pt/1.65 Arial,Helvetica,sans-serif;max-width:750px;margin:50px auto;padding:0 20px;color:#222}h1{text-align:center;font-size:20pt}h2{font-size:16pt;break-after:avoid;margin:2em 0 .8em}pre{white-space:pre-wrap;font:inherit}${AR_CSS}${TOC_CSS}${MEDIA_CSS}${FN_CSS}@page{size:A4;margin:22mm}${cover || back ? COVER_CSS + '@media screen{.mf-cover{width:auto;height:auto;margin:0 auto 40px;max-width:520px;box-shadow:0 10px 30px rgba(0,0,0,.18)}.mf-cover.mf-back{margin:40px auto 0}.mf-cover img{width:100%;height:auto}}' : ''}</style></head><body>${coverSection(cover)}<h1>${esc(d.title)}</h1>${structuredDraft(d) ? bookBodyHtml(d) : `<pre>${arPlain(d.text)}</pre>`}${backSection(back)}${print ? '<script>onload=()=>print()<\/script>' : ''}</body></html>`;
   }
   const TOC_CSS = '.toc-row{display:flex;gap:6px;align-items:baseline;margin:.12em 0}.toc-row .t{flex:none;max-width:86%}.toc-row .dots{flex:1;border-bottom:1.5px dotted #9ca3af;transform:translateY(-.3em)}.toc-row .n{flex:none;min-width:2.2ch;text-align:right;font-variant-numeric:tabular-nums}.toc-row.ch{font-weight:700;margin-top:.45em}';
   // the heading a contents line stands for: "• Bab 1 — Pendahuluan" -> "Bab 1: Pendahuluan"
@@ -2801,14 +2995,15 @@ window.addEventListener('DOMContentLoaded', () => {
   async function draftPdfInBrowser(d) {
     if (!window.PDFLib) await new Promise((ok, fail) => { const s = document.createElement('script'); s.src = 'assets/vendor/pdf-lib.min.js'; s.onload = ok; s.onerror = fail; document.head.append(s); });
     const out = await PDFLib.PDFDocument.create(); out.setTitle(d.title || L('New document', 'Dokumen baru'));
-    const coverCanvas = d.cover ? await renderCover(d).catch(() => null) : null;
-    if (coverCanvas) {
-      const jpg = await new Promise(ok => coverCanvas.toBlob(ok, 'image/jpeg', 0.9));
-      const image = await out.embedJpg(await jpg.arrayBuffer());
-      out.addPage([W, H]).drawImage(image, {x: 0, y: 0, width: W, height: H});
-    }
     const [, , pw, ph, pm] = paperOf(d), mm = 72 / 25.4;
     const W = Math.round(pw * mm), H = Math.round(ph * mm), M = Math.round(pm * mm), scale = 2, canvas = document.createElement('canvas');
+    const fullPage = async art => {
+      if (!art) return;
+      const jpg = await new Promise(ok => art.toBlob(ok, 'image/jpeg', 0.9));
+      const image = await out.embedJpg(await jpg.arrayBuffer());
+      out.addPage([W, H]).drawImage(image, {x: 0, y: 0, width: W, height: H});
+    };
+    await fullPage(d.cover ? await renderCover(d).catch(() => null) : null);
     canvas.width = W * scale; canvas.height = H * scale;
     const ctx = canvas.getContext('2d');
     let y = M, pageNo = 0;
@@ -2849,7 +3044,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const part = raw.trim(), nextLine = (rows.slice(ri + 1).find(x => x.trim()) || '').trim();
       if (!part) { y += 10; continue; }
       const heading = (/^(?:Bab|Chapter|Bagian|Section)\s+\d+:|^(?:abstrak|pendahuluan|metode|hasil|pembahasan|kesimpulan|daftar pustaka|kata pengantar|daftar isi|preface|table of contents|references|latar belakang|tujuan|penutup)\b/i.test(part)) && part.length < 100;
-      if (heading && d.kind === 'buku' && y > M + 40) { await finish(); begin(); }      // a book's part starts a page
+      if (heading && bookLike(d) && y > M + 40) { await finish(); begin(); }      // a book's part starts a page
       const media = part.match(MEDIA_LINE) && mediaOf(d)[part.match(MEDIA_LINE)[2]];
       if (media) {
         try {
@@ -2868,16 +3063,18 @@ window.addEventListener('DOMContentLoaded', () => {
       await wrapped(part,heading?14:sub?12.5:12,heading||sub||LABEL.test(part)); y += heading?7:3;
     }
     await finish();
+    await fullPage(await renderBack(d).catch(() => null));
     return new Blob([await out.save()], {type:'application/pdf'});
   }
   // The draft as a PDF for Flipbook / My Library (with its cover): {pdf, name}
   // the page number at the foot of every page after the first `skip` ones (cover, title page)
-  async function numberPages(pdfBlob, skip) {
+  async function numberPages(pdfBlob, skip, tail = 0) {
     if (!window.PDFLib) await new Promise((ok, fail) => { const t = document.createElement('script'); t.src = 'assets/vendor/pdf-lib.min.js'; t.onload = ok; t.onerror = fail; document.head.append(t); });
     const doc = await PDFLib.PDFDocument.load(await pdfBlob.arrayBuffer());
     const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
-    doc.getPages().forEach((page, i) => {
-      if (i < skip) return;
+    const pages = doc.getPages();
+    pages.forEach((page, i) => {
+      if (i < skip || i >= pages.length - tail) return;
       const text = String(i + 1), size = 9, {width} = page.getSize();
       page.drawText(text, {x: (width - font.widthOfTextAtSize(text, size)) / 2, y: 22, size, font, color: PDFLib.rgb(0.45, 0.43, 0.41)});
     });
@@ -3018,9 +3215,9 @@ window.addEventListener('DOMContentLoaded', () => {
       previewUrl = URL.createObjectURL(pdf);
       frame.removeAttribute('srcdoc'); frame.src = previewUrl;
     } catch (e) {
-      const cover = await coverJpegUrl(d).catch(() => '');
+      const cover = await coverJpegUrl(d).catch(() => ''), back = await backJpegUrl(d).catch(() => '');
       if (run !== previewRun || draftView !== 'preview') return;
-      frame.removeAttribute('src'); frame.srcdoc = draftPreviewHtml(d, false, cover);
+      frame.removeAttribute('src'); frame.srcdoc = draftPreviewHtml(d, false, cover, back);
     }
     frame.hidden = false; status('#draft-preview-status', '');
   }
@@ -3231,8 +3428,8 @@ window.addEventListener('DOMContentLoaded', () => {
       ${AR_CSS}${TOC_CSS}${MEDIA_CSS}${FN_CSS}.mf-fig img{max-height:${ph - 2 * pm - 30}mm}`;
   }
   // pour the book into pages inside `root`; returns the pages ({pg, kind}); the contents get their page numbers (2 passes)
-  function paginate(d, root, cover, k, print) {
-    const book = d.kind === 'buku', structured = structuredDraft(d);
+  function paginate(d, root, cover, k, print, back = '') {
+    const book = bookLike(d), structured = structuredDraft(d);
     const layout = tocPages => {
       const pagesEl = document.createElement('div'); pagesEl.className = 'pages';
       root.replaceChildren(Object.assign(document.createElement('style'), {textContent: pagesCss(d, k, print)}), pagesEl);
@@ -3299,6 +3496,7 @@ window.addEventListener('DOMContentLoaded', () => {
         }
       }
       list.forEach(pg => syncNotes(pg));
+      if (back) { const c = newPage('cover'); c.body.style.inset = '0'; c.main.append(Object.assign(document.createElement('img'), {className: 'cover', src: back, alt: ''})); }
       // numbers at the foot (not on the cover / title page): the physical page
       list.forEach((pg, i) => { if (pg.kind === 'text') pg.pg.append(Object.assign(document.createElement('div'), {className: 'no', textContent: String(i + 1)})); });
       return list;
@@ -3339,19 +3537,19 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!d || host.hidden) return;
     const run = ++pagesRun;
     const [, , pw] = paperOf(d), W = pw * 96 / 25.4, k = Math.min(1, (host.clientWidth - 36) / W);
-    const cover = await coverJpegUrl(d).catch(() => '');
+    const [cover, back] = await Promise.all([coverJpegUrl(d).catch(() => ''), backJpegUrl(d).catch(() => '')]);
     if (run !== pagesRun) return;
-    const list = paginate(d, pageHost(), cover, k, false);
+    const list = paginate(d, pageHost(), cover, k, false, back);
     $('#draft-pages-note').textContent = L(`${list.length} pages · ${paperOf(d)[1]} · Click "Edit text" to change the text.`, `${list.length} halaman · ${paperOf(d)[0]} · Klik "Edit teks" untuk mengubah tulisan.`);
   }
   // the same pages, printed one per sheet: the PDF is what the Halaman view shows
   async function pagesHtml(d) {
-    const cover = await coverJpegUrl(d).catch(() => '');
+    const [cover, back] = await Promise.all([coverJpegUrl(d).catch(() => ''), backJpegUrl(d).catch(() => '')]);
     const box = Object.assign(document.createElement('div'), {style: 'position:fixed;left:-20000px;top:0;visibility:hidden;pointer-events:none'});
     document.body.append(box);
     try {
       const root = box.attachShadow({mode: 'open'});
-      const list = paginate(d, root, cover, 1, true);
+      const list = paginate(d, root, cover, 1, true, back);
       const esc = t => String(t).replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]));
       return `<!doctype html><html lang="${d.bookLanguage === 'en' ? 'en' : 'id'}"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>${pagesCss(d, 1, true)}</style></head><body>`
         + list.map(x => x.pg.outerHTML).join('') + '</body></html>';
@@ -3377,8 +3575,8 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   async function draftFlipbookPdf(d) {
     const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-    const cover = await coverJpegUrl(d).catch(() => '');
-    const htmlFor = tocPages => `<!doctype html><html lang="${d.bookLanguage === 'en' ? 'en' : 'id'}"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>${cover ? coverCss(d) : ''}body{font:12pt/1.65 Arial,Helvetica,sans-serif;color:#1C1917}h1{text-align:center;font-size:21pt;line-height:1.3;margin:0 0 22mm}h2{font-size:16pt;break-after:avoid;margin:2em 0 .8em}article{overflow-wrap:anywhere}article.plain{white-space:pre-wrap}${AR_CSS}${TOC_CSS}${MEDIA_CSS}${FN_CSS}p{margin:0 0 1em}${pageCss(d)}</style></head><body>${coverSection(cover)}<h1>${esc(d.title)}</h1><article class="${structuredDraft(d) ? '' : 'plain'}">${structuredDraft(d) ? bookBodyHtml(d, tocPages) : arPlain(d.text)}</article></body></html>`;
+    const cover = await coverJpegUrl(d).catch(() => ''), back = await backJpegUrl(d).catch(() => '');
+    const htmlFor = tocPages => `<!doctype html><html lang="${d.bookLanguage === 'en' ? 'en' : 'id'}"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>${cover || back ? coverCss(d) : ''}body{font:12pt/1.65 Arial,Helvetica,sans-serif;color:#1C1917}h1{text-align:center;font-size:21pt;line-height:1.3;margin:0 0 22mm}h2{font-size:16pt;break-after:avoid;margin:2em 0 .8em}article{overflow-wrap:anywhere}article.plain{white-space:pre-wrap}${AR_CSS}${TOC_CSS}${MEDIA_CSS}${FN_CSS}p{margin:0 0 1em}${pageCss(d)}</style></head><body>${coverSection(cover)}<h1>${esc(d.title)}</h1><article class="${structuredDraft(d) ? '' : 'plain'}">${structuredDraft(d) ? bookBodyHtml(d, tocPages) : arPlain(d.text)}</article>${backSection(back)}</body></html>`;
     const toServer = async (html, margin = paperOf(d)[4]) => {
       const c = await caps();
       const response = await fetch('/api/convert/html-to-pdf', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'text/html; charset=utf-8','X-Build-Token':c.token,'X-Filename':'document.html','X-Page-Size':'a4','X-Margin':String(margin)}, body:html});
@@ -3398,7 +3596,7 @@ window.addEventListener('DOMContentLoaded', () => {
       } catch (e) {}      // without numbers is still a good PDF
     }
     if ((await pdf.slice(0,5).text()) !== '%PDF-') throw Error(L('The PDF is invalid.', 'PDF yang dihasilkan tidak valid.'));
-    if (onServer && !paged && structuredDraft(d)) pdf = await numberPages(pdf, (cover ? 1 : 0) + (d.kind === 'buku' ? 1 : 0)).catch(() => pdf);
+    if (onServer && !paged && structuredDraft(d)) pdf = await numberPages(pdf, (cover ? 1 : 0) + (bookLike(d) ? 1 : 0), back ? 1 : 0).catch(() => pdf);
     const name = (d.title.trim() || L('New document', 'Dokumen baru')).replace(/[\\/:*?"<>|]+/g,'-').slice(0,120) + '.pdf';
     return {pdf, name};
   }
@@ -4979,7 +5177,7 @@ window.addEventListener('DOMContentLoaded', () => {
     let list = saved.sources;
     if (!list && saved.blob && saved.text) list = [{id: 1, name: saved.name, blob: saved.blob, pages: saved.pages, text: saved.text, chapters: saved.chapters || [],
       highlights: saved.highlights || [], translations: saved.translations || {}, ocrDone: saved.ocrDone, ocred: saved.ocred || 0, active: true}];
-    drafts = Array.isArray(saved.drafts) ? saved.drafts.filter(d => d && typeof d.id === 'string' && ['laporan','proposal','jurnal','artikel','buku'].includes(d.kind)).slice(0, 50).map(d => ({id:d.id, title:String(d.title || '').slice(0,150), kind:d.kind, text:String(d.text || '').slice(0,3000000), prompt:String(d.prompt || '').slice(0,1000), scope:String(d.scope || ''), bookTemplate:BOOK_TEMPLATES[d.bookTemplate] ? d.bookTemplate : 'nonfiksi', bookLength:BOOK_LENGTHS[d.bookLength] ? d.bookLength : 'medium', bookStyle:BOOK_STYLES[d.bookStyle] ? d.bookStyle : 'popular', useSources:d.useSources === true, bookLanguage:d.bookLanguage === 'en' ? 'en' : 'id', bookChapters:Array.isArray(d.bookChapters) ? d.bookChapters.filter(x => typeof x === 'string').slice(0,24).map(x => x.slice(0,100)) : [], cover:cleanCover(d.cover), refs:cleanRefs(d.refs), paper:['a4','a5','b5','unesco','letter'].includes(d.paper) ? d.paper : 'a4', targetPages:Math.min(600, Math.max(0, +d.targetPages || 0)), targetChapters:Math.min(30, Math.max(0, +d.targetChapters || 0)), media:cleanMedia(d.media), chapterLit:cleanChapterLit(d.chapterLit), bookFront:d.bookFront && typeof d.bookFront === 'object' ? {pengantar:d.bookFront.pengantar === true, toc:d.bookFront.toc === true} : null})) : [];
+    drafts = Array.isArray(saved.drafts) ? saved.drafts.filter(d => d && typeof d.id === 'string' && ['laporan','proposal','jurnal','artikel','buku','usulan'].includes(d.kind)).slice(0, 50).map(d => ({id:d.id, title:String(d.title || '').slice(0,150), kind:d.kind, text:String(d.text || '').slice(0,3000000), prompt:String(d.prompt || '').slice(0,1000), scope:String(d.scope || ''), bookTemplate:BOOK_TEMPLATES[d.bookTemplate] ? d.bookTemplate : 'nonfiksi', bookLength:BOOK_LENGTHS[d.bookLength] ? d.bookLength : 'medium', bookStyle:BOOK_STYLES[d.bookStyle] ? d.bookStyle : 'popular', useSources:d.useSources === true, bookLanguage:d.bookLanguage === 'en' ? 'en' : 'id', bookChapters:Array.isArray(d.bookChapters) ? d.bookChapters.filter(x => typeof x === 'string').slice(0,24).map(x => x.slice(0,100)) : [], cover:cleanCover(d.cover), backCover:cleanBack(d.backCover), refs:cleanRefs(d.refs), paper:['a4','a5','b5','unesco','letter'].includes(d.paper) ? d.paper : 'a4', targetPages:Math.min(600, Math.max(0, +d.targetPages || 0)), targetChapters:Math.min(30, Math.max(0, +d.targetChapters || 0)), media:cleanMedia(d.media), chapterLit:cleanChapterLit(d.chapterLit), bookFront:d.bookFront && typeof d.bookFront === 'object' ? {pengantar:d.bookFront.pengantar === true, toc:d.bookFront.toc === true} : null})) : [];
     drafts.forEach(d => syncDraftLanguage(d, window.I18N?.get() === 'en' ? 'en' : 'id'));
     // an old book made from a template list (before 3 Dec 2026): chapter titles only, no prompt, no text yet -> empty, the AI outline makes the chapters
     drafts.forEach(d => {
