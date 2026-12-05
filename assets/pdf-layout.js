@@ -212,12 +212,13 @@
       }
       return best;
     }
-    var pictures = [];
+    var pictures = [], cover = 0;
     var proxy = new Proxy(ctx, {
       get: function (target, key) {
-        if (key === 'drawImage' && options.images) {
+        if (key === 'drawImage') {
           return function () {
-            var picture = grabPicture(target, arguments, scale);
+            var picture = options.images ? grabPicture(target, arguments, scale) : null;
+            cover = Math.max(cover, coverage(target, arguments));
             var result = target.drawImage.apply(target, arguments);
             if (picture) pictures.push(picture);
             return result;
@@ -247,9 +248,13 @@
     var background = { w: canvas.width, h: canvas.height, b64: canvas.toDataURL('image/jpeg', 0.88).split(',')[1] };
     canvas.width = canvas.height = 0;
 
+    // A scanned page: one picture over (almost) the whole page. Its text is in the picture; the PDF's text, if any, is
+    // OCR, often invisible (never painted). options.invisible (the book translator) takes that text too.
+    var scan = cover >= 0.6;
     var runs = [], spaced = {};
     items.forEach(function (it) {
       var paint = captured.get(it);
+      if (!paint && scan && options.invisible) paint = { color: '#1c1c1c', font: '', invisible: true };
       if (!paint) return;
       var realName = '';
       try { realName = (page.commonObjs.get(it.item.fontName) || {}).name || ''; } catch (e) {}
@@ -257,11 +262,13 @@
       var words = spacedWords(it.text, glyphs.get(it));
       if (words !== it.text) spaced[it.index] = words;
       runs.push({ text: words, x: it.x, y: it.baseline - it.ascent, w: it.w, h: it.size * 1.2, size: it.size,
-        baseline: it.baseline, color: hexColor(paint.color), font: fontFace(realName, it.generic),
+        baseline: it.baseline, color: hexColor(paint.color),
+        // OCR fonts say nothing of the printed letters: scanned books are mostly serif
+        font: paint.invisible && fontFace(realName, it.generic) === 'Arial' ? 'Times New Roman' : fontFace(realName, it.generic),
         bold: /bold|black|heavy|semibold|demi/i.test(fontString), italic: /italic|oblique/i.test(fontString) });
     });
     // spaced: {text item index: its words} for letter-spaced titles (PdfWords uses it).
-    var layout = { width: base.width, height: base.height, background: background, runs: mergeRuns(runs), spaced: spaced };
+    var layout = { width: base.width, height: base.height, background: background, runs: mergeRuns(runs), spaced: spaced, scan: scan };
     if (options.images) layout.images = images;
     return layout;
   }
@@ -274,6 +281,21 @@
    * gets back what was under it. Anything else stays in the background, so the
    * slide always looks like the page. Coordinates in PDF points. */
   var MIN_PICTURE_PT = 24;
+
+  // How much of the canvas a drawImage call paints (0-1): its destination box, transformed.
+  function coverage(ctx, args) {
+    var src = args[0], d = args.length >= 9 ? [args[5], args[6], args[7], args[8]] : args.length >= 5 ? [args[1], args[2], args[3], args[4]]
+      : [args[1], args[2], src && src.width, src && src.height];
+    if (!d.every(function (v) { return Number.isFinite(v); })) return 0;
+    var m = ctx.getTransform(), xs = [], ys = [];
+    [[d[0], d[1]], [d[0] + d[2], d[1]], [d[0], d[1] + d[3]], [d[0] + d[2], d[1] + d[3]]].forEach(function (c) {
+      xs.push(m.a * c[0] + m.c * c[1] + m.e); ys.push(m.b * c[0] + m.d * c[1] + m.f);
+    });
+    var W = ctx.canvas.width, H = ctx.canvas.height;
+    var w = Math.min(W, Math.max.apply(null, xs)) - Math.max(0, Math.min.apply(null, xs));
+    var h = Math.min(H, Math.max.apply(null, ys)) - Math.max(0, Math.min.apply(null, ys));
+    return w > 0 && h > 0 ? (w * h) / (W * H) : 0;
+  }
 
   function grabPicture(ctx, args, scale) {
     var src = args[0];

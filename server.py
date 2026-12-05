@@ -1843,6 +1843,8 @@ def translate_pages(pages, target, title='Buku'):
               'judul karya yang dikutip beserta data pustakanya (penerbit, kota, tahun, halaman), '
               'dan pemisah paragraf (baris baru). Jangan menambah, meringkas, atau menjelaskan. '
               'Potongan yang sudah dalam bahasa tujuan, atau hanya berisi angka atau simbol, kembalikan apa adanya. '
+              'Teks bisa berasal dari OCR buku hasil scan dan berisi karakter rusak tanpa makna (mis. "ltbQl;t.!", "niriQ!!§"): '
+              'terjemahkan maknanya dan buang karakter rusak itu. '
               'Jawab HANYA dengan satu objek JSON: kunci = kunci masukan (string, sama persis), nilai = terjemahannya.')
     user = f'Judul buku: {title}\n\nHalaman (JSON):\n' + json.dumps({str(k): v for k, v in pages.items()}, ensure_ascii=False)
     wanted = {str(k) for k in pages}

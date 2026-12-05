@@ -48,7 +48,8 @@
           var end = host.x + host.w, gap = next.x - end;
           if (gap < -host.size * 0.5) continue;
           var between = list.filter(function (o) {
-            return o !== line && o !== next && used.indexOf(o) < 0 && o.size < host.size * 0.85 && o.x >= end - 1 && o.x + o.w <= next.x + 1 &&
+            // (a raised mark may already have been met on its own: it still sits between them)
+            return o !== line && o !== next && o.size < host.size * 0.85 && o.x >= end - 1 && o.x + o.w <= next.x + 1 &&
               Math.abs((o.y + o.h / 2) - (host.y + host.h / 2)) < host.size;
           });
           var marks = between.reduce(function (s, o) { return s + o.w; }, 0);
@@ -237,6 +238,59 @@
     return rows;
   }
 
+  // (owner, 5 Dec 2026: scanned books came out "berantakan", with yellow marks) On a scanned page the printed text is in
+  // the picture: under OCR text that is never painted, and in words the OCR left as picture (ClearScan), with a reader's
+  // highlighter over it. Each block's box is painted over with the paper colour around it before the translation is
+  // drawn. Only where the box is mostly that colour (paper with print on it), so text over a photo keeps its photo.
+  function clean(ctx, items, k) {
+    var W = ctx.canvas.width, H = ctx.canvas.height, data;
+    try { data = ctx.getImageData(0, 0, W, H).data; } catch (e) { return; }
+    // colours in coarse bins (32 levels a channel); dark pixels (print) all in one bin
+    var bin = function (i) { var r = data[i], g = data[i + 1], b = data[i + 2]; return Math.max(r, g, b) < 110 ? -1 : ((r >> 5) << 6) | ((g >> 5) << 3) | (b >> 5); };
+    var fills = [];
+    items.forEach(function (item) {
+      var b = item.block, pad = b.size * 0.4;
+      var x0 = Math.max(0, Math.floor((b.x - pad) * k)), x1 = Math.min(W - 1, Math.ceil((b.x + b.w + pad) * k));
+      var y0 = Math.max(0, Math.floor((b.y - pad * 0.85) * k)), y1 = Math.min(H - 1, Math.ceil((b.y + b.h + pad * 0.85) * k));
+      if (x1 - x0 < 4 || y1 - y0 < 4) return;
+      // the paper: the commonest colour in a ring just outside the box (the mean of the pixels in that bin)
+      var ring = Math.max(3, Math.round(b.size * 0.6 * k)), step = Math.max(1, Math.round(ring / 4)), seen = {}, best = null;
+      for (var y = Math.max(0, y0 - ring); y <= Math.min(H - 1, y1 + ring); y += step) {
+        for (var x = Math.max(0, x0 - ring); x <= Math.min(W - 1, x1 + ring); x += step) {
+          if (x >= x0 && x <= x1 && y >= y0 && y <= y1) { x = x1; continue; }
+          var i = (y * W + x) * 4;
+          if (bin(i) < 0) continue;
+          var key = ((data[i] >> 3) << 10) | ((data[i + 1] >> 3) << 5) | (data[i + 2] >> 3);   // fine bins: the paper itself
+          var e = seen[key] || (seen[key] = {n: 0, r: 0, g: 0, b: 0});
+          e.n++; e.r += data[i]; e.g += data[i + 1]; e.b += data[i + 2];
+          if (!best || e.n > best.n) best = e;
+        }
+      }
+      if (!best || best.n < 6) return;
+      // inside: paper, print and a highlighter are a few colours; a photo is many
+      var inStep = Math.max(1, Math.round(Math.min(x1 - x0, y1 - y0) / 40)), counts = {}, all = 0;
+      for (var yy = y0; yy <= y1; yy += inStep) for (var xx = x0; xx <= x1; xx += inStep) { var kq = bin((yy * W + xx) * 4); counts[kq] = (counts[kq] || 0) + 1; all++; }
+      var top = Object.keys(counts).filter(function (q) { return q !== '-1'; }).map(function (q) { return counts[q]; }).sort(function (m, n) { return n - m; });
+      var flat = ((counts[-1] || 0) + (top[0] || 0) + (top[1] || 0) + (top[2] || 0)) / all;
+      if (flat < 0.8) return;
+      var pr = Math.round(best.r / best.n), pg = Math.round(best.g / best.n), pb = Math.round(best.b / best.n);
+      // print or a highlighter the OCR box missed (a line's end, a mark's round end) belongs to it: grow sideways while
+      // there is some, up to a gap or the block beside
+      var ink = function (x) {
+        for (var y = y0; y <= y1; y += 2) { var i = (y * W + x) * 4; if (Math.abs(data[i] - pr) + Math.abs(data[i + 1] - pg) + Math.abs(data[i + 2] - pb) > 90) return true; }
+        return false;
+      };
+      var gap = Math.max(3, Math.round(b.size * 0.8 * k));
+      var maxR = Math.min(W - 1, Math.round((b.roomRight != null ? b.roomRight : b.x + b.w + b.size) * k)), maxL = Math.max(0, Math.round((b.roomLeft != null ? b.roomLeft : b.x - b.size) * k));
+      for (var last = x1, xr = x1 + 1; xr <= maxR && xr - last <= gap; xr++) if (ink(xr)) last = xr;
+      x1 = Math.min(W - 1, last + 2);
+      for (var first = x0, xl = x0 - 1; xl >= maxL && first - xl <= gap; xl--) if (ink(xl)) first = xl;
+      x0 = Math.max(0, first - 2);
+      fills.push([x0, y0, x1 - x0 + 1, y1 - y0 + 1, 'rgb(' + pr + ',' + pg + ',' + pb + ')']);
+    });
+    fills.forEach(function (f) { ctx.fillStyle = f[4]; ctx.fillRect(f[0], f[1], f[2], f[3]); });
+  }
+
   // The translated page: blocks drawn on the text-free background.
   // Returns the canvas and, for reading aloud, what each block now says with
   // the box it fills: said = [[x, y, w, h, text]] in fractions of the page.
@@ -247,6 +301,7 @@
     canvas.width = image.width; canvas.height = image.height;
     var ctx = canvas.getContext('2d');
     ctx.drawImage(image, 0, 0);
+    if (layout.scan) clean(ctx, items, image.width / layout.width);
     var k = image.width / layout.width;
     // How big the translation of one block can be and where its rows break; cap (a fraction of the original size) is
     // the largest type it may use.
@@ -416,7 +471,7 @@
       var index = wanted[n];
       progress('read', count++, total);
       var page = await pdf.getPage(index + 1);
-      var layout = await root.PdfLayout.layoutPage(page, {maxPx: maxPx});
+      var layout = await root.PdfLayout.layoutPage(page, {maxPx: maxPx, invisible: true});   // scans: their OCR text too
       page.cleanup();
       var list = blocks(layout.runs, layout.width);
       if (!list.length) { finished++; continue; }              // no text: the original page is used
