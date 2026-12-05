@@ -31,7 +31,8 @@
     store: '<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9"/><path d="M5.5 11.5V20h13v-8.5M10 20v-5h4v5"/>',
     star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/>',
     refresh: '<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/>',
-    focus: '<rect x="4" y="3" width="16" height="18" rx="1.5"/><rect x="7" y="6" width="10" height="8" rx="1"/><path d="M7 17.5h6"/>'
+    focus: '<rect x="4" y="3" width="16" height="18" rx="1.5"/><rect x="7" y="6" width="10" height="8" rx="1"/><path d="M7 17.5h6"/>',
+    mark: '<path d="M6 3h12v18l-6-4-6 4z"/>'
   };
   var icon = function (name, cls) { return '<svg class="' + (cls || 'gd-ic') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[name] + '</svg>'; };
   var cursor = '<svg class="gd-cur" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6.2 1.6L9.6 19z" fill="#1F1D1A" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>';
@@ -93,7 +94,7 @@
       + T('p', 'Satukan semua produk dalam satu tautan yang rapi dan enak dibolak-balik. Kirim lewat WhatsApp atau pasang di bio Instagram, tanpa mengirim foto satu per satu.',
         'Put every product in one tidy link that turns like a book. Send it on WhatsApp or put it in your Instagram bio, instead of sending photos one by one.', 'gd-lead')
       + '<div class="gd-art cv-art" aria-hidden="true"><span class="cv-pdf"><b>PDF</b>' + cat(4) + '</span>' + spread('cv-book') + '</div>'
-      + '<ol class="gd-steps">' + [['Buat PDF', 'Make a PDF'], ['Unggah', 'Upload'], ['Beri judul', 'Add a title'], ['Simpan', 'Save'], ['Bagikan', 'Share']]
+      + '<ol class="gd-steps">' + [['Siapkan PDF', 'Prepare a PDF'], ['Tambah sumber', 'Add source'], ['Periksa', 'Check'], ['Simpan', 'Save'], ['Bagikan', 'Share']]
         .map(function (s, i) { return '<li><b>0' + (i + 1) + '</b>' + T('span', s[0], s[1]) + '</li>'; }).join('') + '</ol>' + foot],
     // 2 what goes in: a catalog page fills up, product by product, then prices and the order button
     ['gd-isi', head('02') + step('', 'Sebelum mulai', 'Before you start', 'Isi katalog yang menjual', 'What a catalog needs',
@@ -106,55 +107,64 @@
         ['tag', 'Nama, varian &amp; harga', 'Name, variant and price', 'Atau kisaran harganya.', 'Or a price range.'],
         ['chat', 'Cara memesan', 'How to order', 'Nomor WhatsApp, lokasi, area kirim.', 'WhatsApp number, location, delivery area.'],
         ['cover', 'Sampul berlogo', 'A cover with your logo', 'Logo dan nama usaha di depan.', 'Logo and business name up front.']]) + foot],
-    // 3 step 01: the catalog designed in an app, downloaded as a PDF
-    ['gd-s1', head('03') + step('01', 'Langkah pertama', 'Step one', 'Simpan sebagai PDF', 'Save it as a PDF',
-      'Susun katalog di aplikasi yang biasa Anda pakai, lalu simpan atau unduh sebagai PDF.',
-      'Lay out the catalog in the app you already use, then save or download it as a PDF.')
-      + '<div class="gd-art ex-art" aria-hidden="true"><span class="ex-apps"><span>Canva</span><span>PowerPoint</span><span>Word</span></span>'
-      + '<span class="ex-win"><span class="mb-bar"><i></i><i></i><i></i><em>katalog-ramadan</em>' + T('span', 'Unduh', 'Download', 'ex-dl') + '</span>'
-      + '<span class="ex-body"><span class="ex-canvas">' + cat(4) + '</span><span class="ex-canvas ex-c2">' + cat(4, 2) + '</span></span></span>'
-      + '<span class="ex-menu">' + T('small', 'Tipe file', 'File type') + '<span>PNG</span><span class="ex-pdf">PDF</span><span>JPG</span></span>'
-      + '<span class="ex-file"><b>PDF</b><span>katalog-ramadan.pdf</span><em>✓</em></span>' + cursor + '</div>'
+    // 3 step 01: the catalog laid out in an app and saved as a PDF; the file name is the book's title
+    ['gd-s1', head('03') + step('01', 'Langkah pertama', 'Step one', 'Siapkan PDF-nya', 'Prepare the PDF',
+      'Susun katalog di aplikasi yang biasa Anda pakai dan simpan sebagai PDF. Beri nama file yang jelas: nama file menjadi judul buku.',
+      'Lay out the catalog in the app you already use and save it as a PDF. Give the file a clear name: the file name becomes the book title.')
+      + '<div class="gd-art pf-art" aria-hidden="true"><span class="pf-apps"><span style="--i:0">Canva</span><span style="--i:1">PowerPoint</span><span style="--i:2">Word</span></span>'
+      + '<svg class="pf-arrow" viewBox="0 0 48 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h42M35 4l9 8-9 8"/></svg>'
+      + '<span class="pf-file"><span class="pf-pdf">PDF</span><b>katalog-ramadan-2026.pdf</b><i>✓</i></span>'
+      + T('small', 'Nama file = judul buku', 'File name = book title', 'pf-note') + '</div>'
       + trio([['layout', 'Canva', 'Canva', 'Unduh, pilih tipe file PDF.', 'Download, choose PDF as the file type.'],
         ['file', 'PowerPoint / Word', 'PowerPoint / Word', 'Simpan sebagai PDF, atau unggah filenya langsung.', 'Save as PDF, or upload the file as it is.'],
         ['photo', 'Foto produk saja', 'Only photos', 'Pilih semuanya sekaligus, jadi satu katalog.', 'Pick them all at once; they become one catalog.']]) + foot],
-    // 4 step 02: the PDF dragged onto PDF to Flipbook
-    ['gd-s2', head('04') + step('02', 'Langkah kedua', 'Step two', 'Unggah ke flipbook', 'Upload it',
-      'Buka PDF ke Flipbook, lalu tambahkan file katalog. Halaman pertama langsung tampil.',
-      'Open PDF to Flipbook and add the catalog file. The first page shows right away.')
-      + '<div class="gd-art" aria-hidden="true"><span class="mb"><span class="mb-bar"><i></i><i></i><i></i><em>myflipbookpro.com/flipbook</em></span>'
-      + '<span class="dz">' + icon('file', 'dz-ic') + T('span', 'Seret PDF ke sini', 'Drop a PDF here', 'dz-idle') + '<span class="dz-done">✓ katalog-ramadan.pdf</span>'
-      + T('small', 'atau klik untuk memilih file', 'or click to choose a file') + '</span></span>'
-      + '<span class="drag"><span class="fc"><b>PDF</b><span>katalog-ramadan.pdf</span></span>' + cursor + '</span></div>'
-      + trio([['device', 'Komputer / HP', 'Computer / phone', 'Pilih file yang tersimpan.', 'Pick a saved file.'],
+    // 4 step 02: Tambah sumber, and the file dropped into the box
+    ['gd-s2', head('04') + step('02', 'Langkah kedua', 'Step two', 'Tambah sumber', 'Add a source',
+      'Buka Flipbook, tekan Tambah sumber, lalu unggah file katalog. Halaman pertama langsung tampil.',
+      'Open Flipbook, press Add source and upload the catalog file. The first page shows right away.')
+      + '<div class="gd-art tb-art" aria-hidden="true"><span class="ui-side tb-side">' + T('small', 'Pilih dokumen', 'Choose document')
+      + T('span', 'Tambah sumber', 'Add source', 'ui-add tb-add') + T('span', 'Simpan ke My Library', 'Save to My Library', 'ui-it') + T('span', 'Edit PDF', 'Edit PDF', 'ui-it') + '</span>'
+      + '<span class="tb-dim"></span>'
+      + '<span class="tb-modal"><span class="tb-x">×</span>' + T('b', 'Buat flipbook dari<br><i>dokumen Anda</i>', 'Make a flipbook from<br><i>your document</i>', 'tb-t')
+      + '<span class="tb-link">' + T('span', 'Tempel tautan: PDF, halaman web, atau Google Drive', 'Paste a link: PDF, web page or Google Drive') + '<em>→</em></span>'
+      + '<span class="tb-src">' + T('span', '⤒ Unggah file', '⤒ Upload file') + '<span>Google Drive</span></span>'
+      + '<span class="tb-drop">' + T('span', 'Seret file ke sini · PDF, Word, Excel, PowerPoint, JPG, PNG', 'Drop files here · PDF, Word, Excel, PowerPoint, JPG, PNG', 'tb-idle')
+      + '<span class="tb-done">✓ katalog-ramadan-2026.pdf</span></span></span>'
+      + '<span class="tb-drag"><span class="fc"><b>PDF</b><span>katalog-ramadan-2026.pdf</span></span>' + cursor + '</span>' + cursor.replace('gd-cur', 'gd-cur tb-cur') + '</div>'
+      + trio([['device', 'Unggah file', 'Upload file', 'Pilih file di komputer atau HP.', 'Pick a file on your computer or phone.'],
         ['cloud', 'Google Drive', 'Google Drive', 'Ambil langsung dari Drive.', 'Take it straight from Drive.'],
-        ['link', 'Tempel link', 'Paste a link', 'Dokumen yang ada di internet.', 'A document on the web.']]) + foot],
-    // 5 step 03: the title typed, a page turned, full screen
-    ['gd-s3', head('05') + step('03', 'Langkah ketiga', 'Step three', 'Beri judul &amp; periksa', 'Add a title and check it',
-      'Pakai judul yang mudah dikenali pembeli, lalu balik halamannya untuk memeriksa urutan produk dan harga.',
-      'Use a title buyers will recognise, then turn the pages to check the order of products and prices.')
-      + '<div class="gd-art ed-art" aria-hidden="true"><span class="ed-field">' + T('small', 'Judul buku', 'Book title') + '<span class="ed-input">'
-      + T('span', 'Katalog Ramadan 2026 – Toko Anda', 'Ramadan Catalog 2026 – Your Shop', 'ed-typed') + '</span></span>'
-      + spread('ed-spread') + '<span class="ed-full">' + icon('full') + '</span><span class="ed-ring"></span>' + cursor + '</div>'
-      + trio([['title', 'Judul yang jelas', 'A clear title', 'Tema atau musim, lalu nama toko.', 'Theme or season, then the shop name.'],
-        ['book', 'Cek urutan', 'Check the order', 'Balik halaman seperti pembeli.', 'Turn the pages as a buyer would.'],
+        ['link', 'Tempel tautan', 'Paste a link', 'PDF atau halaman web.', 'A PDF or a web page.']]) + foot],
+    // 5 step 03: the book on the stage, a page turned with the real buttons, then full screen
+    ['gd-s3', head('05') + step('03', 'Langkah ketiga', 'Step three', 'Periksa seperti pembeli', 'Check it like a buyer',
+      'Balik halamannya, lalu pastikan urutan produk, harga, dan foto terbaca jelas.',
+      'Turn the pages and make sure the order of products, prices and photos read clearly.')
+      + '<div class="gd-art pk-art" aria-hidden="true"><span class="pk-top"><b>katalog-ramadan-2026.pdf</b><span class="pk-st">'
+      + T('span', 'Sampul depan · 1 / 12', 'Front cover · 1 / 12', 'pk-s1') + T('span', 'Halaman 2–3 / 12', 'Pages 2–3 / 12', 'pk-s2') + '</span></span>'
+      + spread('pk-spread') + '<span class="pk-bar"><span>←</span><span>Home</span><span>End</span><span class="pk-next">' + T('span', 'Buka sampul →', 'Open cover →', 'pk-n1') + '<span class="pk-n2">→</span></span>'
+      + T('span', '🔖 Penanda', '🔖 Mark') + T('span', '⛶ Layar penuh', '⛶ Full screen', 'pk-fs') + '</span><span class="pk-ring"></span>' + cursor + '</div>'
+      + trio([['book', 'Balik halaman', 'Turn the pages', 'Tombol → atau geser halamannya.', 'The → button, or swipe the page.'],
+        ['mark', 'Penanda', 'Mark', 'Tandai halaman yang perlu diperbaiki.', 'Mark pages that need fixing.'],
         ['full', 'Layar penuh', 'Full screen', 'Pastikan foto dan harga terbaca.', 'Make sure photos and prices read well.']]) + foot],
-    // 6 step 04: saved, and the catalog lands on the shelf
+    // 6 step 04: Simpan ke My Library, and the book is on the shelf (Perpustakaan Saya)
     ['gd-s4', head('06') + step('04', 'Langkah keempat', 'Step four', 'Simpan ke My Library', 'Save to My Library',
-      'Katalog tersimpan di akun Anda dan bisa dibuka lagi kapan saja, tanpa mengunggah ulang.',
-      'The catalog is kept in your account and opens again any time, without uploading it again.')
-      + '<div class="gd-art lb-art" aria-hidden="true"><span class="lb-btn">' + T('span', 'Simpan ke My Library', 'Save to My Library', 'lb-idle') + T('span', '✓ Tersimpan', '✓ Saved', 'lb-done') + '</span>'
-      + '<span class="lb-ring"></span><span class="lb-shelf"><span class="lb-c c1"></span><span class="lb-c c2"></span><span class="lb-c c3"></span>'
-      + '<span class="lb-slot">' + T('span', '<b>Katalog<br>Ramadan</b>', '<b>Ramadan<br>Catalog</b>', 'lb-new') + '<span class="lb-ok">✓</span></span></span>' + cursor + '</div>'
+      'Katalog tersimpan di akun Anda dan bisa dibuka lagi kapan saja dari Perpustakaan Saya, tanpa mengunggah ulang.',
+      'The catalog is kept in your account and opens again any time from My Library, without uploading it again.')
+      + '<div class="gd-art sv-art" aria-hidden="true"><span class="ui-side sv-side">' + T('small', 'Pilih dokumen', 'Choose document')
+      + T('span', 'Tambah sumber', 'Add source', 'ui-add') + T('span', 'Simpan ke My Library', 'Save to My Library', 'ui-it sv-save') + T('span', 'Edit PDF', 'Edit PDF', 'ui-it')
+      + T('em', '☁ Tersimpan di My Library', '☁ Saved in My Library', 'sv-note') + '</span>'
+      + '<span class="sv-book"><i></i></span><span class="sv-ring"></span>'
+      + '<span class="sv-nav"><span class="sv-on">Flipbook</span>' + T('span', 'Buat Buku', 'Make a Book') + T('span', '📖 Perpustakaan Saya', '📖 My Library', 'sv-lib') + '</span>' + cursor + '</div>'
       + '<blockquote class="gd-quote">' + icon('leaf', 'gd-leaf') + T('span', '“Semua katalog toko Anda di satu rak.”', '“Every catalog of your shop on one shelf.”') + '</blockquote>' + foot],
-    // 7 step 05: the link copied, sent in a chat, and the buyer orders
+    // 7 step 05: Bagikan, the link copied, then sent in a chat
     ['gd-s5', head('07') + step('05', 'Langkah kelima', 'Step five', 'Bagikan ke pembeli', 'Share it with buyers',
-      'Salin share link. Pembeli membukanya di browser HP, tanpa login dan tanpa mengunduh apa pun.',
-      'Copy the share link. Buyers open it in their phone browser, with no login and nothing to download.')
-      + '<div class="gd-art sh-art" aria-hidden="true"><span class="sh-toast">' + icon('link') + T('span', 'Link disalin', 'Link copied') + '</span>'
+      'Tekan Bagikan di kanan atas dan salin tautannya. Pembeli membukanya di browser HP, tanpa login dan tanpa mengunduh apa pun.',
+      'Press Share at the top right and copy the link. Buyers open it in their phone browser, with no login and nothing to download.')
+      + '<div class="gd-art sh-art" aria-hidden="true"><span class="sh-top">' + T('span', '🔗 Bagikan', '🔗 Share', 'sh-btn') + '</span>'
+      + '<span class="sh-pop">' + T('b', '🔗 Bagikan buku ini', '🔗 Share this book') + '<span class="sh-url">https://myflipbookpro.com/…</span>'
+      + '<span class="sh-copy">' + T('span', 'Salin tautan', 'Copy link', 'sh-c1') + T('span', '✓ Tersalin', '✓ Copied', 'sh-c2') + '</span>' + T('span', 'Tutup', 'Close', 'sh-close') + '</span>'
       + '<span class="sh-phone">' + T('span', 'Kak, ada katalognya?', 'Hi, do you have a catalog?', 'sh-in')
       + '<span class="sh-msg"><span class="sh-card"><span class="sh-cv"><i></i></span><span>' + T('b', 'Katalog Ramadan 2026', 'Ramadan Catalog 2026') + '<small>myflipbookpro.com</small></span></span><em>✓✓</em></span>'
-      + T('span', 'Pesan no. 3, dua ya', 'Two of no. 3, please', 'sh-in sh-in2') + '</span></div>'
+      + T('span', 'Pesan no. 3, dua ya', 'Two of no. 3, please', 'sh-in sh-in2') + '</span>' + cursor + '</div>'
       + trio([['chat', 'WhatsApp', 'WhatsApp', 'Kirim ke pelanggan dan grup.', 'Send it to customers and groups.'],
         ['at', 'Bio Instagram / TikTok', 'Instagram / TikTok bio', 'Pasang link di profil toko.', 'Put the link on your profile.'],
         ['store', 'Marketplace', 'Marketplace', 'Tulis di deskripsi toko.', 'Add it to the shop description.']]) + foot],
@@ -167,9 +177,9 @@
       + '<span class="of-leaf">' + cat(4) + '</span></span></span>'
       + '<span class="of-mon"><span class="of-mp">' + cat(4) + '</span><span class="of-mp">' + cat(4, 2) + '</span></span><span class="of-stand"></span>'
       + '<span class="of-ok">✓</span></div>'
-      + trio([['usb', 'HTML offline', 'Offline HTML', 'Satu file, dibuka tanpa internet.', 'One file that opens without internet.'],
-        ['phone', 'Aplikasi Android', 'Android app', 'APK untuk HP tim sales.', 'An APK for the sales team’s phones.'],
-        ['monitor', 'Aplikasi Windows', 'Windows app', 'Untuk komputer kasir &amp; showroom.', 'For till and showroom computers.']]) + foot],
+      + trio([['usb', 'Simpan HTML offline', 'Save offline HTML', 'Satu file, dibuka tanpa internet.', 'One file that opens without internet.'],
+        ['phone', 'Buat APK Android', 'Build Android APK', 'Untuk HP tim sales (paket Pro).', 'For the sales team’s phones (Pro plan).'],
+        ['monitor', 'Buat EXE Windows', 'Build Windows EXE', 'Untuk komputer kasir &amp; showroom (paket Business).', 'For till and showroom computers (Business plan).']]) + foot],
     // 9 tips: the best seller moves to the front, a price is brought up to date
     ['gd-tips', head('09') + step('', 'Tips', 'Tips', 'Katalog yang bikin pembeli pesan', 'A catalog that gets orders',
       'Empat kebiasaan kecil dari katalog yang laris.',
