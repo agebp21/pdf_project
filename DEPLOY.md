@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **c094494 LIVE (5 Des 2026)**: terjemahkan buku: ukuran huruf terjemahan tetap seperti aslinya (blok di bawahnya didorong turun; gambar/garis/pita jadi batas; halaman yang tetap tidak muat dikecilkan rata), stabilo pembaca dibersihkan dari semua blok termasuk catatan kaki, ukuran OCR dibetulkan dari jarak baris. Versi tr-size1. Tambah halaman belum dibuat.
 - **1a2ad83 LIVE (5 Des 2026)**: terjemahkan buku OCR rusak (ukuran huruf tiap kata beda, kata tak terbaca jadi potongan gambar) tidak lagi pecah jadi blok kecil yang menumpuk; ukuran huruf rata, nomor daftar "3 ." dikenali. Versi tr-ocr1.
 - **cf9a007 LIVE (5 Des 2026)**: Terjemahkan buku: pilih halaman pakai nomor yang tercetak di buku (flipbook mencari nomor cetak di baris atas/bawah halaman dan menghitung selisihnya; penghitung halaman menulis "· hlm. buku N"; Pilih halaman punya "Nomor di buku"/"Nomor flipbook"; kartu selesai menyebut "Hlm. buku a–b"). Buku tanpa nomor cetak tidak berubah. Server direstart.
 - **a1b6e03 LIVE (5 Des 2026)**: Terjemahkan buku: buku hasil scan (OCR) ikut diterjemahkan dan bersih (halaman scan dikenali; teks OCR tak terlihat ikut diterjemahkan; kotak paragraf dicat warna kertas sebelum terjemahan digambar sehingga sisa kata gambar ClearScan, bayangan teks dan stabilo di scan hilang, dilewati di atas foto; nomor catatan terangkat tidak memecah baris; prompt: karakter rusak OCR dibuang). PDF digital tidak berubah. Server direstart.
