@@ -3038,18 +3038,78 @@
         }
       }, () => { if (picker === shown) left.textContent = ''; });
     }
+    // ── progress while translating (owner, 5 Dec 2026: "kasih progress biar ga terkesan gagal"): a card at the bottom of the
+    // screen says what is happening, how far it is, and has its own Stop; at the end it says done / stopped / why it failed.
+    let card = null, cardTimer = 0, info = null, stopping = false;
+    function cardFor() {
+      if (card && card.isConnected) return card;
+      card = el('div', 'book-tr-progress'); card.setAttribute('role', 'status'); card.setAttribute('aria-live', 'polite');
+      card.addEventListener('pointerdown', e => e.stopPropagation());
+      document.body.appendChild(card);
+      return card;
+    }
+    function hideCard() { clearTimeout(cardTimer); if (card) { card.remove(); card = null; } }
+    function progress(state, lang, message) {
+      if (!options.menu || typeof document === 'undefined') return;
+      clearTimeout(cardTimer);
+      const box = cardFor(), name = nameOf(lang), run = info ? info.run : 0, todo = info ? info.todo : 0;
+      while (box.firstChild) box.removeChild(box.firstChild);
+      box.className = 'book-tr-progress is-' + state;
+      const head = el('div', 'book-tr-head');
+      const title = state === 'run' ? (stopping ? t('Stopping…', 'Menghentikan…') : t('Translating into ', 'Menerjemahkan ke bahasa ') + name)
+        : state === 'done' ? '\u2713 ' + t('Translation done · ', 'Terjemahan selesai · ') + name
+        : state === 'stopped' ? t('Translation stopped', 'Terjemahan dihentikan') : t('Translation stopped: there was a problem', 'Terjemahan berhenti karena ada kendala');
+      head.appendChild(el('b', '', '\ud83c\udf10 ' + title));
+      if (state === 'run' && !stopping && options.cancel) {
+        const stop = el('button', 'book-tr-stop', t('Stop', 'Berhenti')); stop.type = 'button';
+        stop.onclick = () => { stopping = true; options.cancel(); progress('run', lang); };
+        head.appendChild(stop);
+      } else if (state !== 'run') {
+        const x = el('button', 'book-tr-x', '\u00d7'); x.type = 'button'; x.setAttribute('aria-label', t('Close', 'Tutup')); x.onclick = hideCard;
+        head.appendChild(x);
+      }
+      box.appendChild(head);
+      if (state === 'run') {
+        const bar = el('div', 'book-tr-bar' + (run ? '' : ' is-waiting')), fill = el('i');
+        if (run && todo) fill.style.width = Math.min(100, Math.round(run / todo * 100)) + '%';
+        bar.appendChild(fill); box.appendChild(bar);
+        box.appendChild(el('p', 'book-tr-note', run
+          ? run + ' / ' + todo + t(' pages · finished pages change language right away. Keep this page open.', ' halaman · halaman yang selesai langsung berganti bahasa. Biarkan halaman ini tetap terbuka.')
+          : t('Preparing the first pages… usually 10-30 seconds.', 'Menyiapkan halaman pertama… biasanya 10-30 detik.')));
+      } else if (state === 'done') {
+        box.appendChild(el('p', 'book-tr-note', (todo ? todo + t(' pages translated.', ' halaman diterjemahkan.') + ' ' : '') + t('Switch back to the original from 🌐 Translate.', 'Kembali ke bahasa asli lewat 🌐 Terjemahkan.')));
+        cardTimer = setTimeout(hideCard, 6000);
+      } else {
+        const kept = run ? run + t(' of ', ' dari ') + todo + t(' pages are already in ', ' halaman sudah dalam bahasa ') + name + '. ' : '';
+        box.appendChild(el('p', 'book-tr-note', (state === 'failed' && message ? message + ' ' : '') + kept
+          + t('Carry on any time from 🌐 Translate; finished pages are not translated again.', 'Lanjutkan kapan saja lewat 🌐 Terjemahkan; halaman yang sudah jadi tidak diterjemahkan ulang.')));
+        if (state === 'stopped') cardTimer = setTimeout(hideCard, 12000);
+      }
+    }
     async function start(lang, how) {
-      busy = true;
+      busy = true; info = null; stopping = false;
+      progress('run', lang);
       try {
-        await options.make(lang, text => paint(text), how);
+        await options.make(lang, (text, step) => { paint(text); if (step) { info = step; progress('run', lang); } }, how);
         show(lang);
+        progress('done', lang);
       } catch (cause) {
-        paint();
-        if (cause && cause.message !== 'cancelled' && options.onError) options.onError(cause.message);
-      } finally { busy = false; paint(); }
+        // stopped or failed: the pages already done stay on screen in that language (the rest in the original)
+        if (cause && cause.gone) { hideCard(); paint(); }
+        else {
+          if (options.menu && ready().indexOf(lang) >= 0) show(lang); else paint();
+          const stopped = cause && cause.message === 'cancelled';
+          progress(stopped ? 'stopped' : 'failed', lang, cause && cause.message);
+          if (!stopped && options.onError) options.onError(cause.message);
+        }
+      } finally { busy = false; stopping = false; paint(); }
     }
     async function press() {
-      if (busy) { if (options.cancel) options.cancel(); return; }     // a press while making = stop
+      // a press while making: the Flipbook points at the progress card (its Stop is there; the button used to stop silently)
+      if (busy) {
+        if (options.menu && card) { card.classList.remove('is-flash'); void card.offsetWidth; card.classList.add('is-flash'); return; }
+        if (options.cancel) options.cancel(); return;
+      }
       if (options.menu) {
         if (picker) { closeMenu(); return; }
         if (options.guard && options.guard() === false) return;

@@ -642,7 +642,8 @@
     if (!todo.length) return;
     const before = total - todo.length;
     stopTranslating = false; liveLang = lang;
-    const say = done => report(L(`🌐 ${Math.min(total, before + done)} / ${total} · Stop`, `🌐 ${Math.min(total, before + done)} / ${total} · Berhenti`));
+    // the button shows the count; the progress card under the book has the words and its Stop (FlipbookEditions)
+    const say = done => report(`🌐 ${Math.min(total, before + done)} / ${total}`, {run: Math.min(done, todo.length), todo: todo.length, total});
     const original = () => pageElements.forEach((page, index) => { const image = page.querySelector('img'); if (image) image.src = imageUrls[index]; });
     say(0);
     // Carrying on after a stop: the pages done before show translated again right away.
@@ -668,14 +669,15 @@
       if (book === pdf) {
         liveLang = null;
         Object.keys(pages).forEach(index => checked.add(Number(index)));
-        original();
-        speech?.editionChanged();                                             // stopped / failed: back to the original until it's finished
-        if (!Object.keys(pages).length) delete bookVersions[lang];
+        // stopped / failed (owner, 5 Dec 2026): the pages done stay translated on screen (FlipbookEditions shows that
+        // edition); it used to go back to the original, which looked as if nothing had been translated
+        if (!Object.keys(pages).length) { original(); delete bookVersions[lang]; }
         else if (libraryId) archiveBook();
-      }
+        speech?.editionChanged();
+      } else if (cause) cause.gone = true;                                     // another book was opened: say nothing
       throw cause;
     }
-    if (book !== pdf) throw Error('cancelled');
+    if (book !== pdf) throw Object.assign(Error('cancelled'), {gone: true});
     if (!Object.keys(pages).length) {
       delete bookVersions[lang];
       throw Error(L('This book has no text to translate (a scan? run OCR first).', 'Buku ini tidak punya teks untuk diterjemahkan (hasil scan? jalankan OCR dulu).'));
@@ -759,6 +761,8 @@
         if (need <= Math.max(1100, mine ? mine.px : 0) * 1.08) continue;
         const url = await renderPageImage(await doc.getPage(index + 1), need, 0.9);
         if (version !== loadVersion || doc !== pdf) { URL.revokeObjectURL(url); return; }
+        // the page changed while it was drawn (a translated edition arrived): keep that, not the original's sharp picture
+        if (image.src !== imageUrls[index] && !(mine && image.src === mine.url)) { URL.revokeObjectURL(url); continue; }
         sharp.delete(index); sharp.set(index, {url, px: need});
         image.src = url;
         if (mine) URL.revokeObjectURL(mine.url);

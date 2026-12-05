@@ -1832,11 +1832,18 @@ def external_references(request):
 def translate_pages(pages, target, title='Buku'):
     """{page: text} -> {page: translation} in the target language (one AI call)."""
     model = os.environ.get('TRANSLATE_MODEL', '').strip() or os.environ.get('PODCAST_MODEL', 'claude-sonnet-5').strip()
-    system = (f'Kamu penerjemah buku profesional. Terjemahkan setiap halaman ke {AI_TRANSLATE_LANGUAGES[target]} '
-              'secara setia dan enak dibaca. Pertahankan nama orang, nama tempat, merek, istilah teknis yang lazim, angka, '
+    # (owner, 5 Dec 2026: translated pages kept English bits) the flipbook sends a page as its pieces (paragraphs,
+    # headings, footnotes), one key each, often cut mid-sentence by a page break: every key comes back, on its own.
+    system = (f'Kamu penerjemah buku profesional. Terjemahkan setiap potongan teks ke {AI_TRANSLATE_LANGUAGES[target]} '
+              'secara setia dan enak dibaca. Satu kunci = satu potongan (satu halaman, atau satu bagian halaman: paragraf, '
+              'judul, catatan kaki, keterangan gambar). Terjemahkan SETIAP kunci secara terpisah, juga bila potongannya '
+              'terputus di tengah kalimat: jangan menggabungkan dua kunci, jangan memindahkan kalimat ke kunci lain, '
+              'jangan mengosongkan kunci, dan kembalikan SEMUA kunci. '
+              'Pertahankan nama orang, nama tempat, merek, istilah teknis yang lazim, angka, nomor catatan, '
+              'judul karya yang dikutip beserta data pustakanya (penerbit, kota, tahun, halaman), '
               'dan pemisah paragraf (baris baru). Jangan menambah, meringkas, atau menjelaskan. '
-              'Bila sebuah halaman sudah dalam bahasa tujuan, kembalikan apa adanya. '
-              'Jawab HANYA dengan satu objek JSON: kunci = nomor halaman (string, sama dengan masukan), nilai = terjemahannya.')
+              'Potongan yang sudah dalam bahasa tujuan, atau hanya berisi angka atau simbol, kembalikan apa adanya. '
+              'Jawab HANYA dengan satu objek JSON: kunci = kunci masukan (string, sama persis), nilai = terjemahannya.')
     user = f'Judul buku: {title}\n\nHalaman (JSON):\n' + json.dumps({str(k): v for k, v in pages.items()}, ensure_ascii=False)
     wanted = {str(k) for k in pages}
     for _ in range(2):

@@ -61,18 +61,28 @@
         var gap = line.y - (last.y + last.h);
         var sameSize = Math.abs(last.size - line.size) <= Math.max(0.6, last.size * 0.15);
         var overlap = Math.min(b.x + b.w, line.x + line.w) - Math.max(b.x, line.x);
-        var leftAligned = Math.abs(line.x - b.textX) < line.size * 1.2;
-        var centred = Math.abs((line.x + line.w / 2) - (last.x + last.w / 2)) < line.size * 0.8;
+        // (owner, 5 Dec 2026: translated books piled up) a paragraph's lines after its first share the left edge of its
+        // second line (contX), not the first line's: an indented first line no longer splits the paragraph, and once
+        // that edge is known a line starting off it (the indent of the next paragraph, the next hanging reference) starts anew
+        var leftAligned = b.contX != null ? Math.abs(line.x - b.contX) < line.size * 0.5 : Math.abs(line.x - b.textX) < line.size * 1.2;
+        // the line after an indented first line starts further left and ends where it ends (justified text)
+        var afterIndent = b.lines.length === 1 && !b.bullet && line.x < last.x - line.size * 0.3 && last.x - line.x <= line.size * 3.5 &&
+          Math.abs((line.x + line.w) - (last.x + last.w)) < line.size * 1.5;
+        // centred lines share a centre but not their right edge (justified lines with an indent share both: not centred)
+        var centred = Math.abs((line.x + line.w / 2) - (last.x + last.w / 2)) < line.size * 0.8 && Math.abs((line.x + line.w) - (last.x + last.w)) > line.size * 0.3;
         var rightAligned = Math.abs((line.x + line.w) - (last.x + last.w)) < line.size * 0.6 && line.text.length < 60;
         // A line that ended early or with ":" was broken on purpose; a bold "Label:" starts anew.
-        // (Right-aligned captions are ragged on the left: a short line there is normal.)
-        var brokeOnPurpose = /:$/.test(last.text) || (startsBold && /[.:;]$/.test(last.text)) || (last.w < line.w * 0.6 && !(rightAligned && !leftAligned));
+        // (Right-aligned captions are ragged on the left: a short line there is normal. A full line ending in ":",
+        // like "(Ithaca, N.Y.:" in a reference, just goes on.)
+        var colonBreak = /:$/.test(last.text) && last.x + last.w < line.x + line.w - line.size * 1.5;
+        var brokeOnPurpose = colonBreak || (startsBold && /[.:;]$/.test(last.text)) || (last.w < line.w * 0.6 && !(rightAligned && !leftAligned) && !afterIndent);
         return !bullet && !line.row && !last.row && sameSize && gap > -line.size * 0.4 && gap < line.size * 0.9 &&
-          overlap > 0 && (leftAligned || centred || rightAligned) && !brokeOnPurpose;
+          overlap > 0 && (leftAligned || afterIndent || centred || rightAligned) && !brokeOnPurpose;
       });
       var b = fits[fits.length - 1];
       if (b) {
         b.lines.push(line);
+        b.contX = b.contX == null ? line.x : Math.min(b.contX, line.x);
         var right = Math.max(b.x + b.w, line.x + line.w);
         b.x = Math.min(b.x, line.x); b.w = right - b.x;
       } else {
@@ -106,6 +116,11 @@
       b.center = !b.bullet && ((b.lines.length > 1 && shared && moved >= 2 && moved >= b.lines.length * 0.4 && spread(rights) > b.size * 0.4) || (shared && middle));
       // Right-aligned (photo captions): a shared right edge, ragged left.
       b.right = !b.bullet && !b.center && b.lines.length > 1 && spread(rights) < b.size * 0.5 && spread(lefts) > b.size * 1.5;
+      b.indent = 0;
+      if (!b.bullet && !b.center && !b.right && b.lines.length > 1) {
+        var restLeft = Math.min.apply(null, lefts.slice(1));
+        if (first.x - restLeft > b.size * 0.5 && first.x - restLeft < b.size * 4) { b.indent = first.x - restLeft; b.textX = restLeft; }
+      }
     });
     // A drop cap (one big letter beside the start of a paragraph) goes back
     // into its paragraph: "D" + "o you remember…" is translated as one text.
@@ -156,18 +171,19 @@
     }
     return out;
   }
-  function wrap(ctx, text, width, cut) {
+  function wrap(ctx, text, width, cut, firstWidth) {
     var rows = [], row = '';
+    var room = function () { return rows.length ? width : (firstWidth == null ? width : firstWidth); };
     pieces(text).forEach(function (piece) {
       var word = piece.text;
       var next = row ? row + piece.glue + word : word;
-      if (!row || ctx.measureText(next).width <= width) row = next;
+      if (!row || ctx.measureText(next).width <= room()) row = next;
       else { rows.push(row); row = word; }
       // A word wider than the column (a long URL) is cut so it stays inside.
-      while (cut && ctx.measureText(row).width > width && row.length > 1 && row.indexOf(' ') < 0) {
-        var cut = row.length - 1;
-        while (cut > 1 && ctx.measureText(row.slice(0, cut)).width > width) cut--;
-        rows.push(row.slice(0, cut)); row = row.slice(cut);
+      while (cut && ctx.measureText(row).width > room() && row.length > 1 && row.indexOf(' ') < 0) {
+        var at = row.length - 1;
+        while (at > 1 && ctx.measureText(row.slice(0, at)).width > room()) at--;
+        rows.push(row.slice(0, at)); row = row.slice(at);
       }
     });
     if (row) rows.push(row);
@@ -185,8 +201,9 @@
     var ctx = canvas.getContext('2d');
     ctx.drawImage(image, 0, 0);
     var k = image.width / layout.width;
-    items.forEach(function (item) {
-      var b = item.block, text = item.text;
+    // How big the translation of one block can be and where its rows break; cap (a fraction of the original size) is
+    // the largest type it may use.
+    var fit = function (b, text, cap) {
       // Centred blocks may widen evenly on both sides (up to 70% of the page);
       // one-line left-aligned blocks into the empty room on their right.
       // ...but never past the blocks beside them (the next column).
@@ -194,18 +211,53 @@
       var width = Math.max((b.x + b.w - b.textX) * 1.02,
         b.center ? Math.min(layout.width * 0.7, Math.min(mid - roomLeft, roomRight - mid) * 2)
           : b.right ? Math.min(b.w * 1.3, b.x + b.w - roomLeft) : b.lines.length === 1 ? roomRight - b.textX : 0);
-      var room = b.roomBottom - b.y, size = b.size, rows = [], step = b.step;
-      var widest = function () { return Math.max.apply(null, rows.map(function (r) { return ctx.measureText(r).width; })); };
+      var room = b.roomBottom - b.y, size = b.size, rows = [], step = b.step, indent = b.indent || 0, top0 = b.size * Math.min(1, cap);
+      var widest = function () { return Math.max.apply(null, rows.map(function (r, i) { return ctx.measureText(r).width + (i ? 0 : indent * k); })); };
       var fits = function () { return rows.length * step - (step - size) <= room * 1.02 && widest() <= width * k * 1.01; };
-      var at = function (s) { size = s; ctx.font = fontOf(b, size * k); rows = wrap(ctx, text, width * k); step = b.step * (size / b.size); };
+      var at = function (s) { size = s; ctx.font = fontOf(b, size * k); rows = wrap(ctx, text, width * k, false, (width - indent) * k); step = b.step * (size / b.size); };
       // First keep the block's own number of lines with slightly smaller type
       // (a one-line heading stays one line); otherwise wrap, and longer
       // translations get smaller type (down to half) rather than spilling
       // over the block below or out of the column.
       var kept = false;
-      for (var s1 = b.size; s1 >= b.size * 0.8; s1 *= 0.96) { at(s1); if (rows.length <= b.lines.length && fits()) { kept = true; break; } }
-      if (!kept) for (var tries = 0; tries < 20; tries++) { at(tries ? size * 0.96 : b.size); if (fits() || size <= b.size * 0.5) break; }
-      if (widest() > width * k * 1.01) rows = wrap(ctx, text, width * k, true);   // a word still too wide: cut it
+      for (var s1 = top0; s1 >= Math.min(top0, b.size * 0.8); s1 *= 0.96) { at(s1); if (rows.length <= b.lines.length && fits()) { kept = true; break; } }
+      if (!kept) for (var tries = 0; tries < 20; tries++) { at(tries ? size * 0.96 : top0); if (fits() || size <= b.size * 0.5) break; }
+      // Still too long at half size (a narrow block given a long translation): use the empty room on its right too,
+      // and a little smaller type, before anything spills onto the text around it.
+      if (!fits() && !b.center && !b.right && roomRight - b.textX > width * 1.05) {
+        width = roomRight - b.textX;
+        for (var more = 0; more < 24; more++) { at(more ? size * 0.96 : top0); if (fits() || size <= b.size * 0.42) break; }
+      }
+      if (widest() > width * k * 1.01) rows = wrap(ctx, text, width * k, true, (width - indent) * k);   // a word still too wide: cut it
+      return {size: size, rows: rows, step: step, width: width, indent: indent, mid: mid, roomRight: roomRight, spill: !fits(), ratio: size / b.size};
+    };
+    var fitted = items.map(function (item) { return fit(item.block, item.text, 1); });
+    // (owner, 5 Dec 2026) Text of one kind (same type, not centred) keeps one size on the page: a paragraph with room
+    // to spare no longer stays big beside one that had to shrink. Only one that must go smaller than 70% goes alone.
+    var kinds = {};
+    items.forEach(function (item, i) {
+      var b = item.block;
+      if (b.center || b.right || !/[A-Za-z\u00C0-\u024F\u0400-\u04FF]/.test(item.text)) return;
+      var key = Math.round(b.size * 2) + '|' + b.font + '|' + !!b.bold + '|' + !!b.italic;
+      (kinds[key] = kinds[key] || []).push(i);
+    });
+    Object.keys(kinds).forEach(function (key) {
+      var list = kinds[key];
+      if (list.length < 2) return;
+      var cap = Math.max(0.7, Math.min.apply(null, list.map(function (i) { return fitted[i].ratio; }))) * 1.05;
+      list.forEach(function (i) { if (fitted[i].ratio > cap) fitted[i] = fit(items[i].block, items[i].text, cap); });
+    });
+    items.forEach(function (item, n) {
+      var b = item.block, text = item.text, f = fitted[n];
+      var size = f.size, rows = f.rows, step = f.step, width = f.width, indent = f.indent, mid = f.mid, spill = f.spill;
+      ctx.font = fontOf(b, size * k);
+      // what still does not fit stays inside the block's room (cut off) rather than over the next block
+      if (spill) {
+        var cx = (b.center ? mid - width / 2 : b.right ? b.x + b.w - width : Math.min(b.x, b.textX)) - size * 0.3;
+        ctx.save(); ctx.beginPath();
+        ctx.rect(cx * k, (b.y - size * 0.4) * k, (width + size * 0.6) * k, (Math.max(b.roomBottom, b.y + b.h) - b.y + size * 0.7) * k);
+        ctx.clip();
+      }
       ctx.fillStyle = '#' + (b.color || '000000');
       ctx.textBaseline = 'alphabetic';
       if (rtl) { try { ctx.direction = 'rtl'; } catch (e) {} ctx.textAlign = 'left'; }
@@ -213,7 +265,7 @@
       if (b.bullet) ctx.fillText(b.bullet, b.x * k, top * k);
       var label = b.label && /^[^:]{1,40}:/.exec(text);
       rows.forEach(function (row, i) {
-        var x = b.textX * k, y = (top + i * step) * k;
+        var x = (b.textX + (i ? 0 : indent)) * k, y = (top + i * step) * k;
         if (b.center) x = (b.x + b.w / 2) * k - ctx.measureText(row).width / 2;
         else if (b.right || rtl) x = (b.right ? b.x + b.w : Math.max(b.x + b.w, b.textX + width)) * k - ctx.measureText(row).width;
         // Where each word of this row lands (PdfWords lines: [y, h, x0, w0, ...]
@@ -236,6 +288,7 @@
         }
         ctx.fillText(row, x, y);
       });
+      if (spill) ctx.restore();
       var left = b.center ? (b.x + b.w / 2) - width / 2 : b.right ? b.x + b.w - width : b.x, used = Math.max(size * 1.2, rows.length * step);
       var r = function (v) { return Math.round(Math.max(0, Math.min(1, v)) * 10000) / 10000; };
       said.push([r(left / layout.width), r(b.y / layout.height), r((b.center ? width : Math.max(b.w, width - (b.textX - b.x))) / layout.width), r(used / layout.height), text]);
@@ -274,6 +327,16 @@
         return options.translate(request, lang);
       }
     };
+    // Blocks the translator left out (AI now and then folds a sentence cut over two blocks into one) are asked for once
+    // more on their own; only what is still missing is drawn in the original language.
+    var again = async function (request, answer) {
+      var missing = Object.keys(request).filter(function (key) { return !String(answer[key] || '').trim() && /[A-Za-z\u00C0-\u024F]{2}/.test(request[key]); });
+      if (!missing.length) return answer;
+      var ask = {};
+      missing.forEach(function (key) { ask[key] = request[key]; });
+      try { Object.assign(answer, await options.translate(ask, target) || {}); } catch (e) { /* the original text stays for those */ }
+      return answer;
+    };
     var progress = options.onProgress || function () {};
     var onPage = options.onPage || function () {};          // (index, Blob) as soon as a page is drawn
     var cancelled = options.isCancelled || function () { return false; };
@@ -286,7 +349,7 @@
       var request = {}, key = 0;
       batch.forEach(function (page) { page.list.forEach(function (b) { b.key = String(key++); request[b.key] = b.text; }); });
       progress('translate', finished, total);
-      var answer = await translate(request, target) || {};
+      var answer = await again(request, await translate(request, target) || {});
       for (var i = 0; i < batch.length; i++) {
         if (cancelled()) throw new Error('cancelled');
         var page = batch[i];
@@ -329,7 +392,7 @@
         var request = {};
         page.list.slice(i, i + BATCH_BLOCKS).forEach(function (b, j) { b.key = String(i + j); request[b.key] = b.text; });
         progress('translate', finished, total);
-        Object.assign(answer, await translate(request, target) || {});
+        Object.assign(answer, await again(request, await translate(request, target) || {}));
       }
       var items = page.list.map(function (b) { return {block: b, text: String(answer[b.key] || b.text).replace(/\s+/g, ' ').trim()}; });
       var image = await loadImage(page.layout.background.b64);
