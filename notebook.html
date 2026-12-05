@@ -324,7 +324,17 @@
      the bottom paddings no longer push it up */
   .book-split>.split-right{position:sticky;top:14px;max-height:calc(100dvh - var(--cl-top, 68px) - 44px);overflow:auto;padding-right:4px}
   @media (min-width:1101px){.book-mode.split-on .viewer-body{padding-bottom:0!important}.book-mode.split-on .viewer-main>.sheet{padding-bottom:12px}
-    .book-split>.split-right .draft-preview-box iframe{height:calc(100dvh - var(--cl-top, 68px) - 176px);min-height:240px}}      /* Pratinjau fills the column without a scroll */
+    /* both columns always end just above the taskbar, on any screen and with little in them (owner, 5 Dec 2026): the right one is that
+       tall and its Edit teks / Halaman / Pratinjau stretches (the DOCX/PDF row at the bottom); the left card stretches to the same line */
+    .book-mode.split-on .book-split>.split-right{height:calc(100dvh - var(--cl-top, 68px) - 44px);display:flex;flex-direction:column}
+    .book-mode.split-on .book-split>.split-right>*{flex-shrink:0}
+    .book-mode.split-on .book-split>.split-right>.draft-pages,.book-mode.split-on .book-split>.split-right>.draft-text,
+    .book-mode.split-on .book-split>.split-right>.draft-preview-box{flex:1 0 auto;min-height:200px}
+    .book-mode.split-on .book-split>.split-right>.draft-preview-box:not([hidden]){display:flex;flex-direction:column}
+    .book-mode.split-on .book-split>.split-right>.draft-preview-box iframe{flex:1 1 auto;height:auto;min-height:200px}      /* Pratinjau fills the column */
+    .book-mode.split-on .book-split>.split-left{min-height:calc(100dvh - var(--cl-top, 68px) - 44px);display:flex;flex-direction:column}
+    .book-mode.split-on .book-split>.split-left>.book-tools:not([hidden]){flex:1 0 auto;align-content:start;margin-top:0;margin-bottom:0}      /* flex keeps both 12px gaps: the one above is the Sampul belakang margin */
+    .book-mode.split-on .book-split>.split-left>#draft-status:empty{display:none}}
   .book-split>.split-right .draft-pages,.book-split>.split-right .draft-text{min-height:60vh}
   .book-split>.split-right .draft-text{background:#fff}
   .book-mode.split-on .viewer-main{max-width:1440px}
