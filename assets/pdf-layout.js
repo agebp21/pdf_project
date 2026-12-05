@@ -212,9 +212,45 @@
       }
       return best;
     }
-    var pictures = [], cover = 0, patches = [];
+    var pictures = [], cover = 0, patches = [], boxes = [];
+    // Shapes (a rule above the footnotes, a box, a table's lines): their bounds, like the pictures', so translated text
+    // that needs more room is not pushed into them (assets/pdf-translate.js)
+    var path = null, pageArea = canvas.width * canvas.height;
+    var grow = function (target, xy) {
+      var m = target.getTransform();
+      for (var i = 0; i + 1 < xy.length; i += 2) {
+        var px = m.a * xy[i] + m.c * xy[i + 1] + m.e, py = m.b * xy[i] + m.d * xy[i + 1] + m.f;
+        if (!path) path = { x0: px, y0: py, x1: px, y1: py };
+        else { path.x0 = Math.min(path.x0, px); path.y0 = Math.min(path.y0, py); path.x1 = Math.max(path.x1, px); path.y1 = Math.max(path.y1, py); }
+      }
+    };
+    var shape = function (b, pad, color) {
+      var w = b.x1 - b.x0 + pad * 2, h = b.y1 - b.y0 + pad * 2;
+      if (w * h > pageArea * 0.4 || (w < 1 && h < 1) || boxes.length > 4000) return;
+      boxes.push({ x: (b.x0 - pad) / scale, y: (b.y0 - pad) / scale, w: w / scale, h: h / scale, cover: w * h / pageArea, shape: true, color: typeof color === 'string' ? color : '' });
+    };
     var proxy = new Proxy(ctx, {
       get: function (target, key) {
+        if (key === 'beginPath') return function () { path = null; return target.beginPath(); };
+        if (key === 'moveTo' || key === 'lineTo' || key === 'bezierCurveTo' || key === 'quadraticCurveTo') {
+          return function () { grow(target, arguments); return target[key].apply(target, arguments); };
+        }
+        if (key === 'rect') return function (x, y, w, h) { grow(target, [x, y, x + w, y, x, y + h, x + w, y + h]); return target.rect(x, y, w, h); };
+        if (key === 'fill' || key === 'stroke') {
+          return function (arg) {
+            if (path && (arg === undefined || typeof arg === 'string')) {
+              var m = target.getTransform();
+              shape(path, key === 'stroke' ? target.lineWidth * Math.hypot(m.a, m.b) / 2 : 0, key === 'stroke' ? target.strokeStyle : target.fillStyle);
+            }
+            return target[key].apply(target, arguments);
+          };
+        }
+        if (key === 'fillRect') {
+          return function (x, y, w, h) {
+            var keep = path; path = null; grow(target, [x, y, x + w, y, x, y + h, x + w, y + h]); if (path) shape(path, 0, target.fillStyle); path = keep;
+            return target.fillRect(x, y, w, h);
+          };
+        }
         if (key === 'drawImage') {
           return function () {
             var picture = options.images ? grabPicture(target, arguments, scale) : null;
@@ -222,7 +258,9 @@
             if (box) {
               cover = Math.max(cover, box.cover);
               // small pictures: in OCR'd books, words the OCR could not read are left as pictures among the letters
-              if (box.cover < 0.15) patches.push({ x: box.x0 / scale, y: box.y0 / scale, w: (box.x1 - box.x0) / scale, h: (box.y1 - box.y0) / scale });
+              var at = { x: box.x0 / scale, y: box.y0 / scale, w: (box.x1 - box.x0) / scale, h: (box.y1 - box.y0) / scale, cover: box.cover };
+              boxes.push(at);                                    // pictures on the page: translated text is not pushed into them
+              if (box.cover < 0.15) patches.push(at);
             }
             var result = target.drawImage.apply(target, arguments);
             if (picture) pictures.push(picture);
@@ -273,7 +311,7 @@
         bold: /bold|black|heavy|semibold|demi/i.test(fontString), italic: /italic|oblique/i.test(fontString) });
     });
     // spaced: {text item index: its words} for letter-spaced titles (PdfWords uses it).
-    var layout = { width: base.width, height: base.height, background: background, runs: mergeRuns(runs), spaced: spaced, scan: scan, patches: patches };
+    var layout = { width: base.width, height: base.height, background: background, runs: mergeRuns(runs), spaced: spaced, scan: scan, patches: patches, boxes: boxes };
     if (options.images) layout.images = images;
     return layout;
   }

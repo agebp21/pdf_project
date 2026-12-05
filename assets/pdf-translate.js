@@ -61,13 +61,14 @@
             return Math.min(p.y + p.h, host.y + host.h) - Math.max(p.y, host.y) > Math.min(host.h, next.h) * 0.3 &&
               p.x <= end + room * 0.8 && p.x + p.w >= next.x - room * 0.8;
           });
-          if (gap < -Math.min(next.size, host.size) * 0.5 || (!bridged && !sameSize && gap > room * 0.8)) continue;
+          if (gap < -Math.min(next.size, host.size) * 0.5) continue;
           var between = list.filter(function (o) {
             // (a raised mark may already have been met on its own: it still sits between them)
             return o !== line && o !== next && o.size < host.size * 0.85 && o.x >= end - 1 && o.x + o.w <= next.x + 1 &&
               Math.abs((o.y + o.h / 2) - (host.y + host.h / 2)) < host.size;
           });
           var marks = between.reduce(function (s, o) { return s + o.w; }, 0);
+          if (!bridged && !sameSize && gap > room * 0.8 + marks) continue;   // ("o is a work of art-d = df": the "=" is a mark)
           if (!bridged && (gap > room * 1.2 + marks || (!between.length && gap > room * 0.6))) continue;
           // a smudge the OCR read as "\\" or "-" (no letter, no digit, another size) does not start the line: the words do
           if (!sameSize && !LETTER.test(host.text) && !/[0-9•●▪◦■□▫▸►✓]/.test(host.text)) {
@@ -115,6 +116,30 @@
     var short = function (l) { return l.w < Math.min((pageWidth || 600) * 0.25, typical * 0.6); };
     var sizes = sorted.filter(function (l) { return l.text.length > 30; }).map(function (l) { return l.size; }).sort(function (a, b) { return a - b; });
     var bodySize = sizes.length ? sizes[Math.floor(sizes.length / 2)] : 0;
+    // (owner, 5 Dec 2026: "ukurannya tetep sama") On an OCR page the sizes lie (13.7 among 10.3 in one paragraph); the
+    // line spacing does not. A line set at the body's own line pitch from the line above or below it is body text and
+    // takes the body size; headings (room around them) and footnotes (a tighter pitch) keep theirs.
+    if (jitter && bodySize) {
+      var lettered = sorted.filter(function (l) { return /[A-Za-zÀ-ɏ]{3}/.test(l.text); });
+      var nextTo = function (l, dir) {
+        var best = null;
+        lettered.forEach(function (o) {
+          var d = (o.baseline - l.baseline) * dir;
+          if (o === l || d <= l.size * 0.3 || Math.min(o.x + o.w, l.x + l.w) - Math.max(o.x, l.x) <= 0) return;
+          if (!best || d < best.d) best = {d: d};
+        });
+        return best ? best.d : 0;
+      };
+      var steps = lettered.map(function (l) { return nextTo(l, 1); }).filter(function (d) { return d > 0 && d < bodySize * 2.2; }).sort(function (a, b) { return a - b; });
+      var pitch = steps.length >= 3 ? steps[Math.floor(steps.length / 2)] : 0;
+      if (pitch) lettered.forEach(function (l) {
+        if (l.size === bodySize || l.size < bodySize * 0.7 || l.size > bodySize * 1.45) return;
+        var onBody = [nextTo(l, -1), nextTo(l, 1)].some(function (d) { return d && Math.abs(d - pitch) < pitch * 0.12; });
+        if (!onBody) return;
+        var f = bodySize / l.size;
+        l.y = l.baseline - (l.baseline - l.y) * f; l.h *= f; l.size = bodySize;
+      });
+    }
     // A line in a right-aligned stack (a photo caption) is no table cell.
     var stacked = function (l) {
       return sorted.some(function (o) {
@@ -202,6 +227,8 @@
       if (!b.bullet && !b.center && !b.right && b.lines.length > 1) {
         var restLeft = Math.min.apply(null, lefts.slice(1));
         if (first.x - restLeft > b.size * 0.5 && first.x - restLeft < b.size * 4) { b.indent = first.x - restLeft; b.textX = restLeft; }
+        // a hanging indent (a definition, a reference): the first line further left, the rest in line under it
+        else if (restLeft - first.x > b.size * 0.5 && restLeft - first.x < b.size * 4 && spread(lefts.slice(1)) < b.size * 0.5) { b.indent = first.x - restLeft; b.textX = restLeft; }
       }
       // OCR size jitter: a body paragraph a little off the body size (13.7 among 12) is drawn at the body size.
       // Lines of one paragraph in different sizes are OCR too: a digital paragraph keeps one size.
@@ -280,17 +307,45 @@
   // the picture: under OCR text that is never painted, and in words the OCR left as picture (ClearScan), with a reader's
   // highlighter over it. Each block's box is painted over with the paper colour around it before the translation is
   // drawn. Only where the box is mostly that colour (paper with print on it), so text over a photo keeps its photo.
-  function clean(ctx, items, k) {
+  // (owner, 5 Dec 2026: "bisa dibuat clean semua walaupun catatan kaki") A reader's highlighter (ClearScan keeps it as
+  // yellow shapes, a scan in its picture) is cleaned off every block it lies on, footnotes too, down to the page's paper.
+  function clean(ctx, items, k, dirty) {
     var W = ctx.canvas.width, H = ctx.canvas.height, data;
     try { data = ctx.getImageData(0, 0, W, H).data; } catch (e) { return; }
     // colours in coarse bins (32 levels a channel); dark pixels (print) all in one bin
     var bin = function (i) { var r = data[i], g = data[i + 1], b = data[i + 2]; return Math.max(r, g, b) < 110 ? -1 : ((r >> 5) << 6) | ((g >> 5) << 3) | (b >> 5); };
+    // a highlighter: light and vivid (yellow 250,205,90; green, pink, blue alike); pale panels and grey paper are not
+    var marker = function (r, g, b) { var mx = Math.max(r, g, b); return mx >= 200 && mx - Math.min(r, g, b) >= 70 && 0.299 * r + 0.587 * g + 0.114 * b >= 170; };
+    var marked = function (x, y) { var i = (y * W + x) * 4; return marker(data[i], data[i + 1], data[i + 2]); };
+    // the page's own paper: its commonest light colour that is no highlighter
+    var page = (function () {
+      var seen = {}, best = null, s = Math.max(2, Math.round(Math.min(W, H) / 160));
+      for (var y = 0; y < H; y += s) for (var x = 0; x < W; x += s) {
+        var i = (y * W + x) * 4, r = data[i], g = data[i + 1], b = data[i + 2];
+        if (Math.max(r, g, b) < 150 || marker(r, g, b)) continue;
+        var key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3), e = seen[key] || (seen[key] = {n: 0, r: 0, g: 0, b: 0});
+        e.n++; e.r += r; e.g += g; e.b += b;
+        if (!best || e.n > best.n) best = e;
+      }
+      return best && [Math.round(best.r / best.n), Math.round(best.g / best.n), Math.round(best.b / best.n)];
+    })();
     var fills = [];
     items.forEach(function (item) {
       var b = item.block, pad = b.size * 0.4;
       var x0 = Math.max(0, Math.floor((b.x - pad) * k)), x1 = Math.min(W - 1, Math.ceil((b.x + b.w + pad) * k));
       var y0 = Math.max(0, Math.floor((b.y - pad * 0.85) * k)), y1 = Math.min(H - 1, Math.ceil((b.y + b.h + pad * 0.85) * k));
       if (x1 - x0 < 4 || y1 - y0 < 4) return;
+      // highlighted: a good share of the box in a highlighter colour, and it hugs the words (a coloured panel in a
+      // catalogue leaves room left of its text: that one stays)
+      var hits = 0, tries = 0, hs = Math.max(1, Math.round(Math.min(x1 - x0, y1 - y0) / 30));
+      for (var hy = y0; hy <= y1; hy += hs) for (var hx = x0; hx <= x1; hx += hs) { tries++; if (marked(hx, hy)) hits++; }
+      var lit = page && hits >= tries * 0.12 && !b.lines.some(function (l) {
+        var px = Math.round((l.x - l.size * 1.1) * k), py = Math.round((l.y + l.h / 2) * k), n = 0;
+        if (px < 2) return false;
+        for (var d = -2; d <= 2; d++) if (marked(px, Math.max(0, Math.min(H - 1, py + d * Math.max(1, Math.round(l.h * k / 6)))))) n++;
+        return n >= 3;
+      });
+      if (!lit && dirty.indexOf(item) < 0) return;
       // the paper: the commonest colour in a ring just outside the box (the mean of the pixels in that bin)
       var ring = Math.max(3, Math.round(b.size * 0.6 * k)), step = Math.max(1, Math.round(ring / 4)), seen = {}, best = null;
       for (var y = Math.max(0, y0 - ring); y <= Math.min(H - 1, y1 + ring); y += step) {
@@ -304,6 +359,7 @@
           if (!best || e.n > best.n) best = e;
         }
       }
+      if (lit || (best && marker(best.r / best.n, best.g / best.n, best.b / best.n))) best = {n: 99, r: page[0] * 99, g: page[1] * 99, b: page[2] * 99};
       if (!best || best.n < 6) return;
       // inside: paper, print and a highlighter are a few colours; a photo is many
       var inStep = Math.max(1, Math.round(Math.min(x1 - x0, y1 - y0) / 40)), counts = {}, all = 0;
@@ -345,11 +401,13 @@
       var b = item.block;
       return patched.some(function (p) { return p.x < b.x + b.w && p.x + p.w > b.x && p.y < b.y + b.h && p.y + p.h > b.y; });
     });
-    if (dirty.length) clean(ctx, dirty, image.width / layout.width);
+    clean(ctx, items, image.width / layout.width, dirty);   // those, and every block under a highlighter
     var k = image.width / layout.width;
-    // How big the translation of one block can be and where its rows break; cap (a fraction of the original size) is
-    // the largest type it may use.
-    var fit = function (b, text, cap) {
+    // (owner, 5 Dec 2026: "ukurannya tetep sama, klo halamannya ga cukup tambah halaman gpp") The translation keeps the
+    // original type size. Where it needs more rows, the blocks below it move down (into the paragraph gaps and part of
+    // the bottom margin), with a little tighter line spacing if need be; a picture below stops that. Only a page that
+    // cannot hold its translation even so is set smaller, all of it alike (counted in canvas.shrunk).
+    var fit = function (b, text, scale, tight) {
       // Centred blocks may widen evenly on both sides (up to 70% of the page);
       // one-line left-aligned blocks into the empty room on their right.
       // ...but never past the blocks beside them (the next column).
@@ -357,57 +415,102 @@
       var width = Math.max((b.x + b.w - b.textX) * 1.02,
         b.center ? Math.min(layout.width * 0.7, Math.min(mid - roomLeft, roomRight - mid) * 2)
           : b.right ? Math.min(b.w * 1.3, b.x + b.w - roomLeft) : b.lines.length === 1 ? roomRight - b.textX : 0);
-      var room = b.roomBottom - b.y, size = b.size, rows = [], step = b.step, indent = b.indent || 0, top0 = b.size * Math.min(1, cap);
-      var widest = function () { return Math.max.apply(null, rows.map(function (r, i) { return ctx.measureText(r).width + (i ? 0 : indent * k); })); };
-      var fits = function () { return rows.length * step - (step - size) <= room * 1.02 && widest() <= width * k * 1.01; };
-      var at = function (s) { size = s; ctx.font = fontOf(b, size * k); rows = wrap(ctx, text, width * k, false, (width - indent) * k); step = b.step * (size / b.size); };
-      // First keep the block's own number of lines with slightly smaller type
-      // (a one-line heading stays one line); otherwise wrap, and longer
-      // translations get smaller type (down to half) rather than spilling
-      // over the block below or out of the column.
-      var kept = false;
-      for (var s1 = top0; s1 >= Math.min(top0, b.size * 0.8); s1 *= 0.96) { at(s1); if (rows.length <= b.lines.length && fits()) { kept = true; break; } }
-      if (!kept) for (var tries = 0; tries < 20; tries++) { at(tries ? size * 0.96 : top0); if (fits() || size <= b.size * 0.5) break; }
-      // Still too long at half size (a narrow block given a long translation): use the empty room on its right too,
-      // and a little smaller type, before anything spills onto the text around it.
-      if (!fits() && !b.center && !b.right && roomRight - b.textX > width * 1.05) {
-        width = roomRight - b.textX;
-        for (var more = 0; more < 24; more++) { at(more ? size * 0.96 : top0); if (fits() || size <= b.size * 0.42) break; }
-      }
-      if (widest() > width * k * 1.01) rows = wrap(ctx, text, width * k, true, (width - indent) * k);   // a word still too wide: cut it
-      return {size: size, rows: rows, step: step, width: width, indent: indent, mid: mid, roomRight: roomRight, spill: !fits(), ratio: size / b.size};
+      var size, rows, indent = b.indent || 0, widest;
+      var at = function (s) {
+        size = s; ctx.font = fontOf(b, size * k);
+        rows = wrap(ctx, text, width * k, false, (width - indent) * k);
+        widest = Math.max.apply(null, rows.map(function (r, i) { return ctx.measureText(r).width + (i ? 0 : indent * k); }));
+      };
+      at(b.size * scale);
+      // A table cell keeps its rows (more would push its column out of line with the others), and a word wider than its
+      // column (a file name in a narrow cell) is not cut: those two alone may go a little smaller.
+      // (a running head or page number too, and a stack of cells with the table's rules between its lines)
+      var cell = b.lines.some(function (l) { return l.row; }) || furniture(b) || (b.lines.length > 1 && (layout.boxes || []).some(function (p) {
+        return p.shape && p.h < 3 && p.y > b.y + 2 && p.y < b.y + b.h - 2 && Math.min(p.x + p.w, b.x + b.w) - Math.max(p.x, b.x) > b.w * 0.5;
+      }));
+      for (var s1 = size; (widest > width * k * 1.01 || (cell && rows.length > b.lines.length)) && s1 > b.size * scale * 0.72;) { s1 *= 0.96; at(s1); }
+      if (widest > width * k * 1.01) rows = wrap(ctx, text, width * k, true, (width - indent) * k);   // still too wide: cut it
+      var step = b.step * scale;
+      if (tight) step = Math.max(size * 1.08, step * 0.9);
+      var lineH = Math.max(b.size, b.h - (b.lines.length - 1) * b.step) * scale;
+      return {size: size, rows: rows, step: step, width: width, indent: indent, mid: mid, roomRight: roomRight, height: (rows.length - 1) * step + lineH, cell: cell};
     };
-    var fitted = items.map(function (item) { return fit(item.block, item.text, 1); });
-    // (owner, 5 Dec 2026) Text of one kind (same type, not centred) keeps one size on the page: a paragraph with room
-    // to spare no longer stays big beside one that had to shrink. Only one that must go smaller than 70% goes alone.
-    var kinds = {};
-    items.forEach(function (item, i) {
-      var b = item.block;
-      if (b.center || b.right || !/[A-Za-z\u00C0-\u024F\u0400-\u04FF]/.test(item.text)) return;
-      var key = Math.round(b.size * 2) + '|' + b.font + '|' + !!b.bold + '|' + !!b.italic;
-      (kinds[key] = kinds[key] || []).push(i);
+    // a running head or a page number at the top or foot of the page stays where it is
+    // (set apart by white space: the last line of the text at the foot of the page is no footer)
+    var furniture = function (b) {
+      if (b.lines.length !== 1 || b.text.length >= 140) return false;
+      var foot = b.y + b.h > layout.height * 0.92, head = b.y < layout.height * 0.08;
+      return (foot || head) && !items.some(function (item) {
+        var o = item.block, gap = foot ? b.y - (o.y + o.h) : o.y - (b.y + b.h);
+        return o !== b && gap > -1 && gap < b.size * 1.5 && Math.min(o.x + o.w, b.x + b.w) - Math.max(o.x, b.x) > 0;
+      });
+    };
+    var body = items.filter(function (item) { return !furniture(item.block); });
+    var lowest = Math.max.apply(null, (body.length ? body : items).map(function (item) { return item.block.y + item.block.h; }));
+    var floor = Math.max(lowest, layout.height - Math.max(layout.height * 0.04, (layout.height - lowest) * 0.3));   // most of the bottom margin
+    // pictures and shapes (not the page picture of a scan, not what lies under the text: word pictures, highlighter bands)
+    // (a shape behind other text, a table's header band, still stops the text above it; a highlighter band does not)
+    var vivid = function (c) {
+      var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c || '') || /^rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c || '');
+      if (!m) return false;
+      var v = m.slice(1, 4).map(function (x) { return /^\d+$/.test(x) && m[0][0] !== '#' ? +x : parseInt(x, 16); });
+      var mx = Math.max.apply(null, v);
+      return mx >= 200 && mx - Math.min.apply(null, v) >= 70 && 0.299 * v[0] + 0.587 * v[1] + 0.114 * v[2] >= 170;
+    };
+    var under = function (p, b) { return p.x < b.x + b.w && p.x + p.w > b.x && p.y < b.y + b.h && p.y + p.h > b.y; };
+    var pictures = (layout.boxes || []).filter(function (p) {
+      return p.cover < 0.6 && (p.h > 8 || (p.shape && p.w > 40)) && !(p.shape && vivid(p.color)) &&
+        ((p.shape && p.w > 60) || !items.some(function (item) { return under(p, item.block); }));   // a band or rule; not a dot on the text
     });
-    Object.keys(kinds).forEach(function (key) {
-      var list = kinds[key];
-      if (list.length < 2) return;
-      var cap = Math.max(0.7, Math.min.apply(null, list.map(function (i) { return fitted[i].ratio; }))) * 1.05;
-      list.forEach(function (i) { if (fitted[i].ratio > cap) fitted[i] = fit(items[i].block, items[i].text, cap); });
-    });
+    var order = items.map(function (_, i) { return i; }).sort(function (a, c) { return items[a].block.y - items[c].block.y || items[a].block.x - items[c].block.x; });
+    var place = function (scale, tight) {
+      var out = items.map(function (item) { return fit(item.block, item.text, scale, tight); }), ok = true;
+      order.forEach(function (i) {
+        var b = items[i].block, f = out[i], top = b.y;
+        if (furniture(b)) { f.top = b.y; return; }
+        order.forEach(function (j) {
+          var o = items[j].block, g = out[j];
+          // blocks wholly above it, in its column, that have moved or grown push it down by as much
+          if (j === i || g.top == null || o.y + o.h > b.y + b.size * 0.5 || Math.min(o.x + o.w, b.x + b.w) - Math.max(o.x, b.x) <= 0) return;
+          top = Math.max(top, g.top + g.height + Math.max(b.size * 0.25, (b.y - (o.y + o.h)) * (tight ? 0.7 : 1)));
+        });
+        f.top = top;
+        // a picture, a shape or a page number below it in its column: a wall it may not cross
+        var wall = Infinity;
+        pictures.forEach(function (p) { if (!under(p, b) && p.y >= b.y + b.h - 1 && Math.min(p.x + p.w, b.x + b.w) - Math.max(p.x, b.x) > 0) wall = Math.min(wall, p.y - b.size * 0.2); });
+        items.forEach(function (item) {
+          var o = item.block;
+          if (furniture(o) && o.y >= b.y + b.h - 1 && Math.min(o.x + o.w, b.x + b.w) - Math.max(o.x, b.x) > 0) wall = Math.min(wall, o.y - o.size * 0.6);
+        });
+        wall = Math.max(wall, b.y + b.h);
+        if (wall < floor && top + f.height > wall + 0.5 && (b.lines.length === 1 || f.cell)) {
+          // a label or a cell boxed in there (a caption over a picture): that one alone goes a little smaller; a paragraph
+          // makes the whole page a little smaller instead, so the text keeps one size
+          for (var s2 = scale * 0.96; top + out[i].height > wall + 0.5 && s2 >= scale * 0.7; s2 *= 0.96) { out[i] = fit(b, items[i].text, s2, tight); out[i].top = top; }
+          f = out[i];
+        }
+        if (top + f.height > Math.min(wall, Math.max(floor, b.y + b.h)) + 0.5) ok = false;
+      });
+      return {fitted: out, ok: ok, scale: scale};
+    };
+    var laid = place(1, false);
+    if (!laid.ok) laid = place(1, true);
+    if (!laid.ok) {
+      // the biggest of 0.96, 0.96², ... down to half that fits (a few tries, not each step)
+      var lo = 0, hi = 17, best = place(Math.pow(0.96, hi), true);   // lo: 1 itself did not fit
+      while (hi - lo > 1) { var mid = (lo + hi) >> 1, tryIt = place(Math.pow(0.96, mid), true); if (tryIt.ok) { hi = mid; best = tryIt; } else lo = mid; }
+      laid = best;
+    }
+    var fitted = laid.fitted;
+    canvas.shrunk = laid.ok && laid.scale === 1 ? 1 : laid.scale;
     items.forEach(function (item, n) {
       var b = item.block, text = item.text, f = fitted[n];
-      var size = f.size, rows = f.rows, step = f.step, width = f.width, indent = f.indent, mid = f.mid, spill = f.spill;
+      var size = f.size, rows = f.rows, step = f.step, width = f.width, indent = f.indent;
       ctx.font = fontOf(b, size * k);
-      // what still does not fit stays inside the block's room (cut off) rather than over the next block
-      if (spill) {
-        var cx = (b.center ? mid - width / 2 : b.right ? b.x + b.w - width : Math.min(b.x, b.textX)) - size * 0.3;
-        ctx.save(); ctx.beginPath();
-        ctx.rect(cx * k, (b.y - size * 0.4) * k, (width + size * 0.6) * k, (Math.max(b.roomBottom, b.y + b.h) - b.y + size * 0.7) * k);
-        ctx.clip();
-      }
       ctx.fillStyle = '#' + (b.color || '000000');
       ctx.textBaseline = 'alphabetic';
       if (rtl) { try { ctx.direction = 'rtl'; } catch (e) {} ctx.textAlign = 'left'; }
-      var top = b.y + b.ascent * (size / b.size);
+      var top = f.top + b.ascent * (size / b.size);
       if (b.bullet) ctx.fillText(b.bullet, b.x * k, top * k);
       var label = b.label && /^[^:]{1,40}:/.exec(text);
       rows.forEach(function (row, i) {
@@ -434,10 +537,9 @@
         }
         ctx.fillText(row, x, y);
       });
-      if (spill) ctx.restore();
       var left = b.center ? (b.x + b.w / 2) - width / 2 : b.right ? b.x + b.w - width : b.x, used = Math.max(size * 1.2, rows.length * step);
       var r = function (v) { return Math.round(Math.max(0, Math.min(1, v)) * 10000) / 10000; };
-      said.push([r(left / layout.width), r(b.y / layout.height), r((b.center ? width : Math.max(b.w, width - (b.textX - b.x))) / layout.width), r(used / layout.height), text]);
+      said.push([r(left / layout.width), r(f.top / layout.height), r((b.center ? width : Math.max(b.w, width - (b.textX - b.x))) / layout.width), r(used / layout.height), text]);
     });
     canvas.said = said;
     canvas.words = {lines: rowsOut, text: rowText, ratio: layout.width / layout.height};
@@ -502,7 +604,7 @@
         var items = page.list.map(function (b) { return {block: b, text: String(answer[b.key] || b.text).replace(/\s+/g, ' ').trim()}; });
         var image = await loadImage(page.layout.background.b64);
         var canvas = draw(page.layout, image, items);
-        done[page.index] = await toBlob(canvas); onPage(page.index, done[page.index], canvas.said, canvas.words);
+        done[page.index] = await toBlob(canvas); onPage(page.index, done[page.index], canvas.said, canvas.words, {shrunk: canvas.shrunk});
         canvas.width = canvas.height = 0;
         finished++;
         progress('draw', finished, total);
@@ -543,7 +645,7 @@
       var items = page.list.map(function (b) { return {block: b, text: String(answer[b.key] || b.text).replace(/\s+/g, ' ').trim()}; });
       var image = await loadImage(page.layout.background.b64);
       var canvas = draw(page.layout, image, items);
-      done[page.index] = await toBlob(canvas); onPage(page.index, done[page.index], canvas.said, canvas.words);
+      done[page.index] = await toBlob(canvas); onPage(page.index, done[page.index], canvas.said, canvas.words, {shrunk: canvas.shrunk});
       canvas.width = canvas.height = 0;
       finished++;
       progress('draw', finished, total);
