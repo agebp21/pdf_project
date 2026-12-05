@@ -260,6 +260,7 @@
     .viewer-empty{padding-top:15vh}
   }
   .summary-choose h2{margin:0;font-size:17px}
+  .summary-choose .sc-note{margin:-4px 0 0;font:500 12.5px/1.45 'Plus Jakarta Sans',system-ui,sans-serif;color:#78716C}
   .summary-choose .sc-opt{display:flex;align-items:center;gap:8px;font:700 14px 'Plus Jakarta Sans',system-ui,sans-serif;color:#1C1917;cursor:pointer}
   .summary-choose .sc-pages{display:grid;gap:5px;margin:-2px 0 2px 26px}
   .summary-choose .sc-pages input{width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid #E8E2D6;border-radius:10px;font:600 14px 'Plus Jakarta Sans',system-ui,sans-serif;background:#fff}
@@ -908,21 +909,22 @@
           <section id="chat-summary" class="chat-summary" hidden aria-label="Ringkasan" data-en-aria="Summary">
             <h2 data-en="Summary">Ringkasan</h2>
             <div id="summary-out" class="result" hidden title="Klik untuk mengedit" data-en-title="Click to edit" contenteditable="true" spellcheck="false" aria-label="Ringkasan (bisa diedit)" data-en-aria="Summary (editable)"></div><ol id="summary-notes" class="sum-notes" hidden aria-label="Sumber ringkasan" data-en-aria="Summary sources"></ol>
-            <div id="summary-tools" class="mini" hidden><button id="summary-copy" type="button" data-ico="copy" data-en="Copy">Salin</button><button id="summary-save" type="button" data-ico="download">.txt</button></div>
+            <div id="summary-tools" class="mini" hidden><button id="summary-copy" type="button" data-ico="copy" data-en="Copy">Salin</button><button id="summary-save" type="button" data-ico="download">.txt</button><button id="summary-clear" type="button" data-en="Start over">Mulai baru</button></div>
             <div id="summary-sources" class="summary-sources" hidden><strong data-en="Sources">Sumber</strong><div id="summary-source-list"></div></div>
           </section>
           <section id="summary-choose" class="summary-choose" hidden aria-label="Pilihan ringkasan" data-en-aria="Summary options">
             <button id="sc-close" class="sc-close" type="button" aria-label="Tutup" data-en-aria="Close">×</button>
             <h2 data-en="Summarize which part?">Ringkas bagian mana?</h2>
+            <p class="sc-note sc-add" hidden data-en="The result is added below the summary you already have.">Hasilnya ditambahkan di bawah ringkasan yang sudah ada.</p>
             <label class="sc-opt"><input type="radio" name="sc-scope" value="pages" checked><span data-en="Chosen pages">Halaman pilihan</span></label>
             <div class="sc-pages"><input id="sc-pages" type="text" inputmode="numeric" autocomplete="off" placeholder="Contoh: 1-3, 7" data-en-ph="Example: 1-3, 7" aria-label="Halaman" data-en-aria="Pages"><small data-en="Click a page in the Pages list on the left (Ctrl+click adds more, Shift+click picks a range), or type their numbers here.">Klik halaman di daftar Halaman di sebelah kiri (Ctrl+klik untuk menambah, Shift+klik untuk rentang), atau ketik nomornya di sini.</small></div>
             <label class="sc-opt"><input type="radio" name="sc-scope" value="all"><span data-en="Whole document (all selected sources)">Seluruh dokumen (semua sumber terpilih)</span></label>
             <div class="sc-group"><span class="sc-label" data-en="Length">Panjang</span><div id="sc-len-chips" class="sc-chips" role="radiogroup"></div><select id="sc-length" hidden><option value="singkat">Pendek</option><option value="sedang" selected>Sedang</option><option value="detail">Panjang</option></select></div>
             <div class="sc-group"><span class="sc-label" data-en="Writing style">Gaya bahasa</span><div id="sc-style-chips" class="sc-chips" role="radiogroup"></div></div>
-            <button id="sc-go" class="clay-btn clay-btn-primary" type="button" data-en="Make summary">Buat ringkasan</button>
+            <button id="sc-go" class="clay-btn clay-btn-primary" type="button"><span class="sc-new" data-en="Make summary">Buat ringkasan</span><span class="sc-add" hidden data-en="Add to the summary">Tambahkan ke ringkasan</span></button>
             <p id="sc-status" class="status" role="status"></p>
           </section>
-          <button id="sc-open" class="sc-open" type="button" hidden data-en="Summarize…">Ringkas…</button>
+          <button id="sc-open" class="sc-open" type="button" hidden><span class="sc-new" data-en="Summarize…">Ringkas…</span><span class="sc-add" hidden data-en="+ Add to the summary">+ Tambah ringkasan</span></button>
           <p id="overview-wait" class="overview-wait" data-en="Reading your source and preparing key points…">Membaca sumber dan menyiapkan intisari…</p>
           <button id="overview-retry" class="clay-btn clay-btn-ghost" type="button" hidden data-en="Try again">Coba lagi</button>
         </div>
@@ -4063,7 +4065,7 @@ window.addEventListener('DOMContentLoaded', () => {
         lastPicked = page;
         $('#sc-pages').value = formatPages([...chosenPages].sort((x, y) => x - y));
         document.querySelector('input[name=sc-scope][value=pages]').checked = true;
-        paintPicked();      // no pop-up: the options open with the Summarize… button (owner, 2 Dec 2026)
+        paintPicked(); openChooser();     // the options pop up, also for a next part after a summary (owner, 5 Dec 2026)
         if (window.notebookSplit && window.notebookSplit()) { if (previewState?.source === doc) scrollDocTo(chosenPages.has(page) || !chosenPages.size ? page : Math.min(...chosenPages)); else showDocument(doc, page); }
       });
       button.addEventListener('dblclick', () => showDocument(doc, page));
@@ -4081,7 +4083,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const every = document.querySelector('input[name=sc-scope][value=all]').checked;
     chosenPages.clear(); lastPicked = 0; $('#sc-pages').value = '';
     document.querySelector('input[name=sc-scope][value=' + (every ? 'pages' : 'all') + ']').checked = true;
-    paintPicked();
+    paintPicked(); openChooser();
     if (window.notebookSplit && window.notebookSplit() && previewState?.source === doc) scrollDocTo(docPage);
   });
   addEventListener('resize', () => { if (chosenPages.size > 1 && previewState?.source === doc && window.notebookSplit && window.notebookSplit()) scrollDocTo(docPage); });
@@ -4437,6 +4439,9 @@ window.addEventListener('DOMContentLoaded', () => {
     document.querySelector('.viewer').classList.toggle('nb-start', start);
     $('#summary-choose').hidden = !((scOpen || start) && available);
     $('#sc-open').hidden = !available || start || (scOpen && available);
+    // a summary on the screen: a new one is added below it (owner, 5 Dec 2026)
+    document.querySelectorAll('#summary-choose .sc-new, #sc-open .sc-new').forEach(el => { el.hidden = !!summary; });
+    document.querySelectorAll('#summary-choose .sc-add, #sc-open .sc-add').forEach(el => { el.hidden = !summary; });
     if (available && !summaryError) $('#overview-wait').hidden = true;
     const pagesOption = document.querySelector('input[name=sc-scope][value=pages]');
     pagesOption.disabled = $('#sc-pages').disabled = !doc?.pages;
@@ -4450,16 +4455,24 @@ window.addEventListener('DOMContentLoaded', () => {
     paintPicked();
     if (window.notebookSplit && window.notebookSplit() && previewState?.source === doc && chosenPages.size) scrollDocTo(Math.min(...chosenPages));
   });
-  // "Summarize…" clears the screen first (owner, 2 Dec 2026): the summary on it goes, and the options come back in the middle
-  $('#sc-open').addEventListener('click', async () => {
-    if (summary) {
-      if (!await MFDialog.confirm({title: L('Start a new summary?', 'Mulai ringkasan baru?'), message: L('The summary on the screen (with your edits) will be cleared.', 'Ringkasan di layar (termasuk editan Anda) akan dihapus.'),
-        ok: L('Clear', 'Bersihkan'), cancel: L('Cancel', 'Batal'), icon: '🧹'})) return;
-      summary = null; $('#summary-out').replaceChildren(); $('#summary-out').hidden = true; $('#summary-notes').hidden = true; $('#summary-tools').hidden = true; $('#chat-summary').hidden = true;
-      status('#sc-status', ''); remember();
-      const view = document.querySelector('.viewer-body'); if (view) view.scrollTop = 0;
-    }
-    scOpen = true; updateChooser();
+  // the options as a pop-up; a page picked in the Pages list opens them too
+  function openChooser() {
+    if (window.MF_BOOK_MODE) return;
+    const panel = document.querySelector('.vpanel[data-panel=overview]');
+    if (panel && panel.hidden) viewer.show('overview');
+    if (!scOpen) { scOpen = true; status('#sc-status', ''); updateChooser(); }
+  }
+  // "Summarize…" keeps the summary on the screen: the next part is added below it (owner, 5 Dec 2026; it used to clear it)
+  $('#sc-open').addEventListener('click', () => { scOpen = true; status('#sc-status', ''); updateChooser(); });
+  // "Start over": the summary on the screen goes, and the options come back in the middle
+  $('#summary-clear').addEventListener('click', async () => {
+    if (!summary) return;
+    if (!await MFDialog.confirm({title: L('Start a new summary?', 'Mulai ringkasan baru?'), message: L('The summary on the screen (with your edits) will be cleared.', 'Ringkasan di layar (termasuk editan Anda) akan dihapus.'),
+      ok: L('Clear', 'Bersihkan'), cancel: L('Cancel', 'Batal'), icon: '🧹'})) return;
+    summary = null; $('#summary-out').replaceChildren(); $('#summary-out').hidden = true; $('#summary-notes').hidden = true; $('#summary-tools').hidden = true; $('#chat-summary').hidden = true;
+    status('#sc-status', ''); remember();
+    const view = document.querySelector('.viewer-body'); if (view) view.scrollTop = 0;
+    updateChooser();
   });
   $('#sc-close').addEventListener('click', () => { scOpen = false; updateChooser(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && scOpen) { scOpen = false; updateChooser(); } });
@@ -4474,12 +4487,43 @@ window.addEventListener('DOMContentLoaded', () => {
     summaryChoice = {pages, length: scLen, style: scStyle};
     $('#summary-make').click();
   });
+  // Summaries are added up (owner, 5 Dec 2026): a part summarised while one is on the screen goes below it, each part under
+  // its heading ("Halaman 3-4"). Parts of different sources: their bare "(hlm. 12)" get the source's name, so each dot still
+  // opens the right document.
+  function nameCites(text, name) {
+    if (!name) return text;
+    return String(text).replace(/\(([^()]{2,400})\)/g, (match, inner) => {
+      const parts = inner.split(/\s*;\s*/);
+      if (!parts.every(x => CITE_PART.test(x))) return match;
+      return '(' + parts.map(x => (x.match(CITE_PART)[1] ? x : `${name}, ${x}`)).join('; ') + ')';
+    });
+  }
+  function addSummaryPart(text, part) {
+    const mixed = summary.src == null || part.src !== summary.src;
+    let old = summary.text, added = text;
+    if (mixed && summary.src != null) {      // the summary so far was of one source: its bare page references get that name
+      const first = sources.find(x => x.id === summary.src);
+      old = nameCites(old, summary.name || (first ? tidyTitle(first.name.replace(/\.pdf$/i, '')) : ''));
+    }
+    if (mixed) added = nameCites(added, part.name);
+    const named = label => (mixed && label.name ? label.name + ' · ' : '') + label.text;
+    if ((summary.parts || 1) === 1) old = '### ' + (summary.label ? named({name: summary.name, text: summary.label}) : L('Earlier summary', 'Ringkasan sebelumnya')) + '\n\n' + old;
+    const heading = named({name: part.name, text: part.label});
+    summary.text = old.replace(/\s+$/, '') + '\n\n### ' + heading + '\n\n' + added;
+    summary.parts = (summary.parts || 1) + 1;
+    if (mixed) summary.src = null;
+    return heading;
+  }
+  // the newest part's heading at the top of the view
+  function scrollToPart(heading) {
+    const heads = [...$('#summary-out').querySelectorAll('h3')].filter(h => h.textContent.trim() === heading);
+    const h = heads[heads.length - 1];
+    if (h) requestAnimationFrame(() => h.scrollIntoView({block: 'start', behavior: 'smooth'}));
+  }
   $('#summary-make').addEventListener('click', async () => {
     const choice = summaryChoice || {pages: null, length: 'sedang'}, length = choice.length;
     const actives = activeSources();
     if (!actives.length && !(choice.pages && doc)) { status('#sc-status', L('Select at least one source first.', 'Pilih minimal satu sumber dulu.'), true); return; }
-    if (summary && !await MFDialog.confirm({title: L('Make the summary again?', 'Buat ulang ringkasan?'), message: L('The current summary (with your edits) will be replaced.', 'Ringkasan sekarang (termasuk editan Anda) akan diganti.'),
-      ok: L('Make again', 'Buat ulang'), cancel: L('Cancel', 'Batal'), icon: '📝'})) return;
     const button = $('#summary-make');
     button.disabled = true; $('#sc-go').disabled = true; summaryError = false;
     const requestScope = sourceKey();
@@ -4494,9 +4538,19 @@ window.addEventListener('DOMContentLoaded', () => {
       if (sourceKey() !== requestScope) return;
       const named = String(r.text || '').replace(/\(([^()]*\b(?:[Ss]umber|Source)\s+(?:\d+|[IVXL]{1,6})\b[^()]*)\)/g, (all, inner) =>
         '(' + inner.replace(/\b(?:[Ss]umber|Source)\s+(\d+|[IVXL]{1,6})\b/g, (m, n) => payload[ROMAN(n) - 1] ? tidyTitle(payload[ROMAN(n) - 1].name) : m) + ')');
-      done(); summary = {lang: r.lang, text: named, forSources: sourceKey(), src: payload.length === 1 ? payload[0].id : null}; scOpen = false; showSummary(); remember();
-      status('#sc-status', choice.pages ? L(`Summary of pages ${formatPages(choice.pages)} ready.`, `Ringkasan halaman ${formatPages(choice.pages)} siap.`)
-        : actives.length > 1 ? L(`Summary of ${actives.length} sources ready.`, `Ringkasan ${actives.length} sumber siap.`) : L('Summary ready.', 'Ringkasan siap.'));
+      done(); scOpen = false;
+      // the pages just summarised are let go, so the next pick starts a new part (narrow screens add a tap to the picks)
+      if (choice.pages) { chosenPages.clear(); lastPicked = 0; $('#sc-pages').value = ''; paintPicked(); }
+      const part = {src: payload.length === 1 ? payload[0].id : null, name: payload.length === 1 ? tidyTitle(payload[0].name) : '',
+        label: choice.pages ? L(`Pages ${formatPages(choice.pages)}`, `Halaman ${formatPages(choice.pages)}`)
+          : payload.length > 1 ? L(`${payload.length} sources`, `${payload.length} sumber`) : L('Whole document', 'Seluruh dokumen')};
+      const adding = !!summary;
+      if (!adding) { summary = {lang: r.lang, text: named, forSources: sourceKey(), src: part.src, name: part.name, label: part.label, parts: 1}; showSummary(); }
+      else { const heading = addSummaryPart(named, part); showSummary(false); viewer.show('overview'); scrollToPart(heading); }
+      remember();
+      const what = choice.pages ? L(`pages ${formatPages(choice.pages)}`, `halaman ${formatPages(choice.pages)}`) : actives.length > 1 ? L(`${actives.length} sources`, `${actives.length} sumber`) : '';
+      status('#sc-status', adding ? L(`Summary of ${what || 'the whole document'} added below.`, `Ringkasan ${what || 'seluruh dokumen'} ditambahkan di bawah.`)
+        : what ? L(`Summary of ${what} ready.`, `Ringkasan ${what} siap.`) : L('Summary ready.', 'Ringkasan siap.'));
     } catch (cause) {
       failed('#sc-status', cause);
       if (sourceKey() === requestScope) {
