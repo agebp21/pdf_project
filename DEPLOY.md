@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **d52b60d LIVE (5 Des 2026)**: Buat Buku: Proposal baru menggantikan Jurnal baru; kolom Halaman/Pratinjau pas sampai bawah layar di semua monitor; sampul belakang (tanpa/gambar/desain: judul, sinopsis AI, tentang penulis, logo, teks bawah) di Halaman, Pratinjau, PDF, Flipbook, My Library, DOCX; PDF cadangan browser tidak gagal bila bersampul. Backup `/root/pdf_project-code-backup-20261205-1038`.
 - **443084f LIVE (4 Des 2026)**: Buat Buku: klik sumber bacaan / tombol Baca membuka PDF (jendela pembaca) atau abstraknya (dengan Ambil PDF / Buka situs jurnal).
 - **e18dfe9 LIVE (4 Des 2026)**: Buat Buku dan AI Ringkasan dipisah (referensi buku tidak tampil/diringkas di Ringkasan); unggah referensi tanpa panel Ringkas bagian mana; referensi tidak tampil file dihapus setelah refresh.
 - **b1cea45 LIVE (4 Des 2026)**: AI Ringkasan chat: rujukan (hlm. N) dan [n] jadi bulatan hijau seperti buku + daftar sumber di bawah jawaban; klik membuka PDF di panel samping.
