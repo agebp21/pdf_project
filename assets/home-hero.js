@@ -7,14 +7,18 @@
   var hero = demo.closest('.hh');
   var flip = null, loading = null, opener = null, settle = null, busy = false, tools = null;
   var originalPages = null, catalogPages = null, magazinePages = null, journalPages = null, showingCatalog = false, showingMagazine = false, showingJournal = false, activeSampleId = '', uploadedPages = {};
+  var guidePages = null, showingGuide = false;          // Cara buat katalog (assets/home-guide.js)
   function applySample() {
     if (!flip || busy) return;
     var catalog = hero.dataset.sample === 'interior';
     var magazine = hero.dataset.sample === 'magazine';
     var journal = hero.dataset.sample === 'journal';
-    var uploaded = window.HomeSampleOverrides && window.HomeSampleOverrides[hero.dataset.sample];
+    var guide = hero.dataset.sample === 'guide' && !!window.HomeGuide;
+    var uploaded = !guide && window.HomeSampleOverrides && window.HomeSampleOverrides[hero.dataset.sample];
     var sampleId = uploaded ? uploaded.id : '';
-    if (catalog === showingCatalog && magazine === showingMagazine && journal === showingJournal && sampleId === activeSampleId) return;
+    if (catalog === showingCatalog && magazine === showingMagazine && journal === showingJournal && guide === showingGuide && sampleId === activeSampleId) return;
+    if (guide && !guidePages) guidePages = HomeGuide.pages();
+    if (guide) HomeGuide.relabel(guidePages);          // in the language chosen since they were made
     if (tools) tools.pause();
     if (uploaded && !uploadedPages[sampleId]) {
       var list = [];
@@ -57,8 +61,8 @@
       var journalBack = document.createElement('div'); journalBack.className = 'hh-page hh-back hh-sample-back'; journalBack.dataset.density = 'hard';
       journalPages.push(journalBack);
     }
-    showingCatalog = catalog || !!uploaded; showingMagazine = magazine; showingJournal = journal; activeSampleId = sampleId;
-    flip.updateFromHtml(uploaded ? uploadedPages[sampleId] : catalog ? catalogPages : magazine ? magazinePages : journal ? journalPages : originalPages);
+    showingCatalog = catalog || !!uploaded || guide; showingMagazine = magazine; showingJournal = journal; showingGuide = guide; activeSampleId = sampleId;
+    flip.updateFromHtml(guide ? guidePages : uploaded ? uploadedPages[sampleId] : catalog ? catalogPages : magazine ? magazinePages : journal ? journalPages : originalPages);
     flip.turnToPage(0); if (settle) settle(); status();
   }
   var EN = function () { return window.I18N && I18N.get && I18N.get() === 'en'; };
@@ -132,7 +136,7 @@
   };
   // Put the cover somewhere at once (no transition), for the start of a move.
   var place = function (transform) { book.style.transition = 'none'; book.style.transform = transform; void book.offsetWidth; book.style.transition = ''; };
-  var coverOf = function () { var c = document.querySelector('#hh-demo-book .hh-page-cover, #hh-demo-book .hh-catalog-page'); return c && c.getBoundingClientRect(); };
+  var coverOf = function () { var c = document.querySelector('#hh-demo-book .hh-page-cover, #hh-demo-book .hh-catalog-page, #hh-demo-book .hh-guide-page'); return c && c.getBoundingClientRect(); };
   // Where the preview cover will sit, before the book exists: the middle of the book column, as
   // tall as the stage allows (one page wide on narrow screens, two otherwise).
   function predicted() {

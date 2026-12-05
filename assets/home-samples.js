@@ -14,7 +14,7 @@
   };
   const uploaded = {};
   const labels = {};
-  const defaultLabels = {interior:['Katalog 1','Catalog 1'],travel:['Buku','Book'],magazine:['Katalog 2','Catalog 2'],journal:['Jurnal','Journal']};
+  const defaultLabels = {guide:['Cara buat katalog','Make a catalog'],interior:['Katalog 1','Catalog 1'],travel:['Buku','Book'],magazine:['Katalog 2','Catalog 2'],journal:['Jurnal','Journal']};
   const name = slot => {
     const item = uploaded[slot];
     if (item) return (en() ? item.titleEn : item.title) || item.title;
@@ -73,6 +73,16 @@
       note.textContent = name(selected) + ' · ' + override.pages + (en() ? ' pages' : ' halaman');
       return;
     }
+    // Cara buat katalog (assets/home-guide.js): its own pages, which move; the closed book shows its cover, still
+    if (selected === 'guide') {
+      hero.dataset.sample = selected;
+      if (closedCover && window.HomeGuide) closedCover.innerHTML = HomeGuide.coverHtml();
+      document.querySelectorAll('.hh-sample').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.sample === selected)));
+      const note = document.getElementById('hh-sample-notice'); note.removeAttribute('data-en');
+      const pages = window.HomeGuide ? HomeGuide.count : 10;
+      note.textContent = en() ? `Making a catalog with the flipbook · ${pages} pages` : `Cara membuat katalog dengan fitur flipbook · ${pages} halaman`;
+      return;
+    }
     const sample = samples[selected], lang = en() ? 1 : 0;
     hero.dataset.sample = selected;
     if (demoCover) {
@@ -95,7 +105,7 @@
       const note = document.getElementById('hh-sample-notice'); note.removeAttribute('data-en'); note.textContent = labels[selected] ? name(selected) + (en() ? ' · 12 pages' : ' · 12 halaman') : en() ? 'Nivora Home catalog · 12 pages' : 'Katalog Nivora Home · 12 halaman';
       return;
     }
-    if (closedCover && closedCover.querySelector('.hh-catalog-cover,.hh-magazine-cover,.hh-journal-cover,.hh-upload-cover')) closedCover.innerHTML = originalCover;
+    if (closedCover && closedCover.querySelector('.hh-catalog-cover,.hh-magazine-cover,.hh-journal-cover,.hh-upload-cover,.gd')) closedCover.innerHTML = originalCover;
     if (selected === 'magazine' && closedCover) {
       closedCover.replaceChildren();
       const image = document.createElement('img'); image.src = 'assets/samples/catalog-2/page-01.webp'; image.alt = 'RushBite Express catalog cover'; image.className = 'hh-magazine-cover'; closedCover.append(image);
