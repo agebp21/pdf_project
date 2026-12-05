@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **ac62e29 LIVE (5 Des 2026)**: Buat Buku: kolom kiri dan kanan selalu sampai tepat di atas taskbar di semua layar (kolom kanan setinggi layar, Edit teks/Halaman/Pratinjau memanjang mengisi, tombol DOCX/PDF di paling bawah; kartu kiri ke garis yang sama). Backup `/root/pdf_project-code-backup-20261205-1059`.
 - **d18ec34 LIVE (5 Des 2026)**: akun trial tanpa batas kredit AI 5 jam dan 7 hari lewat .env `UNLIMITED_USERS` (diisi id 1 dan 2 atas permintaan owner; pemakaian tetap tercatat, Akun/admin menampilkan tanpa batas). .env dibackup ke `/root/env-backup-20261205-1046`. Backup kode `/root/pdf_project-code-backup-20261205-1046`.
 - **d52b60d LIVE (5 Des 2026)**: Buat Buku: Proposal baru menggantikan Jurnal baru; kolom Halaman/Pratinjau pas sampai bawah layar di semua monitor; sampul belakang (tanpa/gambar/desain: judul, sinopsis AI, tentang penulis, logo, teks bawah) di Halaman, Pratinjau, PDF, Flipbook, My Library, DOCX; PDF cadangan browser tidak gagal bila bersampul. Backup `/root/pdf_project-code-backup-20261205-1038`.
 - **443084f LIVE (4 Des 2026)**: Buat Buku: klik sumber bacaan / tombol Baca membuka PDF (jendela pembaca) atau abstraknya (dengan Ambil PDF / Buka situs jurnal).
