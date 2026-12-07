@@ -256,10 +256,77 @@
 .gd-mark svg{width:6cqh;height:6cqh}
 .gd-url{margin-top:1.2cqh;font-size:1.1cqh;letter-spacing:.24em;text-transform:uppercase;color:#9FB09A}
 
+/* ---- "Cara membuat e-book" (the "Buku" slot, owner 7 Dec 2026): the same page look, for Buat Buku ---- */
+.gd-ecover .gd-title{font-size:11.2cqh;line-height:.94}
+.gd-steps.n6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.gd-steps.n6 li span{font-size:1.2cqh}
+/* a line of text in miniature (a page of words, the prompt card, the small book pages) */
+.tx{display:block;height:.45cqh;margin-top:.8cqh;border-radius:99px;background:#E1DACC}
+.tx:nth-of-type(4n){width:64%}.tx:nth-of-type(5n+2){width:86%}.tx:nth-of-type(7n+3){width:72%}
+/* page 2: a prompt card types itself, then a book with turning pages */
+.ec-prompt{display:flex;flex-direction:column}
+.ec-prompt>b{align-self:flex-start;background:var(--green)}
+.ec-prompt .tx{transform-origin:left center;animation:ecLine 6s infinite backwards}
+.ec-prompt .tx:nth-of-type(2){animation-delay:.12s}.ec-prompt .tx:nth-of-type(3){animation-delay:.24s}.ec-prompt .tx:nth-of-type(4){animation-delay:.36s}.ec-prompt .tx:nth-of-type(5){animation-delay:.48s}
+.ec-prompt em{display:block;margin-top:auto;height:2.2cqh;border-radius:.6cqh;background:var(--green)}
+@keyframes ecLine{0%,12%{transform:scaleX(0)}28%,100%{transform:none}}
+.cv-page .pg-h{margin-bottom:.4cqh}
+/* page 3: the six parts of a book, one after the other */
+.an-art{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:center;gap:2cqh 1.4cqw;padding:2cqh 2.4cqw}
+.an-c{display:flex;align-items:center;gap:1.2cqh;min-width:0;animation:anIn 8s calc(var(--i) * .35s) infinite backwards}
+.an-pg{flex:none;width:6.8cqh;aspect-ratio:.72;padding:.8cqh .7cqh;background:#fff;box-shadow:0 .6cqh 1.4cqh #3a2f2022;overflow:hidden}
+.an-pg .tx{height:.34cqh;margin-top:.55cqh}
+.an-pg .tx:first-child{width:56%;height:.5cqh;margin-top:.3cqh;background:#2A4536;opacity:.8}
+.an-cv,.an-bc{background:var(--green)}
+.an-cv .tx,.an-bc .tx{background:#ffffffb8}
+.an-cv .tx:first-child,.an-bc .tx:first-child{background:#fff;opacity:1}
+.an-cv{padding-top:2.6cqh}.an-bc{padding-top:3.2cqh}
+.an-t b{display:block;font:500 1.6cqh/1.15 Fraunces,Georgia,serif;color:var(--ink)}
+.an-t small{display:block;margin-top:.3cqh;font-size:1.1cqh;line-height:1.35;color:var(--body)}
+@keyframes anIn{0%{opacity:0;transform:translateY(1.6cqh)}8%,90%{opacity:1;transform:none}97%,100%{opacity:0}}
+/* steps 01-06: the real Buat Buku screens, a cursor, a ring on what it clicks, and the change from one screen to the next */
+.bk-art .gs{opacity:0}
+.bk-a{animation:bkA 10s infinite}
+.bk-n2 .bk-b{animation:bkB2 10s infinite}
+.bk-n3 .bk-b{animation:bkB3 10s infinite}
+.bk-c{animation:bkC 10s infinite}
+.bk-ring,.bk-cur{--x:var(--ix);--y:var(--iy);--rx:var(--irx);--ry:var(--iry);--rw:var(--irw);--rh:var(--irh)}
+:lang(en) .bk-ring,:lang(en) .bk-cur{--x:var(--ex,var(--ix));--y:var(--ey,var(--iy));--rx:var(--erx,var(--irx));--ry:var(--ery,var(--iry));--rw:var(--erw,var(--irw));--rh:var(--erh,var(--irh))}
+.bk-ring{left:var(--rx);top:var(--ry);width:var(--rw);height:var(--rh);z-index:2;border-width:2px;border-radius:1cqh}
+.bk-r1{animation:bkR1 10s infinite}.bk-r2{animation:bkR2 10s infinite}
+.bk-cur{left:var(--x);top:var(--y);opacity:0}
+.bk-k1{animation:bkK1 10s ease-in-out infinite}
+.bk-k2{animation:bkK2 10s ease-in-out infinite}
+.bk-n2 .bk-k2{animation-name:bkK2L}
+@keyframes bkA{0%,32%{opacity:1}36%,92%{opacity:0}98%,100%{opacity:1}}
+@keyframes bkB2{0%,32%{opacity:0}36%,92%{opacity:1}98%,100%{opacity:0}}
+@keyframes bkB3{0%,32%{opacity:0}36%,64%{opacity:1}68%,100%{opacity:0}}
+@keyframes bkC{0%,64%{opacity:0}68%,92%{opacity:1}98%,100%{opacity:0}}
+@keyframes bkR1{0%,20%{opacity:0;transform:scale(.92)}24%{opacity:1}34%,100%{opacity:0;transform:scale(1.08)}}
+@keyframes bkR2{0%,52%{opacity:0;transform:scale(.92)}56%{opacity:1}66%,100%{opacity:0;transform:scale(1.08)}}
+@keyframes bkK1{0%{opacity:0;left:calc(var(--x) + 9%);top:calc(var(--y) + 12%)}5%{opacity:1}18%{left:var(--x);top:var(--y);transform:none}21%{transform:scale(.85)}24%{transform:none}
+  33%{opacity:1;left:var(--x);top:var(--y)}36%,100%{opacity:0;left:var(--x);top:var(--y)}}
+@keyframes bkK2{0%,36%{opacity:0;left:calc(var(--x) + 9%);top:calc(var(--y) + 12%)}40%{opacity:1}50%{left:var(--x);top:var(--y);transform:none}53%{transform:scale(.85)}56%{transform:none}
+  64%{opacity:1;left:var(--x);top:var(--y)}68%,100%{opacity:0;left:var(--x);top:var(--y)}}
+@keyframes bkK2L{0%,36%{opacity:0;left:calc(var(--x) + 9%);top:calc(var(--y) + 12%)}40%{opacity:1}50%{left:var(--x);top:var(--y);transform:none}53%{transform:scale(.85)}56%{transform:none}
+  90%{opacity:1;left:var(--x);top:var(--y)}96%,100%{opacity:0;left:var(--x);top:var(--y)}}
+/* tips: a specific idea types itself into the prompt, then its details */
+.tk-art{display:grid;place-items:center}
+.tk-box{display:flex;flex-direction:column;gap:1.4cqh;width:84%;padding:2cqh 2.2cqh;border:1px solid #E2DBCD;background:#fff;box-shadow:0 1cqh 2.4cqh #3a2f2022}
+.tk-box small{font-size:1.2cqh;font-weight:700;color:var(--ink)}
+.tk-txt{display:block;min-height:5.4cqh;padding:1cqh 1.2cqh;border:1px solid #DDD5C6;border-radius:.8cqh;font-size:1.5cqh;line-height:1.4;color:var(--ink)}
+.tk-txt span{display:inline-block;max-width:100%;overflow:hidden;white-space:nowrap;vertical-align:top;animation:tkType 8s steps(34) infinite}
+.tk-chips{display:flex;flex-wrap:wrap;gap:.8cqh}
+.tk-chips em{padding:.5cqh 1.1cqh;border-radius:99px;background:var(--olive-bg);font-style:normal;font-size:1.15cqh;font-weight:700;color:var(--ink);animation:tkChip 8s infinite backwards}
+.tk-chips em:nth-child(2){animation-delay:.25s}.tk-chips em:nth-child(3){animation-delay:.5s}
+@keyframes tkType{0%,6%{max-width:0}38%,92%{max-width:100%}98%,100%{max-width:0}}
+@keyframes tkChip{0%,42%{opacity:0;transform:scale(.7)}48%{opacity:1;transform:scale(1.08)}52%,92%{opacity:1;transform:none}98%,100%{opacity:0}}
+
 /* everything stands still, complete, for people who asked for less motion */
 @media (prefers-reduced-motion:reduce){
   .gd *,.gd *:before,.gd *:after{animation:none!important}
   .gd .gd-cur,.ga-chip,.gs-ring{display:none}
   .ga-a,.ga-b,.ga-c{opacity:0}.ga-d{opacity:1}   /* the end of each page: the file added, the page turned, the book saved, the link copied */
   .gr-b{opacity:1}.gv-c{opacity:1}.gh-c{opacity:1}.sh-phone{display:none}
+  .bk-art .bk-last{opacity:1}.tk-txt span{max-width:100%}
 }

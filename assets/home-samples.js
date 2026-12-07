@@ -95,7 +95,7 @@
       const note = document.getElementById('hh-sample-notice'); note.removeAttribute('data-en');
       // (owner, 5 Dec 2026) the catalog slot opens the guide to making a catalog (assets/home-guide.js); (7 Dec) its cover is the
       // thumbnail's: the Nivora catalog cover, then the guide's own pages
-      if (window.HomeGuide) note.textContent = en() ? `Making a catalog with the flipbook · ${HomeGuide.count} pages` : `Cara membuat katalog dengan fitur flipbook · ${HomeGuide.count} halaman`;
+      if (window.HomeGuide) note.textContent = en() ? `Making a catalog with the flipbook · ${HomeGuide.catalog.count} pages` : `Cara membuat katalog dengan fitur flipbook · ${HomeGuide.catalog.count} halaman`;
       else note.textContent = labels[selected] ? name(selected) + (en() ? ' · 12 pages' : ' · 12 halaman') : en() ? 'Nivora Home catalog · 12 pages' : 'Katalog Nivora Home · 12 halaman';
       return;
     }
@@ -108,7 +108,10 @@
       closedCover.replaceChildren();
       const image = document.createElement('img'); image.src = 'assets/samples/catalog-3/page-01.webp'; image.alt = 'Journal sample cover'; image.className = 'hh-journal-cover'; closedCover.append(image);
     }
-    hero.querySelectorAll('.hh-cover-title strong').forEach(node => { node.removeAttribute('data-en'); node.textContent = sample.title[lang]; });
+    // the cover of the opened book too, even while the flipbook has it put away (the guides keep it as their first page)
+    const titles = new Set(hero.querySelectorAll('.hh-cover-title strong')), demoTitle = demoCover && demoCover.querySelector('.hh-cover-title strong');
+    if (demoTitle) titles.add(demoTitle);
+    titles.forEach(node => { node.removeAttribute('data-en'); node.textContent = sample.title[lang]; });
     const pages = hero.querySelectorAll('#hh-demo-book .hh-in:not(.hh-back)');
     pages.forEach((page,index) => {
       const title = page.querySelector('strong'), body = page.querySelector('span');
@@ -121,6 +124,8 @@
     document.querySelectorAll('[data-sample].hh-sample').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.sample === selected)));
     const notice = document.getElementById('hh-sample-notice'); notice.removeAttribute('data-en');
     notice.textContent = (en() ? 'Preview selected: ' : 'Contoh dipilih: ') + (labels[selected] ? name(selected) : sample.title[lang]);
+    // (owner, 7 Dec 2026) the "Buku" slot opens the guide to making an e-book (assets/home-guide.js)
+    if (selected === 'travel' && window.HomeGuide && HomeGuide.book) notice.textContent = en() ? `Making an e-book with AI · ${HomeGuide.book.count} pages` : `Cara membuat e-book dengan AI · ${HomeGuide.book.count} halaman`;
   }
   function select(event) {
     selected = event.currentTarget.dataset.sample; render();

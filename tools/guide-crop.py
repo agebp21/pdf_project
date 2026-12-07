@@ -15,6 +15,21 @@ CROPS = {
   'library':    ('9-library', (0, 64, 680, 510), 1.2),
   'share':      ('7-share',  (180, 120, 640, 480), 1.3),
   'copied':     ('8-copied', (180, 120, 640, 480), 1.3),
+  # "Cara membuat e-book" (the Buku slot): the real Buat Buku screens, taken by tools/guide-book-shots.cjs (1280x800 windows)
+  'book-new-a': ('b0-start',   (0, 0, 640, 480), 1.2),
+  'book-new-b': ('b1-cover',   (270, 90, 500, 375), 1.3),
+  'book-src-a': ('b0-start',   (280, 270, 500, 375), 1.3),
+  'book-src-b': ('b2-ide',     (280, 270, 500, 375), 1.3),
+  'book-out-a': ('b2-ide',     (280, 330, 500, 375), 1.3),
+  'book-out-b': ('b3-dialog',  (380, 195, 520, 390), 1.25),
+  'book-out-c': ('b3-rows',    (280, 400, 500, 375), 1.3),
+  'book-wr-b':  ('b4-written', (280, 400, 500, 375), 1.3),
+  'book-wr-c':  ('b4-written', (770, 360, 500, 375), 1.3),
+  'book-ed-a':  ('b4-written', (770, 95, 500, 375), 1.3),
+  'book-ed-b':  ('b5-pages',   (770, 95, 500, 375), 1.3),
+  'book-fb-a':  ('b4-written', (720, 425, 500, 375), 1.3),
+  'book-fb-b':  ('b6-flipbook', (0, 0, 1100, 825), 0.75),
+  'book-fb-c':  ('b8-chapter', (0, 0, 1100, 825), 0.75),
 }
 total = 0
 for lang in ('id', 'en'):

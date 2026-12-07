@@ -2,7 +2,10 @@
    laid out like the Nivora catalog sample, made of HTML pages so every page moves (a cursor works a small MyFlipbook) as soon
    as it shows. Content: the article "Cara Membuat Katalog Produk Digital (Flipbook) untuk UMKM" (articles.py). Styles:
    home-guide.css. The flipbook hides pages it isn't showing (display:none), so each page's animation starts again whenever
-   it appears. It is what the catalog slot ("interior", the Nivora thumbnail) opens: the owner wanted no slot of its own. */
+   it appears. It is what the catalog slot ("interior", the Nivora thumbnail) opens: the owner wanted no slot of its own.
+   The "Buku" slot ("travel", the Jelajah thumbnail) opens a second one (owner, 7 Dec 2026: "untuk buku ini kasih tutorial create ebook"):
+   how to make an e-book with Buat Buku (notebook.html?mode=book), also with the app's real screens (assets/guide/<id|en>/book-*.webp, taken by
+   tools/guide-book-shots.cjs); its page 1 is the cover the hero already shows for that slot. */
 (function () {
   'use strict';
   var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
@@ -32,7 +35,15 @@
     star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/>',
     refresh: '<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/>',
     focus: '<rect x="4" y="3" width="16" height="18" rx="1.5"/><rect x="7" y="6" width="10" height="8" rx="1"/><path d="M7 17.5h6"/>',
-    mark: '<path d="M6 3h12v18l-6-4-6 4z"/>'
+    mark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
+    bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+    spark: '<path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
+    pen: '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>',
+    search: '<circle cx="11" cy="11" r="6"/><path d="M16 16l4.5 4.5"/>',
+    save: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
+    list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+    swap: '<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>'
   };
   var icon = function (name, cls) { return '<svg class="' + (cls || 'gd-ic') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[name] + '</svg>'; };
   // the app's own screens (assets/guide/<id|en>/<name>.webp, taken from the real flipbook.html / library.html by tools/guide-shots.cjs)
@@ -67,11 +78,12 @@
     return s + '</span>';
   };
 
-  var head = function (no) {
+  var head = function (no, book) {
     return '<div class="gd-head"><span class="gd-brand"><img src="assets/img/logo-icon.png" alt="">MyFlipbook Pro</span>'
-      + '<span class="gd-meta">' + T('span', 'Panduan katalog', 'Catalog guide') + '<i></i>' + T('span', 'Halaman ' + no, 'Page ' + no) + '</span></div>';
+      + '<span class="gd-meta">' + (book ? T('span', 'Panduan e-book', 'E-book guide') : T('span', 'Panduan katalog', 'Catalog guide')) + '<i></i>' + T('span', 'Halaman ' + no, 'Page ' + no) + '</span></div>';
   };
   var foot = '<div class="gd-foot"><span>myflipbookpro.com</span>' + T('span', 'Dari PDF jadi katalog digital', 'From PDF to a digital catalog') + '</div>';
+  var footBook = '<div class="gd-foot"><span>myflipbookpro.com</span>' + T('span', 'Dari satu ide jadi e-book', 'From one idea to an e-book') + '</div>';
   var step = function (no, kid, ken, id, en, lid, len) {
     return '<div class="gd-top">' + T('p', kid, ken, 'gd-kicker') + '<h3 class="gd-h">' + (no ? '<b class="gd-no">' + no + '</b>' : '') + T('span', id, en) + '</h3>'
       + T('p', lid, len, 'gd-lead') + '</div>';
@@ -203,6 +215,126 @@
       + '<span class="gd-mark">' + icon('book') + '</span><p class="gd-url">myflipbookpro.com</p>']
   ];
 
+  // ---- "Cara membuat e-book" (the "Buku" slot): the real Buat Buku screens, a cursor that clicks, a ring on what it clicks
+  // pts: one {i: [x, y, ringLeft, ringTop, ringWidth, ringHeight], e: [...]} per click (percent of the screen; e: where the English screen differs)
+  var bkVars = function (pre, a) { return a ? '--' + pre + 'x:' + a[0] + '%;--' + pre + 'y:' + a[1] + '%;--' + pre + 'rx:' + a[2] + '%;--' + pre + 'ry:' + a[3] + '%;--' + pre + 'rw:' + a[4] + '%;--' + pre + 'rh:' + a[5] + '%;' : ''; };
+  var bk = function (shots, pts) {
+    var n = shots.length, out = '<div class="gd-art gs-art bk-art bk-n' + n + '" aria-hidden="true">';
+    shots.forEach(function (name, i) { out += gs(name, 'bk-' + 'abc'.charAt(i) + (i === n - 1 ? ' bk-last' : '')); });
+    pts.forEach(function (pt, i) {
+      if (!pt) return;
+      var v = bkVars('i', pt.i) + bkVars('e', pt.e);
+      out += '<span class="gs-ring bk-ring bk-r' + (i + 1) + '" style="' + v + '"></span>' + cursor.replace('class="gd-cur"', 'class="gd-cur bk-cur bk-k' + (i + 1) + '" style="' + v + '"');
+    });
+    return out + '</div>';
+  };
+  var lines = function (n) { var s = ''; for (var i = 0; i < n; i++) s += '<i class="tx"></i>'; return s; };
+  // a text page in miniature (a book of words, where the catalog's pages are tiles)
+  var tpage = function (n) { return '<b class="pg-h"></b>' + lines(n); };
+  var tspread = function (cls) {
+    return '<span class="' + cls + '"><span class="cv-page cv-l">' + tpage(7) + '</span><span class="cv-page cv-r">' + tpage(8) + '</span>'
+      + '<span class="cv-leaf"><span class="cv-face">' + tpage(6) + '</span><span class="cv-face cv-back">' + tpage(8) + '</span></span></span>';
+  };
+  var AN = [['cv', 'Sampul depan', 'Front cover', 'Judul, gambar, warna.', 'Title, picture, colour.'], ['pf', 'Kata Pengantar', 'Preface', 'Ditulis AI atau Anda.', 'By AI, or by you.'],
+    ['toc', 'Daftar Isi', 'Contents', 'Otomatis, bernomor halaman.', 'Automatic, with page numbers.'], ['ch', 'Bab', 'Chapters', 'Dari outline Anda.', 'From your outline.'],
+    ['rf', 'Daftar Pustaka', 'References', 'Otomatis dari sumber.', 'Automatic, from sources.'], ['bc', 'Sampul belakang', 'Back cover', 'Sinopsis, tentang penulis.', 'Synopsis, about the author.']];
+
+  var BOOK = [
+    // 2 title: an idea types itself into a prompt card, a book appears whose page keeps turning
+    ['gd-cover gd-ecover', '<div class="gd-head"><span class="gd-brand"><img src="assets/img/logo-icon.png" alt="">MyFlipbook Pro</span>'
+      + '<span class="gd-meta">' + T('span', 'Panduan untuk penulis', 'For writers') + '<i></i><span>2026</span></span></div>'
+      + T('p', 'Cara membuat', 'How to make an', 'gd-kicker')
+      + T('h2', 'E-book<br>dengan AI', 'E-book<br>with AI', 'gd-title') + T('p', 'di Buat Buku', 'with Make a Book', 'gd-sub') + '<span class="gd-rule"></span>'
+      + T('p', 'Dari satu ide menjadi buku lengkap: sampul, kata pengantar, daftar isi, dan bab-babnya. Anda tinggal memeriksa dan merapikan, lalu membagikannya sebagai flipbook.',
+        'From one idea to a complete book: cover, preface, contents and chapters. You only check and polish it, then share it as a flipbook.', 'gd-lead')
+      + '<div class="gd-art cv-art ec-art" aria-hidden="true"><span class="cv-pdf ec-prompt"><b>AI</b>' + lines(5) + '<em></em></span>' + tspread('cv-book') + '</div>'
+      + '<ol class="gd-steps n6">' + [['Buku baru', 'New book'], ['Ide &amp; sumber', 'Idea, sources'], ['Outline', 'Outline'], ['Tulis bab', 'Write'], ['Periksa', 'Check'], ['Flipbook', 'Flipbook']]
+        .map(function (st, i) { return '<li><b>0' + (i + 1) + '</b>' + T('span', st[0], st[1]) + '</li>'; }).join('') + '</ol>' + footBook],
+    // 3 what a book is made of: its six parts appear one after the other
+    ['gd-isi gd-an', head('03', 1) + step('', 'Sebelum mulai', 'Before you start', 'Satu buku, enam bagian', 'One book, six parts',
+      'Buat Buku menyiapkan semuanya. Anda cukup membawa idenya.', 'Make a Book prepares all of it. You only bring the idea.')
+      + '<div class="gd-art an-art" aria-hidden="true">' + AN.map(function (a, i) {
+        return '<span class="an-c" style="--i:' + i + '"><span class="an-pg an-' + a[0] + '">' + lines(4) + '</span><span class="an-t">' + T('b', a[1], a[2]) + T('small', a[3], a[4]) + '</span></span>';
+      }).join('') + '</div>'
+      + grid([['bulb', 'Satu ide cukup', 'One idea is enough', 'Topik, pembaca, jumlah bab, dan gaya tulisan.', 'Topic, readers, number of chapters and writing style.'],
+        ['file', 'PDF referensi', 'Reference PDFs', 'Opsional. Isi buku mengikuti sumber Anda.', 'Optional. The book follows your sources.'],
+        ['photo', 'Gambar sampul', 'Cover picture', 'Opsional. Atau pakai desain bawaan.', 'Optional. Or use the built-in design.'],
+        ['spark', 'Fitur AI', 'The AI features', 'Setiap permintaan AI memakai kredit paket Anda.', 'Each AI request uses credits from your plan.']]) + footBook],
+    // 4 step 01: Buku baru, the title, the front cover
+    ['gd-s1', head('04', 1) + step('01', 'Langkah pertama', 'Step one', 'Buat buku baru', 'Start a new book',
+      'Buka Buat Buku, tekan Buku baru, lalu ketik judulnya. Pilih sampul depan: tanpa sampul, gambar sendiri, atau desain bawaan.',
+      'Open Make a Book, press New book and type the title. Pick a front cover: none, your own picture, or the built-in design.')
+      + bk(['book-new-a', 'book-new-b'], [{i: [20.8, 25.8, 1.6, 23.1, 40.6, 7.1]}, {i: [54.2, 39.5, 43, 36.3, 24.6, 8.3], e: [54.6, 39.5, 43, 36.3, 25.4, 8.3]}])
+      + trio([['cover', 'Tanpa sampul', 'No cover', 'Langsung mulai menulis.', 'Start writing right away.'],
+        ['photo', 'Gambar', 'Image', 'Gambar tegak (A4) jadi sampul.', 'A portrait (A4) picture is the cover.'],
+        ['layout', 'Desain + gambar', 'Design + pictures', 'Judul, logo, subjudul, warna.', 'Title, logo, subtitle, colour.']]) + footBook],
+    // 5 step 02: the reading source and the idea
+    ['gd-s2', head('05', 1) + step('02', 'Langkah kedua', 'Step two', 'Ide dan sumber bacaan', 'Idea and sources',
+      'Tulis ide bukunya di kotak “Ingin membuat karya tentang apa?”, lalu tambahkan PDF referensi bila ada.',
+      'Describe the book in the “What would you like to create?” box, then add reference PDFs if you have them.')
+      + bk(['book-src-a', 'book-src-b'], [{i: [25.6, 21.9, 10.8, 18.4, 31.8, 8.8], e: [25.9, 21.9, 10.8, 18.4, 32.4, 8.8]}, {i: [49.2, 72.4, 7.8, 63.5, 85, 19.7]}])
+      + trio([['bulb', 'Tulis idenya', 'Write the idea', 'Topik, jumlah bab, dan gaya penulisan.', 'Topic, number of chapters and writing style.'],
+        ['file', 'Unggah PDF', 'Upload PDFs', 'Referensi Anda; Daftar Pustaka otomatis.', 'Your references; the list is automatic.'],
+        ['search', 'Cari literatur', 'Find literature', 'Cari artikel dan buku untuk jadi sumber.', 'Search articles and books to use as sources.']]) + footBook],
+    // 6 step 03: Buat outline dengan AI, the answer window, the chapter rows
+    ['gd-s3', head('06', 1) + step('03', 'Langkah ketiga', 'Step three', 'Buat outline dengan AI', 'Outline with AI',
+      'Tekan Buat outline dengan AI. Daftar bab muncul: pilih Tulis semua sekarang, atau Nanti untuk mengatur babnya dulu.',
+      'Press Create outline with AI. The chapter list appears: choose Write everything now, or Later to arrange the chapters first.')
+      + bk(['book-out-a', 'book-out-b', 'book-out-c'], [{i: [49.2, 90, 7.8, 86.4, 85, 9.1]}, {i: [31.6, 72.4, 16.3, 68.5, 32.7, 9.7], e: [31.6, 75.3, 16.3, 69.2, 32.7, 13.8]}])
+      + trio([['pen', 'Ubah judul bab', 'Edit chapter titles', 'Ketik, atau tekan ✨ untuk judul yang lebih jelas.', 'Type, or press ✨ for a clearer title.'],
+        ['swap', 'Atur urutan', 'Reorder', 'Tombol panah, atau seret babnya.', 'The arrow buttons, or drag a chapter.'],
+        ['plus', 'Tambah bagian', 'Add a section', 'Tambah bab, hapus yang tak perlu.', 'Add chapters, delete what you do not need.']]) + footBook],
+    // 7 step 04: Tulis dengan AI on a chapter (Selesai), its text in Edit teks
+    ['gd-s4', head('07', 1) + step('04', 'Langkah keempat', 'Step four', 'Tulis bab dengan AI', 'Write with AI',
+      'Tekan Tulis dengan AI di tiap bab. Bab ditandai Selesai, dan isinya muncul di Edit teks.',
+      'Press Write with AI on each chapter. The chapter is marked Done and its text appears in Edit text.')
+      + bk(['book-out-c', 'book-wr-b', 'book-wr-c'], [{i: [72.9, 9.4, 63, 5.9, 22, 8.8], e: [74, 9.4, 65.4, 5.9, 19.4, 8.8]}])
+      + trio([['spark', 'Satu per satu', 'One by one', 'Periksa tiap bab sebelum lanjut.', 'Review each chapter before you go on.'],
+        ['list', 'Tulis semua', 'Write all', 'Satu tombol untuk seluruh bab.', 'One button for every chapter.'],
+        ['pen', 'Kata Pengantar', 'Preface', 'Tulis Kata Pengantar dengan AI.', 'Write the preface with AI.']]) + footBook],
+    // 8 step 05: Edit teks, then Halaman
+    ['gd-s5', head('08', 1) + step('05', 'Langkah kelima', 'Step five', 'Periksa dan rapikan', 'Check and polish',
+      'Ubah tulisan langsung di Edit teks, lalu lihat tata letaknya di Halaman. Tambahkan gambar atau video bila perlu.',
+      'Change the text right in Edit text, then see the layout in Pages. Add pictures or videos if you like.')
+      + bk(['book-ed-a', 'book-ed-b'], [{i: [8.8, 7.2, 1.8, 4.3, 16.2, 7.7], e: [7.3, 7.2, 1.8, 4.3, 13.2, 7.7]}])
+      + trio([['pen', 'Edit teks', 'Edit text', 'Tebal, miring, daftar, rata teks.', 'Bold, italic, lists, alignment.'],
+        ['layout', 'Halaman', 'Pages', 'Halaman A4 seperti buku jadinya.', 'The A4 pages as the finished book.'],
+        ['photo', 'Gambar &amp; video', 'Pictures, videos', 'Sisipkan lewat + Gambar dan + Video.', 'Insert them with + Picture and + Video.']]) + footBook],
+    // 9 step 06: Jadikan Flipbook, the book in the reader
+    ['gd-s6', head('09', 1) + step('06', 'Langkah keenam', 'Step six', 'Jadikan flipbook', 'Make it a flipbook',
+      'Tekan Jadikan Flipbook: bukunya terbuka dan siap dibalik. Simpan ke My Library atau bagikan tautannya.',
+      'Press Make this document a flipbook and the book opens, ready to turn. Save it to My Library or share the link.')
+      + bk(['book-fb-a', 'book-fb-b', 'book-fb-c'], [{i: [52, 89.2, 38.2, 85.6, 29.8, 9.1], e: [60.1, 78.3, 38.2, 74.7, 46, 9.1]}, {i: [40.9, 95.2, 38.1, 94.5, 7.7, 3.2], e: [40.7, 95.2, 38.1, 94.5, 7.4, 3.2]}])
+      + trio([['file', 'DOCX &amp; PDF', 'DOCX and PDF', 'Unduh untuk disunting atau dicetak.', 'Download to edit or print.'],
+        ['cloud', 'My Library', 'My Library', 'Simpan di akun; paket Medium atau Pro.', 'Keep it in your account; Medium or Pro plan.'],
+        ['link', 'Bagikan tautan', 'Share the link', 'Tombol Bagikan di flipbook.', 'The Share button in the flipbook.']]) + footBook],
+    // 10 tips: a specific idea types itself in, then its details
+    ['gd-tips gd-tk', head('10', 1) + step('', 'Tips', 'Tips', 'Buku yang enak dibaca', 'A book worth reading',
+      'Empat kebiasaan kecil supaya hasilnya rapi.', 'Four small habits for a tidy result.')
+      + '<div class="gd-art tk-art" aria-hidden="true"><span class="tk-box">' + T('small', 'Ingin membuat karya tentang apa?', 'What would you like to create?')
+      + '<span class="tk-txt">' + T('span', 'Panduan wisata Yogyakarta untuk pemula, 6 bab', 'A beginner travel guide to Yogyakarta, 6 chapters') + '</span>'
+      + '<span class="tk-chips">' + T('em', '6 bab', '6 chapters') + T('em', 'Populer, mudah dipahami', 'Popular nonfiction') + T('em', '+ PDF referensi', '+ reference PDF') + '</span></span>'
+      + '<span class="tp-ok">✓</span></div>'
+      + grid([['bulb', 'Ide yang spesifik', 'A specific idea', 'Sebut pembaca, jumlah bab, dan gaya.', 'Name the readers, chapter count and style.'],
+        ['file', 'Sertakan referensi', 'Add references', 'Isi mengikuti sumber; pustaka otomatis.', 'The text follows your sources; references are automatic.'],
+        ['search', 'Periksa faktanya', 'Check the facts', 'AI bisa keliru: cek nama, angka, tanggal.', 'AI can be wrong: check names, numbers and dates.'],
+        ['save', 'Simpan sebelum pergi', 'Save before you leave', 'Draf ada di browser ini; simpan ke My Library.', 'The draft lives in this browser; save it to My Library.']]) + footBook],
+    // 11 what writers ask
+    ['gd-faq', head('11', 1) + step('', 'Pertanyaan umum', 'Common questions', 'Yang sering ditanyakan', 'What people ask',
+      'Tiga jawaban singkat sebelum Anda menerbitkan.', 'Three short answers before you publish.')
+      + '<div class="fq-list" aria-hidden="true">' + [
+        ['spark', 'Apakah AI menulis seluruh bukunya?', 'Does the AI write the whole book?', 'AI menyusun outline dan menulis tiap bab. Anda tetap memeriksa dan mengedit sebelum menerbitkan.', 'The AI drafts the outline and each chapter. You still check and edit before you publish.'],
+        ['save', 'Di mana bukunya tersimpan?', 'Where is my book kept?', 'Draf tersimpan di browser ini. Simpan ke My Library (paket Medium atau Pro) agar bisa dibuka lagi dari akun Anda.', 'The draft is kept in this browser. Save it to My Library (Medium or Pro plan) to open it again from your account.'],
+        ['file', 'Bisa disunting di Word?', 'Can I edit it in Word?', 'Bisa. Tekan DOCX untuk mengunduh buku sebagai dokumen Word.', 'Yes. Press DOCX to download the book as a Word document.']
+      ].map(function (q, i) { return '<div class="fq-row" style="--i:' + i + '"><span class="gd-dot">' + icon(q[0]) + '</span><span>' + T('b', q[1], q[2]) + T('small', q[3], q[4]) + '</span></div>'; }).join('') + '</div>' + footBook],
+    // 12 back cover
+    ['gd-back', '<div class="gd-head"><span class="gd-brand"><img src="assets/img/logo-icon.png" alt="">MyFlipbook Pro</span></div>'
+      + T('h2', 'Siap menulis e-book pertama Anda?', 'Ready to write your first e-book?', 'gd-title')
+      + T('p', 'Cukup satu ide. Outline, bab, dan flipbook-nya dibantu AI.', 'One idea is enough. The outline, the chapters and the flipbook come with the AI’s help.', 'gd-lead')
+      + '<span class="gd-ctas"><a class="gd-cta" href="notebook.html?mode=book">' + T('span', 'Buat e-book', 'Make an e-book') + '</a></span>'
+      + '<span class="gd-mark">' + icon('book') + '</span><p class="gd-url">myflipbookpro.com</p>']
+  ];
+
   function build(spec) {
     var page = document.createElement('div');
     page.className = 'hh-page hh-guide-page';
@@ -223,21 +355,30 @@
     link.href = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400&display=swap';
     document.head.appendChild(link);
   }
-  window.HomeGuide = {
-    count: PAGES.length + 1,                 // the Nivora cover, then the guide's pages
-    pages: function () {
-      font();
-      // (owner, 7 Dec 2026: "cover sama kaya thumbnail lainnya") page 1 is the cover of the thumbnail, the Nivora catalog;
-      // the guide's own title page is page 2
-      var cover = document.createElement('div'); cover.className = 'hh-page hh-catalog-page'; cover.dataset.density = 'soft';
-      var image = document.createElement('img'); image.src = 'assets/samples/catalog-1/page-01.webp'; image.alt = 'Nivora Home · 1'; image.decoding = 'async'; cover.appendChild(image);
-      var list = [cover].concat(PAGES.map(function (spec) { return build(spec); }));
-      list[list.length - 1].dataset.density = 'hard';
-      return list;
-    },
-    font: font,
-    relabel: function (pages) { pages.forEach(function (p) { if (window.I18N && I18N.both) I18N.both(p); gsPaint(p); }); }
+  // the pages of a guide: `first` is page 1 (the cover of the thumbnail), then the guide's own pages; the last one is the hard back cover
+  var make = function (specs, first) {
+    font();
+    var list = [first].concat(specs.map(function (spec) { return build(spec); }));
+    list[list.length - 1].dataset.density = 'hard';
+    return list;
   };
-  var thumb = document.querySelector('.hh-sample[data-sample="interior"]');
-  if (thumb) ['pointerenter', 'focus', 'touchstart'].forEach(function (ev) { thumb.addEventListener(ev, font, {once: true, passive: true}); });
+  // (owner, 7 Dec 2026: "cover sama kaya thumbnail lainnya") page 1 is the cover of the thumbnail, the Nivora catalog;
+  // the guide's own title page is page 2
+  var catalogCover = function () {
+    var cover = document.createElement('div'); cover.className = 'hh-page hh-catalog-page'; cover.dataset.density = 'soft';
+    var image = document.createElement('img'); image.src = 'assets/samples/catalog-1/page-01.webp'; image.alt = 'Nivora Home · 1'; image.decoding = 'async'; cover.appendChild(image);
+    return cover;
+  };
+  window.HomeGuide = {
+    // the catalog slot ("interior")
+    catalog: { count: PAGES.length + 1, pages: function () { return make(PAGES, catalogCover()); } },
+    // the "Buku" slot ("travel"): page 1 is the book cover the hero already has for it (home-hero.js hands it over)
+    book: { count: BOOK.length + 1, pages: function (cover) { return make(BOOK, cover); } },
+    font: font,
+    relabel: function (pages) { pages.forEach(function (p) { if (!p.classList.contains('hh-guide-page')) return; if (window.I18N && I18N.both) I18N.both(p); gsPaint(p); }); }
+  };
+  ['interior', 'travel'].forEach(function (slot) {
+    var thumb = document.querySelector('.hh-sample[data-sample="' + slot + '"]');
+    if (thumb) ['pointerenter', 'focus', 'touchstart'].forEach(function (ev) { thumb.addEventListener(ev, font, {once: true, passive: true}); });
+  });
 })();

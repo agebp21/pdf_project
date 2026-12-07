@@ -7,20 +7,23 @@
   var hero = demo.closest('.hh');
   var flip = null, loading = null, opener = null, settle = null, busy = false, tools = null;
   var originalPages = null, catalogPages = null, magazinePages = null, journalPages = null, showingCatalog = false, showingMagazine = false, showingJournal = false, activeSampleId = '', uploadedPages = {};
-  var guidePages = null, showingGuide = false;          // the catalog slot's guide (assets/home-guide.js)
+  var guidePages = {}, showingGuide = '';          // the guides of the catalog slot and the "Buku" slot (assets/home-guide.js): '' | 'catalog' | 'book'
   function applySample() {
     if (!flip || busy) return;
     var uploaded = window.HomeSampleOverrides && window.HomeSampleOverrides[hero.dataset.sample];
     // (owner, 5 Dec 2026: "ini slotnya katalog, jangan ditambah") the catalog slot opens the moving guide to making a
     // catalog (assets/home-guide.js) instead of a slot of its own; a PDF the admin put in that slot still comes first
-    var guide = hero.dataset.sample === 'interior' && !uploaded && !!window.HomeGuide;
+    // (owner, 7 Dec 2026: "untuk buku ini kasih tutorial create ebook") the "Buku" slot opens the guide to making an e-book, whose
+    // first page is the book cover the hero already shows for it
+    var guideKind = hero.dataset.sample === 'interior' ? 'catalog' : hero.dataset.sample === 'travel' ? 'book' : '';
+    var guide = !uploaded && !!window.HomeGuide && guideKind && HomeGuide[guideKind] ? guideKind : '';
     var catalog = hero.dataset.sample === 'interior' && !guide;
     var magazine = hero.dataset.sample === 'magazine';
     var journal = hero.dataset.sample === 'journal';
     var sampleId = uploaded ? uploaded.id : '';
     if (catalog === showingCatalog && magazine === showingMagazine && journal === showingJournal && guide === showingGuide && sampleId === activeSampleId) return;
-    if (guide && !guidePages) guidePages = HomeGuide.pages();
-    if (guide) HomeGuide.relabel(guidePages);          // in the language chosen since they were made
+    if (guide && !guidePages[guide]) guidePages[guide] = HomeGuide[guide].pages(originalPages && originalPages[0]);
+    if (guide) HomeGuide.relabel(guidePages[guide]);          // in the language chosen since they were made
     if (tools) tools.pause();
     if (uploaded && !uploadedPages[sampleId]) {
       var list = [];
@@ -63,8 +66,8 @@
       var journalBack = document.createElement('div'); journalBack.className = 'hh-page hh-back hh-sample-back'; journalBack.dataset.density = 'hard';
       journalPages.push(journalBack);
     }
-    showingCatalog = catalog || !!uploaded || guide; showingMagazine = magazine; showingJournal = journal; showingGuide = guide; activeSampleId = sampleId;
-    flip.updateFromHtml(guide ? guidePages : uploaded ? uploadedPages[sampleId] : catalog ? catalogPages : magazine ? magazinePages : journal ? journalPages : originalPages);
+    showingCatalog = catalog || !!uploaded || !!guide; showingMagazine = magazine; showingJournal = journal; showingGuide = guide; activeSampleId = sampleId;
+    flip.updateFromHtml(guide ? guidePages[guide] : uploaded ? uploadedPages[sampleId] : catalog ? catalogPages : magazine ? magazinePages : journal ? journalPages : originalPages);
     flip.turnToPage(0); if (settle) settle(); status();
   }
   var EN = function () { return window.I18N && I18N.get && I18N.get() === 'en'; };
