@@ -73,17 +73,6 @@
       note.textContent = name(selected) + ' · ' + override.pages + (en() ? ' pages' : ' halaman');
       return;
     }
-    // The catalog slot opens the guide to making a catalog (assets/home-guide.js): its own pages, which move; the closed
-    // book shows its cover, still. The thumbnail stays the Nivora catalog.
-    if (selected === 'interior' && window.HomeGuide) {
-      hero.dataset.sample = selected;
-      if (closedCover && window.HomeGuide) closedCover.innerHTML = HomeGuide.coverHtml();
-      document.querySelectorAll('.hh-sample').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.sample === selected)));
-      const note = document.getElementById('hh-sample-notice'); note.removeAttribute('data-en');
-      const pages = window.HomeGuide ? HomeGuide.count : 10;
-      note.textContent = en() ? `Making a catalog with the flipbook · ${pages} pages` : `Cara membuat katalog dengan fitur flipbook · ${pages} halaman`;
-      return;
-    }
     const sample = samples[selected], lang = en() ? 1 : 0;
     hero.dataset.sample = selected;
     if (demoCover) {
@@ -103,7 +92,11 @@
         const image = document.createElement('img'); image.src = 'assets/samples/catalog-1/page-01.webp'; image.alt = 'Nivora Home furniture catalog'; image.className = 'hh-catalog-cover'; closedCover.append(image);
       }
       document.querySelectorAll('.hh-sample').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.sample === selected)));
-      const note = document.getElementById('hh-sample-notice'); note.removeAttribute('data-en'); note.textContent = labels[selected] ? name(selected) + (en() ? ' · 12 pages' : ' · 12 halaman') : en() ? 'Nivora Home catalog · 12 pages' : 'Katalog Nivora Home · 12 halaman';
+      const note = document.getElementById('hh-sample-notice'); note.removeAttribute('data-en');
+      // (owner, 5 Dec 2026) the catalog slot opens the guide to making a catalog (assets/home-guide.js); (7 Dec) its cover is the
+      // thumbnail's: the Nivora catalog cover, then the guide's own pages
+      if (window.HomeGuide) note.textContent = en() ? `Making a catalog with the flipbook · ${HomeGuide.count} pages` : `Cara membuat katalog dengan fitur flipbook · ${HomeGuide.count} halaman`;
+      else note.textContent = labels[selected] ? name(selected) + (en() ? ' · 12 pages' : ' · 12 halaman') : en() ? 'Nivora Home catalog · 12 pages' : 'Katalog Nivora Home · 12 halaman';
       return;
     }
     if (closedCover && closedCover.querySelector('.hh-catalog-cover,.hh-magazine-cover,.hh-journal-cover,.hh-upload-cover,.gd')) closedCover.innerHTML = originalCover;

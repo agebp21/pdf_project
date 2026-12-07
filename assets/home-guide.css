@@ -61,7 +61,7 @@
 .gd-cover .gd-lead{max-width:78%;font-size:1.72cqh}
 .cv-pdf{position:absolute;left:10%;top:15%;width:23%;height:70%;overflow:hidden;padding:1.4cqh 1.2cqh;background:#fff;box-shadow:0 1.2cqh 2.4cqh #3a2f2018;animation:cvPdf 6s ease-in-out infinite}
 .cv-pdf>b{display:inline-block;margin-bottom:1cqh;padding:.3cqh .8cqh;border-radius:.4cqh;background:var(--red);color:#fff;font-size:1.15cqh;font-weight:800}
-.cv-book,.pk-spread{position:absolute;perspective:140cqh}
+.cv-book{position:absolute;perspective:140cqh}
 .cv-book{left:42%;top:15%;width:48%;height:70%}
 .cv-page,.cv-face{position:absolute;top:0;width:50%;height:100%;padding:1.6cqh 1.3cqh;background:#FFFDF8;overflow:hidden}
 .cv-page.cv-l{left:0;border-right:1px solid #E6DFD1;box-shadow:-.8cqh 1cqh 2cqh #3a2f2014}
@@ -92,14 +92,9 @@
 @keyframes isPrice{0%,30%{opacity:0;transform:scale(.4)}36%{opacity:1;transform:scale(1.25)}40%,90%{opacity:1;transform:none}97%,100%{opacity:0}}
 @keyframes isWa{0%,48%{opacity:0;transform:translateY(1.5cqh)}56%,90%{opacity:1;transform:none}97%,100%{opacity:0}}
 
-/* (owner, 5 Dec 2026: "perasaan UI nya kita ga ada yang kaya gini") What the pages show of the app is the app: the cream sidebar,
-   the orange button, the card with the dark outline and its offset shadow, the pill buttons of the reader, with the words
-   they carry in flipbook.html. Colours and radii are read off the real page. */
-.ui-side{display:flex;flex-direction:column;gap:.4cqh;padding:1.2cqh;border:1px solid #E7DFCF;border-radius:1.4cqh;background:#FFFDF6;box-shadow:0 1cqh 2.4cqh #3a2f2012;
-  font-size:1.45cqh;font-weight:500;color:#1C1917}
-.ui-side small{padding:0 .8cqh .3cqh;font-size:1.15cqh;font-weight:600;color:#78716C}
-.ui-add{display:block;padding:1cqh 1.2cqh;border-radius:1cqh;background:linear-gradient(#FF7A45,#FF5C28);color:#fff;font-weight:700}
-.ui-it{display:block;padding:.9cqh 1.2cqh;border-radius:1cqh}
+/* (owner, 5-7 Dec 2026: "UI-nya semua persis di flipbook") Steps 02-05 show the app itself: screens taken from the real flipbook.html and
+   library.html (assets/guide/<id|en>/*.webp, made by tools/guide-shots.cjs); the pages only move a cursor, a ring, a camera and the
+   change from one screen to the next over them. */
 .fc{display:flex;align-items:center;gap:.8cqh;padding:.9cqh 1.2cqh;border:1px solid #E2DBCD;border-radius:.8cqh;background:#fff;box-shadow:0 1cqh 2.4cqh #3a2f2026;
   white-space:nowrap;font-size:1.25cqh;font-weight:700;color:var(--ink)}
 .fc b{padding:.25cqh .5cqh;border-radius:.3cqh;background:var(--red);color:#fff;font-size:1cqh}
@@ -122,99 +117,65 @@
 @keyframes pfOk{0%,50%{transform:scale(0)}56%{transform:scale(1.25)}60%,92%{transform:scale(1)}98%,100%{transform:scale(0)}}
 @keyframes pfNote{0%,56%{opacity:0}64%,92%{opacity:1}98%,100%{opacity:0}}
 
-/* 4 step 02: Tambah sumber, then its card with the file dropped in */
-.tb-side{position:absolute;left:4%;top:8%;width:36%}
-.tb-add{animation:tbAdd 8s infinite}
-.tb-dim{position:absolute;inset:0;background:#1C191773;animation:tbShow 8s infinite}
-.tb-modal{position:absolute;left:20%;right:4%;top:8%;display:flex;flex-direction:column;align-items:center;gap:1cqh;padding:1.8cqh 1.8cqh 1.6cqh;border:1px solid #1C1917;border-radius:2.2cqh;
-  background:#fff;box-shadow:.6cqh .6cqh 0 #1C1917;animation:tbModal 8s infinite}
-.tb-x{position:absolute;right:1.6cqh;top:1cqh;font-size:2cqh;line-height:1;color:#1C1917}
-.tb-t{display:block;text-align:center;font-size:2.15cqh;line-height:1.2;font-weight:700;color:#1C1917}
-.tb-t i{font-style:normal;background:linear-gradient(90deg,#FF5C28,#D12FB6);-webkit-background-clip:text;background-clip:text;color:transparent}
-.tb-link{align-self:stretch;display:flex;align-items:center;gap:1cqh;padding:.8cqh .8cqh .8cqh 1.4cqh;border-radius:99px;background:#F0EEE9;font-size:1.2cqh;color:#78716C}
-.tb-link em{display:grid;place-items:center;flex:none;width:2.6cqh;height:2.6cqh;margin-left:auto;border-radius:50%;background:#fff;font-style:normal;color:#1C1917}
-.tb-src{display:flex;gap:1cqh}
-.tb-src span{padding:.7cqh 1.6cqh;border:1px solid #1C1917;border-radius:99px;font-size:1.3cqh;font-weight:700;color:#1C1917}
-.tb-drop{align-self:stretch;display:grid;place-items:center;padding:1.1cqh;border:2px dashed #D6CFBF;border-radius:1.5cqh;text-align:center;font-size:1.15cqh;color:#78716C;animation:tbDrop 8s infinite}
-.tb-idle,.tb-done{grid-area:1/1}
-.tb-idle{animation:tbIdle 8s infinite}
-.tb-done{opacity:0;font-weight:700;color:var(--green);animation:tbDone 8s infinite}
-.tb-drag{position:absolute;left:44%;top:69%;z-index:3;opacity:0;animation:tbDrag 8s cubic-bezier(.45,0,.25,1) infinite}
-.tb-drag .gd-cur{left:76%;top:56%}
-.tb-cur{left:20%;top:21%;opacity:0;animation:tbCur 8s ease-in-out infinite}
-@keyframes tbAdd{0%,16%{transform:none}18%{transform:scale(.95)}21%,100%{transform:none}}
-@keyframes tbShow{0%,19%{opacity:0}24%,90%{opacity:1}96%,100%{opacity:0}}
-@keyframes tbModal{0%,19%{opacity:0;transform:translateY(1.5cqh) scale(.96)}25%,90%{opacity:1;transform:none}96%,100%{opacity:0;transform:translateY(1.5cqh) scale(.96)}}
-@keyframes tbDrop{0%,56%{border-color:#D6CFBF;background:#fff}60%,90%{border-color:var(--green);background:#EEF5EE}96%,100%{border-color:#D6CFBF;background:#fff}}
-@keyframes tbIdle{0%,56%{opacity:1}60%,90%{opacity:0}96%,100%{opacity:1}}
-@keyframes tbDone{0%,56%{opacity:0}60%,90%{opacity:1}96%,100%{opacity:0}}
-@keyframes tbDrag{0%,30%{opacity:0;transform:translate(26cqw,12cqh)}36%{opacity:1;transform:translate(24cqw,10cqh)}54%{opacity:1;transform:none}58%{opacity:1;transform:translateY(.5cqh)}66%,100%{opacity:0;transform:translateY(.5cqh) scale(.7)}}
-@keyframes tbCur{0%{opacity:0;transform:translate(24cqw,12cqh)}8%{opacity:1}16%{opacity:1;transform:none}18%{opacity:1;transform:scale(.88)}20%{opacity:1;transform:none}28%,100%{opacity:0}}
+/* the screens */
+.gs-art{flex:none;aspect-ratio:4/3;background:#EFEADF}
+.gs{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;user-select:none;pointer-events:none}
+.gs-cam{position:absolute;inset:0;transform-origin:52% 100%}
+.gs-cam .gs{opacity:1}
+.gs-cam .gd-cur{scale:.45;transform-origin:0 0}
+.gs-ring{position:absolute;border:1px solid var(--green);border-radius:99px;opacity:0;box-shadow:0 0 0 1px #fff9}
 
-/* 5 step 03: the book on the stage; the real buttons turn a page, then full screen */
-.pk-top{position:absolute;left:5%;right:5%;top:4%;display:flex;justify-content:space-between;align-items:baseline;font-size:1.4cqh}
-.pk-top b{font-weight:600;color:#1C1917}
-.pk-st{display:grid;text-align:right;font-size:1.2cqh;font-weight:500;color:#78716C}
-.pk-s1,.pk-s2{grid-area:1/1}
-.pk-s1{animation:pkS1 8s infinite}
-.pk-s2{opacity:0;animation:pkS2 8s infinite}
-.pk-spread{left:20%;right:20%;top:15%;bottom:27%;animation:pkSpread 8s ease-in-out infinite}
-.pk-spread .cv-leaf{animation:pkLeaf 8s ease-in-out infinite}
-.pk-bar{position:absolute;left:3%;right:3%;bottom:5%;display:flex;align-items:center;justify-content:space-between;gap:.4cqh;padding:.7cqh 1.2cqh;border-radius:99px;background:#fff;
-  box-shadow:0 .8cqh 2cqh #3a2f2024;white-space:nowrap;font-size:1.2cqh;font-weight:500;color:#1C1917}
-.pk-bar>span{padding:.8cqh 1cqh;border-radius:99px}
-.pk-next{display:grid}
-.pk-n1,.pk-n2{grid-area:1/1;text-align:center}
-.pk-n1{animation:pkN1 8s infinite}
-.pk-n2{opacity:0;animation:pkN2 8s infinite}
-.pk-bar .pk-fs{background:linear-gradient(135deg,#FF7843,#FF4F1C);color:#fff;font-weight:700;animation:pkFs 8s infinite}
-.pk-ring{position:absolute;right:3.2%;bottom:4.4%;width:21%;height:5.6cqh;border:2px solid var(--green);border-radius:99px;opacity:0;animation:pkRing 8s infinite}
-.pk-art .gd-cur{left:36%;top:88%;opacity:0;animation:pkCur 8s ease-in-out infinite}
-@keyframes pkS1{0%,38%{opacity:1}42%,92%{opacity:0}98%,100%{opacity:1}}
-@keyframes pkS2{0%,38%{opacity:0}42%,92%{opacity:1}98%,100%{opacity:0}}
-@keyframes pkN1{0%,38%{opacity:1}42%,92%{opacity:0}98%,100%{opacity:1}}
-@keyframes pkN2{0%,38%{opacity:0}42%,92%{opacity:1}98%,100%{opacity:0}}
-@keyframes pkLeaf{0%,34%{transform:rotateY(0)}54%,100%{transform:rotateY(-180deg)}}
-@keyframes pkSpread{0%,70%{transform:none}78%,90%{transform:scale(1.12)}100%{transform:none}}
-@keyframes pkFs{0%,66%{transform:none}68%{transform:scale(.93)}72%,100%{transform:none}}
-@keyframes pkRing{0%,66%{opacity:0;transform:scale(.85)}70%{opacity:1}84%,100%{opacity:0;transform:scale(1.25)}}
-@keyframes pkCur{0%{opacity:0;transform:translate(-16cqw,10cqh)}8%{opacity:1}28%{opacity:1;transform:none}31%{transform:scale(.88)}34%{transform:none}52%{transform:none}
-  64%{transform:translate(38cqw,0)}67%{transform:translate(38cqw,0) scale(.88)}70%{transform:translate(38cqw,0)}86%{opacity:1;transform:translate(38cqw,0)}94%,100%{opacity:0;transform:translate(40cqw,2cqh)}}
+/* 4 step 02: the sidebar, the window, the file over the box, then "12 halaman siap." in the sidebar */
+.ga-a{animation:gaA 8s infinite}
+.ga-b{animation:gaB 8s infinite}
+.ga-c{animation:gaC 8s infinite}
+.ga-d{animation:gaD 8s infinite}
+.ga-chip{position:absolute;left:30%;top:62%;z-index:3;opacity:0;animation:gaChip 8s cubic-bezier(.45,0,.25,1) infinite}
+.ga-chip .gd-cur{left:78%;top:58%}
+.ga-cur{left:33%;top:17.5%;opacity:0;animation:gaCur 8s ease-in-out infinite}
+@keyframes gaA{0%,22%{opacity:1}24%,92%{opacity:0}98%,100%{opacity:1}}
+@keyframes gaB{0%,22%{opacity:0}25%,68%{opacity:1}71%,100%{opacity:0}}
+@keyframes gaC{0%,50%{opacity:0}53%,64%{opacity:1}68%,100%{opacity:0}}
+@keyframes gaD{0%,68%{opacity:0}73%,92%{opacity:1}98%,100%{opacity:0}}
+@keyframes gaChip{0%,34%{opacity:0;transform:translate(22cqw,9cqh)}38%{opacity:1;transform:translate(20cqw,8cqh)}50%{opacity:1;transform:none}54%{opacity:1;transform:translateY(.4cqh)}62%,100%{opacity:0;transform:translateY(.4cqh) scale(.7)}}
+@keyframes gaCur{0%{opacity:0;transform:translate(22cqw,12cqh)}8%{opacity:1}16%{opacity:1;transform:none}19%{transform:scale(.88)}21%{transform:none}27%,100%{opacity:0}}
 
-/* 6 step 04: Simpan ke My Library; its note, and the book goes to Perpustakaan Saya */
-.sv-side{position:absolute;left:4%;top:7%;width:46%}
-.sv-save{background:#FFF1E8;animation:svSave 8s infinite}
-.sv-note{display:block;margin-top:.5cqh;padding:.2cqh .8cqh;font-style:normal;font-size:1.2cqh;font-weight:600;color:var(--green);animation:svNote 8s infinite}
-.sv-nav{position:absolute;left:4%;right:4%;bottom:7%;display:flex;align-items:center;gap:.6cqh;padding:.8cqh 1cqh;border-radius:1cqh;background:#fff;box-shadow:0 .8cqh 2cqh #3a2f2018;
-  font-size:1.3cqh;font-weight:600;color:#1C1917}
-.sv-nav>span{padding:.8cqh 1.2cqh;border-radius:99px;white-space:nowrap}
-.sv-on{background:#1B3A30;color:#fff}
-.sv-lib{margin-left:auto;background:#EFE9DB;animation:svLib 8s infinite}
-.sv-book{position:absolute;left:34%;top:44%;display:flex;align-items:flex-end;width:5cqh;height:7cqh;padding:.8cqh;border-radius:.3cqh .8cqh .8cqh .3cqh;background:#1B3A30;
-  box-shadow:.4cqh .6cqh 1.4cqh #3a2f2030;opacity:0;animation:svBook 8s cubic-bezier(.4,0,.2,1) infinite}
-.sv-book i{display:block;width:100%;height:1cqh;background:#F2EDE2;opacity:.85}
-.sv-ring{position:absolute;right:3%;bottom:6%;width:34%;height:6cqh;border:2px solid var(--green);border-radius:99px;opacity:0;animation:svRing 8s infinite}
-.sv-art .gd-cur{left:22%;top:24%;opacity:0;animation:svCur 8s ease-in-out infinite}
-@keyframes svSave{0%,18%{background:transparent;transform:none}20%{transform:scale(.97)}24%,92%{background:#FFF1E8;transform:none}98%,100%{background:transparent;transform:none}}
-@keyframes svNote{0%,24%{opacity:0;transform:translateY(-.6cqh)}30%,92%{opacity:1;transform:none}98%,100%{opacity:0}}
-@keyframes svBook{0%,32%{opacity:0;transform:none}36%{opacity:1;transform:none}62%{opacity:1;transform:translate(30cqw,17cqh) scale(.55)}70%,100%{opacity:0;transform:translate(30cqw,17cqh) scale(.3)}}
-@keyframes svRing{0%,60%{opacity:0;transform:scale(.92)}64%{opacity:.9}78%,100%{opacity:0;transform:scale(1.15)}}
-@keyframes svLib{0%,60%{background:transparent}66%,92%{background:#EFE9DB}98%,100%{background:transparent}}
-@keyframes svCur{0%{opacity:0;transform:translate(12cqw,10cqh)}8%{opacity:1}16%{opacity:1;transform:none}19%{transform:scale(.88)}22%{transform:none}34%{opacity:1}44%,100%{opacity:0;transform:translate(6cqw,6cqh)}}
+/* 5 step 03: the camera goes to the buttons under the book; the page turns; full screen is pressed */
+.gs-read .gs-cam{animation:grCam 8s ease-in-out infinite}
+.gr-b{animation:grB 8s infinite}
+.gr-r1{left:40.2%;top:94%;width:8%;height:4%;animation:grRing1 8s infinite}
+.gr-r2{left:56.8%;top:94%;width:8%;height:4%;animation:grRing2 8s infinite}
+.gr-cur{left:43.6%;top:95.7%;opacity:0;animation:grCur 8s ease-in-out infinite}
+@keyframes grCam{0%,6%{transform:none}20%,70%{transform:scale(2.2)}84%,100%{transform:none}}
+@keyframes grB{0%,34%{opacity:0}37%,92%{opacity:1}98%,100%{opacity:0}}
+@keyframes grRing1{0%,26%{opacity:0;transform:scale(.9)}30%{opacity:1}38%,100%{opacity:0;transform:scale(1.15)}}
+@keyframes grRing2{0%,58%{opacity:0;transform:scale(.9)}62%{opacity:1}70%,100%{opacity:0;transform:scale(1.15)}}
+@keyframes grCur{0%,14%{opacity:0;left:40%;top:98.5%;transform:none}20%{opacity:1;left:43.6%;top:95.7%}25%{transform:none}27%{transform:scale(.85)}29%{transform:none}38%{left:43.6%;top:95.7%}
+  50%{left:60.3%;top:95.7%}56%{transform:none}58%{transform:scale(.85)}60%{transform:none}66%{opacity:1}72%,100%{opacity:0;left:60.3%;top:95.7%;transform:none}}
 
-/* 7 step 05: Bagikan, the card with the link and Salin tautan, then the link in a chat */
-.sh-top{position:absolute;right:5%;top:5%}
-.sh-btn{display:inline-block;padding:.8cqh 1.6cqh;border:1px solid #E7DFCF;border-radius:99px;background:#fff;font-size:1.3cqh;font-weight:700;color:#1C1917;animation:shBtn 10s infinite}
-.sh-pop{position:absolute;left:12%;right:12%;top:22%;display:flex;flex-direction:column;gap:1cqh;padding:1.8cqh;border:1.5px solid #1C1917;border-radius:2.2cqh;background:#fff;
-  box-shadow:.6cqh .6cqh 0 #1C1917;opacity:0;animation:shPop 10s infinite}
-.sh-pop>b{display:block;text-align:center;font-size:1.9cqh;font-weight:600;color:#1C1917}
-.sh-url{display:block;padding:.9cqh 1.2cqh;border:1.5px solid #1C1917;border-radius:1.2cqh;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  font:1.15cqh/1.4 ui-monospace,Consolas,monospace;color:#1C1917}
-.sh-copy{display:grid;padding:1cqh;border-radius:1cqh;background:linear-gradient(#FF7A45,#FF5C28);color:#fff;text-align:center;font-size:1.35cqh;font-weight:700}
-.sh-c1,.sh-c2{grid-area:1/1}
-.sh-c1{animation:shC1 10s infinite}
-.sh-c2{margin:-1cqh;padding:1cqh;border-radius:1cqh;background:#1A3C34;opacity:0;animation:shC2 10s infinite}
-.sh-close{display:block;padding:.9cqh;border:1px solid #1C1917;border-radius:1cqh;text-align:center;font-size:1.25cqh;font-weight:600;color:#1C1917}
+/* 6 step 04: the sidebar before and after saving, then Perpustakaan Saya */
+.gv-a{opacity:1}
+.gv-b{animation:gvB 8s infinite}
+.gv-c{transform-origin:35% 55%;animation:gvC 8s infinite}
+.gv-cur{left:62%;top:70%;opacity:0;animation:gvCur 8s ease-in-out infinite}
+@keyframes gvB{0%,24%{opacity:0}26%,50%{opacity:1}52%,100%{opacity:0}}
+@keyframes gvC{0%,50%{opacity:0;transform:none}55%{opacity:1;transform:none}92%{opacity:1;transform:scale(1.12)}98%{opacity:0;transform:scale(1.12)}100%{opacity:0;transform:none}}
+@keyframes gvCur{0%{opacity:0;left:62%;top:70%}8%{opacity:1}18%{left:33.9%;top:49.1%;transform:none}21%{transform:scale(.88)}24%{transform:none}30%{left:33.9%;top:49.1%}
+  42%{left:33.9%;top:56.4%}46%{transform:none}48%{transform:scale(.88)}51%{transform:none;opacity:1}54%,100%{opacity:0;left:33.9%;top:56.4%}}
+
+/* 7 step 05: the camera goes to Bagikan; the window with the link and Salin tautan; then the link in a chat */
+.gh-cam{transform-origin:80% 0;animation:ghCam 10s ease-in-out infinite}
+.gh-ring{left:64.3%;top:1.6%;width:10.8%;height:5.6%;animation:ghRing 10s infinite}
+.gh-cur{left:69.2%;top:4.2%;opacity:0;animation:ghCur 10s ease-in-out infinite}
+.gh-b{animation:ghB 10s infinite}
+.gh-c{animation:ghC 10s infinite}
+.gh-cur2{left:48.9%;top:45.5%;opacity:0;animation:ghCur2 10s ease-in-out infinite}
+@keyframes ghCam{0%,4%{transform:none;opacity:1}12%,18%{transform:scale(2.2)}24%,44%{transform:none;opacity:1}50%,92%{transform:none;opacity:0}98%,100%{transform:none;opacity:1}}
+@keyframes ghRing{0%,11%{opacity:0;transform:scale(.9)}14%{opacity:1}22%,100%{opacity:0;transform:scale(1.15)}}
+@keyframes ghCur{0%{opacity:0;left:76%;top:12%}4%{opacity:1}10%{left:69.2%;top:4.2%;transform:none}12%{transform:scale(.85)}14%{transform:none}22%{opacity:1}24%,100%{opacity:0;left:69.2%;top:4.2%}}
+@keyframes ghB{0%,24%{opacity:0}28%,42%{opacity:1}46%,100%{opacity:0}}
+@keyframes ghC{0%,34%{opacity:0}36%,42%{opacity:1}46%,100%{opacity:0}}
+@keyframes ghCur2{0%,26%{opacity:0;left:62%;top:60%}30%{opacity:1}33%{left:48.9%;top:45.5%;transform:none}35%{transform:scale(.88)}37%{transform:none}42%{opacity:1}46%,100%{opacity:0;left:48.9%;top:45.5%}}
 .sh-phone{position:absolute;left:50%;top:8%;bottom:-8%;width:36%;margin-left:-18%;border:1px solid #DDD5C6;border-radius:2.4cqh 2.4cqh 0 0;background:#F3F0E8;
   box-shadow:0 1.4cqh 3cqh #3a2f2018;animation:shPhone 10s infinite}
 .sh-phone:before{content:'';position:absolute;left:50%;top:1.2cqh;width:6cqh;height:.6cqh;margin-left:-3cqh;border-radius:99px;background:#DDD5C6}
@@ -228,17 +189,10 @@
 .sh-card b{display:block;font-size:1.1cqh;line-height:1.25;color:var(--ink)}
 .sh-card small{display:block;font-size:.95cqh;color:var(--soft)}
 .sh-msg em{display:block;margin-top:.3cqh;text-align:right;font-style:normal;font-size:1cqh;color:#3E8E5B}
-.sh-art .gd-cur{left:87%;top:9%;opacity:0;animation:shCur 10s ease-in-out infinite}
-@keyframes shBtn{0%,6%{transform:none}8%{transform:scale(.93)}11%,100%{transform:none}}
-@keyframes shPop{0%,9%{opacity:0;transform:translateY(1.5cqh) scale(.96)}14%,42%{opacity:1;transform:none}48%,100%{opacity:0;transform:translateY(-1cqh) scale(.97)}}
-@keyframes shC1{0%,30%{opacity:1}32%,46%{opacity:0}50%,100%{opacity:1}}
-@keyframes shC2{0%,30%{opacity:0}32%,46%{opacity:1}50%,100%{opacity:0}}
 @keyframes shPhone{0%,46%{opacity:0;transform:translateY(3cqh)}52%,92%{opacity:1;transform:none}98%,100%{opacity:0;transform:none}}
 @keyframes shIn{0%,52%{opacity:0;transform:translateY(1.5cqh)}58%,92%{opacity:1;transform:none}98%,100%{opacity:0}}
 @keyframes shMsg{0%,60%{opacity:0;transform:translateY(2cqh) scale(.9)}66%,92%{opacity:1;transform:none}98%,100%{opacity:0}}
 @keyframes shIn2{0%,72%{opacity:0;transform:translateY(1.5cqh)}78%,92%{opacity:1;transform:none}98%,100%{opacity:0}}
-@keyframes shCur{0%{opacity:0;transform:translate(10cqw,16cqh)}4%{opacity:1}6%{opacity:1;transform:none}8%{transform:scale(.88)}10%{transform:none}22%{transform:translate(-31cqw,19cqh)}
-  29%{opacity:1;transform:translate(-31cqw,19cqh)}31%{transform:translate(-31cqw,19cqh) scale(.88)}33%{transform:translate(-31cqw,19cqh)}42%{opacity:1}48%,100%{opacity:0;transform:translate(-31cqw,19cqh)}}
 
 /* 8 offline: the phone loses its signal and the catalog still turns; the showroom screen too */
 .of-phone{position:absolute;left:10%;top:7%;bottom:7%;aspect-ratio:9/16;display:flex;flex-direction:column;gap:.8cqh;padding:1.2cqh 1cqh 1.4cqh;
@@ -278,6 +232,15 @@
 @keyframes tpNew{0%,48%{opacity:0;transform:translateY(.8cqh)}54%,92%{opacity:1;transform:none}100%{opacity:0}}
 @keyframes tpOk{0%,58%{transform:scale(0)}64%{transform:scale(1.2)}68%,90%{transform:scale(1)}96%,100%{transform:scale(0)}}
 
+/* 11 what buyers ask: three answers, one after the other */
+.fq-list{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;gap:2.6cqh;margin:2.4cqh 0}
+.fq-row{display:flex;align-items:flex-start;gap:2.2cqw;padding:2.2cqh 2.4cqw;border:1px solid var(--line);background:linear-gradient(165deg,#F6F3EC,#ECE6DA);animation:fqIn 8s calc(var(--i) * .7s) infinite backwards}
+.fq-row .gd-dot{flex:none;width:4.6cqh;height:4.6cqh}
+.fq-row .gd-ic{width:2.3cqh;height:2.3cqh}
+.fq-row b{display:block;font:500 2.2cqh/1.2 Fraunces,Georgia,serif;color:var(--ink)}
+.fq-row small{display:block;margin-top:.8cqh;font-size:1.45cqh;line-height:1.5;color:var(--body)}
+@keyframes fqIn{0%{opacity:0;transform:translateY(2cqh)}10%,92%{opacity:1;transform:none}98%,100%{opacity:0}}
+
 /* 10 back cover */
 .gd-back{background:#1E3A2C;color:#F2EDE2}
 .gd-back .gd-brand{color:#F2EDE2}
@@ -293,12 +256,10 @@
 .gd-mark svg{width:6cqh;height:6cqh}
 .gd-url{margin-top:1.2cqh;font-size:1.1cqh;letter-spacing:.24em;text-transform:uppercase;color:#9FB09A}
 
-/* the closed cover on the hero stands still; so does everything for people who asked for less motion */
-.gd-still *{animation:none!important}
+/* everything stands still, complete, for people who asked for less motion */
 @media (prefers-reduced-motion:reduce){
   .gd *,.gd *:before,.gd *:after{animation:none!important}
-  .gd .gd-cur,.tb-drag,.pk-ring,.sv-ring,.sv-book{display:none}
-  .tb-drop{border-color:var(--green);background:#EEF5EE}.tb-idle{opacity:0}.tb-done{opacity:1}   /* the end of each page: the file added, the book saved, the link sent */
-  .pk-s1,.pk-n1{opacity:0}.pk-s2,.pk-n2{opacity:1}
-  .sh-pop{display:none}
+  .gd .gd-cur,.ga-chip,.gs-ring{display:none}
+  .ga-a,.ga-b,.ga-c{opacity:0}.ga-d{opacity:1}   /* the end of each page: the file added, the page turned, the book saved, the link copied */
+  .gr-b{opacity:1}.gv-c{opacity:1}.gh-c{opacity:1}.sh-phone{display:none}
 }

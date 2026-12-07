@@ -40,9 +40,9 @@ article(
                 'Tambahkan file: pilih dari komputer/HP, ambil dari Google Drive, atau tempel link dokumen.',
                 'Tunggu beberapa detik. Halaman pertama muncul lebih dulu, sisanya disiapkan di belakang layar sehingga '
                 'Anda bisa langsung membaca.',
-                'Atur judul buku dan tampilan, lalu coba balik halamannya. Mode layar penuh membuat pengalaman membaca '
-                'terasa seperti memegang buku.',
-                'Tekan Save My Library supaya flipbook tersimpan di akun Anda dan bisa dibuka lagi kapan saja tanpa '
+                'Coba balik halamannya. Mode layar penuh membuat pengalaman membaca terasa seperti memegang buku. '
+                'Nama file Anda menjadi judul buku, jadi beri nama file yang jelas sebelum diunggah.',
+                'Pilih Simpan ke My Library supaya flipbook tersimpan di akun Anda dan bisa dibuka lagi kapan saja tanpa '
                 'mengunggah ulang.']),
         ('h2', 'Cara membagikan flipbook'),
         ('p', 'Setelah tersimpan, ada beberapa pilihan untuk membagikannya:'),
@@ -71,7 +71,7 @@ article(
             ('Apakah pembaca perlu punya akun MyFlipbook?',
              'Tidak. Pembaca cukup membuka share link di browser, tanpa login dan tanpa memasang apa pun.'),
             ('Berapa lama flipbook tersimpan?',
-             'Flipbook yang disimpan dengan Save My Library tetap ada di akun Anda sampai Anda menghapusnya atau akun dihapus.'),
+             'Flipbook yang disimpan dengan Simpan ke My Library tetap ada di akun Anda sampai Anda menghapusnya atau akun dihapus.'),
         ]),
         ('cta', 'pdf-ke-flipbook'),
     ], tool='pdf-ke-flipbook')
@@ -250,9 +250,10 @@ article(
         ('p', 'Jika katalog Anda masih berupa kumpulan foto, gabungkan dengan [JPG ke PDF](/jpg-ke-pdf). File '
               'PowerPoint juga bisa langsung dijadikan flipbook.'),
         ('h2', '2. Jadikan flipbook'),
-        ('ol', ['Buka [PDF ke Flipbook](/flipbook.html) dan tambahkan file katalog.',
-                'Beri judul, misalnya "Katalog Ramadan 2026 — Nama Toko".',
-                'Tekan Save My Library agar katalog tersimpan di akun Anda.']),
+        ('ol', ['Beri nama file yang jelas sebelum diunggah, misalnya "Katalog Ramadan 2026 — Nama Toko.pdf". Nama '
+                'file menjadi judul buku.',
+                'Buka [PDF ke Flipbook](/flipbook.html), tekan Tambah sumber, lalu unggah file katalog.',
+                'Pilih Simpan ke My Library agar katalog tersimpan di akun Anda.']),
         ('h2', '3. Bagikan ke pembeli'),
         ('ul', ['Buat share link lalu kirim lewat WhatsApp, pasang di bio Instagram/TikTok, atau tempel di marketplace.',
                 'Untuk tim sales yang sering presentasi tanpa sinyal, ekspor ke HTML offline atau aplikasi Android '
@@ -448,10 +449,11 @@ article(
                 'Jika materinya berupa foto atau hasil scan, satukan dulu dengan [JPG ke PDF](/jpg-ke-pdf) atau '
                 '[Scan ke PDF](/scan-ke-pdf).']),
         ('h2', '2. Jadikan e-modul flipbook'),
-        ('ol', ['Buka [PDF ke Flipbook](/flipbook.html) dan tambahkan file modul dari komputer, HP, atau Google Drive.',
-                'Isi judul, misalnya "E-Modul Biologi Kelas X — Sel".',
+        ('ol', ['Beri nama file yang jelas, misalnya "E-Modul Biologi Kelas X — Sel.pdf"; nama file menjadi judul buku.',
+                'Buka [PDF ke Flipbook](/flipbook.html), tekan Tambah sumber, lalu unggah file modul dari komputer, HP, atau '
+                'Google Drive.',
                 'Coba balik halamannya dan periksa tampilannya di layar penuh.',
-                'Tekan Save My Library agar e-modul tersimpan di akun Anda.']),
+                'Pilih Simpan ke My Library agar e-modul tersimpan di akun Anda.']),
         ('h2', '3. Bagikan ke siswa'),
         ('ul', ['Share link — kirim lewat grup WhatsApp kelas atau tempel di Google Classroom/LMS. Siswa membuka di browser '
                 'tanpa login.',
@@ -594,7 +596,7 @@ article(
         ('h2', 'Langkahnya'),
         ('ol', ['Buka [PDF ke Flipbook](/flipbook.html) dan tambahkan jurnal dari HP, laptop, Google Drive, atau link.',
                 'Baca dalam mode layar penuh; balik halaman seperti membaca buku.',
-                'Tekan Save My Library agar jurnal tersimpan di akun dan bisa dibuka lagi kapan saja tanpa mengunggah ulang.']),
+                'Pilih Simpan ke My Library agar jurnal tersimpan di akun dan bisa dibuka lagi kapan saja tanpa mengunggah ulang.']),
         ('h2', 'Alat yang membuat belajar lebih ringan'),
         ('ul', ['Stabilo untuk menandai kalimat penting — dan ringkas bagian yang distabilo dengan AI menjadi catatan singkat.',
                 'Catatan per halaman yang bisa ditambah, diedit, dan diekspor sebagai teks untuk bahan tinjauan pustaka.',
@@ -631,7 +633,8 @@ article(
                 'Halaman yang tidak perlu (misalnya daftar pustaka panjang) bisa dibuang dengan [Atur Halaman PDF](/atur-halaman-pdf).',
                 'Bila ukurannya besar, kecilkan dengan [Kompres PDF](/kompres-pdf) agar ringan dibuka di HP.']),
         ('h2', '3. Jadikan buku referensi'),
-        ('ol', ['Buka hasil gabungan di [PDF ke Flipbook](/flipbook.html) dan beri judul, misalnya "Referensi Bab 2".',
+        ('ol', ['Beri nama file hasil gabungan yang jelas, misalnya "Referensi Bab 2.pdf" (nama file menjadi judul buku), '
+                'lalu buka di [PDF ke Flipbook](/flipbook.html).',
                 'Pasang bookmark di halaman pertama setiap jurnal agar mudah berpindah antarartikel.',
                 'Stabilo kalimat yang akan dikutip dan tulis catatan — catatan bisa diekspor sebagai teks.',
                 'Simpan ke My Library.']),

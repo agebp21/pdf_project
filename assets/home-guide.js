@@ -35,6 +35,13 @@
     mark: '<path d="M6 3h12v18l-6-4-6 4z"/>'
   };
   var icon = function (name, cls) { return '<svg class="' + (cls || 'gd-ic') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[name] + '</svg>'; };
+  // the app's own screens (assets/guide/<id|en>/<name>.webp, taken from the real flipbook.html / library.html by tools/guide-shots.cjs)
+  var GS = 'assets/guide/', GSV = '1';
+  var gs = function (name, cls) { return '<img class="gs' + (cls ? ' ' + cls : '') + '" data-gs="' + name + '" alt="" decoding="async" draggable="false">'; };
+  var gsPaint = function (page) {
+    var l = window.I18N && I18N.get && I18N.get() === 'en' ? 'en' : 'id';
+    page.querySelectorAll('img[data-gs]').forEach(function (im) { var u = GS + l + '/' + im.dataset.gs + '.webp?v=' + GSV; if (im.getAttribute('src') !== u) im.setAttribute('src', u); });
+  };
   var cursor = '<svg class="gd-cur" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6.2 1.6L9.6 19z" fill="#1F1D1A" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 
   // the shop's products: a jar of tarts, a pouch of coffee, a bottle of chili sauce, a woven bag
@@ -97,7 +104,7 @@
       + '<ol class="gd-steps">' + [['Siapkan PDF', 'Prepare a PDF'], ['Tambah sumber', 'Add source'], ['Periksa', 'Check'], ['Simpan', 'Save'], ['Bagikan', 'Share']]
         .map(function (s, i) { return '<li><b>0' + (i + 1) + '</b>' + T('span', s[0], s[1]) + '</li>'; }).join('') + '</ol>' + foot],
     // 2 what goes in: a catalog page fills up, product by product, then prices and the order button
-    ['gd-isi', head('02') + step('', 'Sebelum mulai', 'Before you start', 'Isi katalog yang menjual', 'What a catalog needs',
+    ['gd-isi', head('03') + step('', 'Sebelum mulai', 'Before you start', 'Isi katalog yang menjual', 'What a catalog needs',
       'Pembeli ingin melihat produk, harga, dan cara memesan tanpa harus bertanya dulu.',
       'Buyers want to see the product, the price and how to order without having to ask first.')
       + '<div class="gd-art is-art" aria-hidden="true"><span class="is-page"><span class="is-hd"><span class="is-logo">T</span>' + T('b', 'Toko Anda', 'Your Shop')
@@ -108,68 +115,54 @@
         ['chat', 'Cara memesan', 'How to order', 'Nomor WhatsApp, lokasi, area kirim.', 'WhatsApp number, location, delivery area.'],
         ['cover', 'Sampul berlogo', 'A cover with your logo', 'Logo dan nama usaha di depan.', 'Logo and business name up front.']]) + foot],
     // 3 step 01: the catalog laid out in an app and saved as a PDF; the file name is the book's title
-    ['gd-s1', head('03') + step('01', 'Langkah pertama', 'Step one', 'Siapkan PDF-nya', 'Prepare the PDF',
+    ['gd-s1', head('04') + step('01', 'Langkah pertama', 'Step one', 'Siapkan PDF-nya', 'Prepare the PDF',
       'Susun katalog di aplikasi yang biasa Anda pakai dan simpan sebagai PDF. Beri nama file yang jelas: nama file menjadi judul buku.',
       'Lay out the catalog in the app you already use and save it as a PDF. Give the file a clear name: the file name becomes the book title.')
       + '<div class="gd-art pf-art" aria-hidden="true"><span class="pf-apps"><span style="--i:0">Canva</span><span style="--i:1">PowerPoint</span><span style="--i:2">Word</span></span>'
       + '<svg class="pf-arrow" viewBox="0 0 48 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h42M35 4l9 8-9 8"/></svg>'
-      + '<span class="pf-file"><span class="pf-pdf">PDF</span><b>katalog-ramadan-2026.pdf</b><i>✓</i></span>'
+      + '<span class="pf-file"><span class="pf-pdf">PDF</span><b>katalog-nivora-home.pdf</b><i>✓</i></span>'
       + T('small', 'Nama file = judul buku', 'File name = book title', 'pf-note') + '</div>'
       + trio([['layout', 'Canva', 'Canva', 'Unduh, pilih tipe file PDF.', 'Download, choose PDF as the file type.'],
         ['file', 'PowerPoint / Word', 'PowerPoint / Word', 'Simpan sebagai PDF, atau unggah filenya langsung.', 'Save as PDF, or upload the file as it is.'],
         ['photo', 'Foto produk saja', 'Only photos', 'Pilih semuanya sekaligus, jadi satu katalog.', 'Pick them all at once; they become one catalog.']]) + foot],
-    // 4 step 02: Tambah sumber, and the file dropped into the box
-    ['gd-s2', head('04') + step('02', 'Langkah kedua', 'Step two', 'Tambah sumber', 'Add a source',
+    // 4 step 02: Tambah sumber (the real sidebar), its window, the file dropped on the box, the book loaded
+    ['gd-s2', head('05') + step('02', 'Langkah kedua', 'Step two', 'Tambah sumber', 'Add a source',
       'Buka Flipbook, tekan Tambah sumber, lalu unggah file katalog. Halaman pertama langsung tampil.',
       'Open Flipbook, press Add source and upload the catalog file. The first page shows right away.')
-      + '<div class="gd-art tb-art" aria-hidden="true"><span class="ui-side tb-side">' + T('small', 'Pilih dokumen', 'Choose document')
-      + T('span', 'Tambah sumber', 'Add source', 'ui-add tb-add') + T('span', 'Simpan ke My Library', 'Save to My Library', 'ui-it') + T('span', 'Edit PDF', 'Edit PDF', 'ui-it') + '</span>'
-      + '<span class="tb-dim"></span>'
-      + '<span class="tb-modal"><span class="tb-x">×</span>' + T('b', 'Buat flipbook dari<br><i>dokumen Anda</i>', 'Make a flipbook from<br><i>your document</i>', 'tb-t')
-      + '<span class="tb-link">' + T('span', 'Tempel tautan: PDF, halaman web, atau Google Drive', 'Paste a link: PDF, web page or Google Drive') + '<em>→</em></span>'
-      + '<span class="tb-src">' + T('span', '⤒ Unggah file', '⤒ Upload file') + '<span>Google Drive</span></span>'
-      + '<span class="tb-drop">' + T('span', 'Seret file ke sini · PDF, Word, Excel, PowerPoint, JPG, PNG', 'Drop files here · PDF, Word, Excel, PowerPoint, JPG, PNG', 'tb-idle')
-      + '<span class="tb-done">✓ katalog-ramadan-2026.pdf</span></span></span>'
-      + '<span class="tb-drag"><span class="fc"><b>PDF</b><span>katalog-ramadan-2026.pdf</span></span>' + cursor + '</span>' + cursor.replace('gd-cur', 'gd-cur tb-cur') + '</div>'
+      + '<div class="gd-art gs-art gs-add" aria-hidden="true">' + gs('side-empty', 'ga-a') + gs('modal', 'ga-b') + gs('modal-over', 'ga-c') + gs('side-book', 'ga-d')
+      + '<span class="ga-chip"><span class="fc"><b>PDF</b><span>katalog-nivora-home.pdf</span></span>' + cursor + '</span>' + cursor.replace('gd-cur', 'gd-cur ga-cur') + '</div>'
       + trio([['device', 'Unggah file', 'Upload file', 'Pilih file di komputer atau HP.', 'Pick a file on your computer or phone.'],
         ['cloud', 'Google Drive', 'Google Drive', 'Ambil langsung dari Drive.', 'Take it straight from Drive.'],
         ['link', 'Tempel tautan', 'Paste a link', 'PDF atau halaman web.', 'A PDF or a web page.']]) + foot],
-    // 5 step 03: the book on the stage, a page turned with the real buttons, then full screen
-    ['gd-s3', head('05') + step('03', 'Langkah ketiga', 'Step three', 'Periksa seperti pembeli', 'Check it like a buyer',
+    // 5 step 03: the real window; the camera goes to the buttons under the book, a page is turned, then full screen
+    ['gd-s3', head('06') + step('03', 'Langkah ketiga', 'Step three', 'Periksa seperti pembeli', 'Check it like a buyer',
       'Balik halamannya, lalu pastikan urutan produk, harga, dan foto terbaca jelas.',
       'Turn the pages and make sure the order of products, prices and photos read clearly.')
-      + '<div class="gd-art pk-art" aria-hidden="true"><span class="pk-top"><b>katalog-ramadan-2026.pdf</b><span class="pk-st">'
-      + T('span', 'Sampul depan · 1 / 12', 'Front cover · 1 / 12', 'pk-s1') + T('span', 'Halaman 2–3 / 12', 'Pages 2–3 / 12', 'pk-s2') + '</span></span>'
-      + spread('pk-spread') + '<span class="pk-bar"><span>←</span><span>Home</span><span>End</span><span class="pk-next">' + T('span', 'Buka sampul →', 'Open cover →', 'pk-n1') + '<span class="pk-n2">→</span></span>'
-      + T('span', '🔖 Penanda', '🔖 Mark') + T('span', '⛶ Layar penuh', '⛶ Full screen', 'pk-fs') + '</span><span class="pk-ring"></span>' + cursor + '</div>'
+      + '<div class="gd-art gs-art gs-read" aria-hidden="true"><span class="gs-cam">' + gs('win-cover', 'gr-a') + gs('win-spread', 'gr-b')
+      + '<span class="gs-ring gr-r1"></span><span class="gs-ring gr-r2"></span>' + cursor.replace('gd-cur', 'gd-cur gr-cur') + '</span></div>'
       + trio([['book', 'Balik halaman', 'Turn the pages', 'Tombol → atau geser halamannya.', 'The → button, or swipe the page.'],
         ['mark', 'Penanda', 'Mark', 'Tandai halaman yang perlu diperbaiki.', 'Mark pages that need fixing.'],
         ['full', 'Layar penuh', 'Full screen', 'Pastikan foto dan harga terbaca.', 'Make sure photos and prices read well.']]) + foot],
-    // 6 step 04: Simpan ke My Library, and the book is on the shelf (Perpustakaan Saya)
-    ['gd-s4', head('06') + step('04', 'Langkah keempat', 'Step four', 'Simpan ke My Library', 'Save to My Library',
+    // 6 step 04: Simpan ke My Library (the real sidebar, before and after), then Perpustakaan Saya
+    ['gd-s4', head('07') + step('04', 'Langkah keempat', 'Step four', 'Simpan ke My Library', 'Save to My Library',
       'Katalog tersimpan di akun Anda dan bisa dibuka lagi kapan saja dari Perpustakaan Saya, tanpa mengunggah ulang.',
       'The catalog is kept in your account and opens again any time from My Library, without uploading it again.')
-      + '<div class="gd-art sv-art" aria-hidden="true"><span class="ui-side sv-side">' + T('small', 'Pilih dokumen', 'Choose document')
-      + T('span', 'Tambah sumber', 'Add source', 'ui-add') + T('span', 'Simpan ke My Library', 'Save to My Library', 'ui-it sv-save') + T('span', 'Edit PDF', 'Edit PDF', 'ui-it')
-      + T('em', '☁ Tersimpan di My Library', '☁ Saved in My Library', 'sv-note') + '</span>'
-      + '<span class="sv-book"><i></i></span><span class="sv-ring"></span>'
-      + '<span class="sv-nav"><span class="sv-on">Flipbook</span>' + T('span', 'Buat Buku', 'Make a Book') + T('span', '📖 Perpustakaan Saya', '📖 My Library', 'sv-lib') + '</span>' + cursor + '</div>'
+      + '<div class="gd-art gs-art gs-save" aria-hidden="true">' + gs('side-book', 'gv-a') + gs('side-saved', 'gv-b') + gs('library', 'gv-c') + cursor.replace('gd-cur', 'gd-cur gv-cur') + '</div>'
       + '<blockquote class="gd-quote">' + icon('leaf', 'gd-leaf') + T('span', '“Semua katalog toko Anda di satu rak.”', '“Every catalog of your shop on one shelf.”') + '</blockquote>' + foot],
-    // 7 step 05: Bagikan, the link copied, then sent in a chat
-    ['gd-s5', head('07') + step('05', 'Langkah kelima', 'Step five', 'Bagikan ke pembeli', 'Share it with buyers',
-      'Tekan Bagikan di kanan atas dan salin tautannya. Pembeli membukanya di browser HP, tanpa login dan tanpa mengunduh apa pun.',
-      'Press Share at the top right and copy the link. Buyers open it in their phone browser, with no login and nothing to download.')
-      + '<div class="gd-art sh-art" aria-hidden="true"><span class="sh-top">' + T('span', '🔗 Bagikan', '🔗 Share', 'sh-btn') + '</span>'
-      + '<span class="sh-pop">' + T('b', '🔗 Bagikan buku ini', '🔗 Share this book') + '<span class="sh-url">https://myflipbookpro.com/…</span>'
-      + '<span class="sh-copy">' + T('span', 'Salin tautan', 'Copy link', 'sh-c1') + T('span', '✓ Tersalin', '✓ Copied', 'sh-c2') + '</span>' + T('span', 'Tutup', 'Close', 'sh-close') + '</span>'
+    // 7 step 05: Bagikan (top right of the real window), the real window with the link and Salin tautan, then the link in a chat
+    ['gd-s5', head('08') + step('05', 'Langkah kelima', 'Step five', 'Bagikan ke pembeli', 'Share it with buyers',
+      'Tekan Bagikan di kanan atas, lalu salin tautannya. Pembeli membukanya di browser HP tanpa login.',
+      'Press Share at the top right, then copy the link. Buyers open it in their phone browser without logging in.')
+      + '<div class="gd-art gs-art gs-share" aria-hidden="true"><span class="gs-cam gh-cam">' + gs('win-cover', 'gh-a') + '<span class="gs-ring gh-ring"></span>' + cursor.replace('gd-cur', 'gd-cur gh-cur') + '</span>'
+      + gs('share', 'gh-b') + gs('copied', 'gh-c') + cursor.replace('gd-cur', 'gd-cur gh-cur2')
       + '<span class="sh-phone">' + T('span', 'Kak, ada katalognya?', 'Hi, do you have a catalog?', 'sh-in')
-      + '<span class="sh-msg"><span class="sh-card"><span class="sh-cv"><i></i></span><span>' + T('b', 'Katalog Ramadan 2026', 'Ramadan Catalog 2026') + '<small>myflipbookpro.com</small></span></span><em>✓✓</em></span>'
-      + T('span', 'Pesan no. 3, dua ya', 'Two of no. 3, please', 'sh-in sh-in2') + '</span>' + cursor + '</div>'
+      + '<span class="sh-msg"><span class="sh-card"><span class="sh-cv"><i></i></span><span>' + T('b', 'Katalog Nivora Home', 'Nivora Home Catalog') + '<small>myflipbookpro.com</small></span></span><em>✓✓</em></span>'
+      + T('span', 'Pesan no. 3, dua ya', 'Two of no. 3, please', 'sh-in sh-in2') + '</span></div>'
       + trio([['chat', 'WhatsApp', 'WhatsApp', 'Kirim ke pelanggan dan grup.', 'Send it to customers and groups.'],
         ['at', 'Bio Instagram / TikTok', 'Instagram / TikTok bio', 'Pasang link di profil toko.', 'Put the link on your profile.'],
         ['store', 'Marketplace', 'Marketplace', 'Tulis di deskripsi toko.', 'Add it to the shop description.']]) + foot],
     // 8 offline: no signal on the phone, the catalog still turns; the showroom screen too
-    ['gd-off', head('08') + step('', 'Tanpa internet', 'Offline', 'Untuk tim sales &amp; toko', 'For sales teams and shops',
+    ['gd-off', head('09') + step('', 'Tanpa internet', 'Offline', 'Untuk tim sales &amp; toko', 'For sales teams and shops',
       'Sales di daerah tanpa sinyal atau komputer kasir di showroom? Katalog bisa dibawa sebagai file atau aplikasi.',
       'Sales staff out of signal range, or a till computer in the showroom? Take the catalog along as a file or an app.')
       + '<div class="gd-art of-art" aria-hidden="true"><span class="of-phone"><span class="of-st"><span class="of-sig"><i></i><i></i><i></i><i></i></span>'
@@ -181,7 +174,7 @@
         ['phone', 'Buat APK Android', 'Build Android APK', 'Untuk HP tim sales (paket Pro).', 'For the sales team’s phones (Pro plan).'],
         ['monitor', 'Buat EXE Windows', 'Build Windows EXE', 'Untuk komputer kasir &amp; showroom (paket Business).', 'For till and showroom computers (Business plan).']]) + foot],
     // 9 tips: the best seller moves to the front, a price is brought up to date
-    ['gd-tips', head('09') + step('', 'Tips', 'Tips', 'Katalog yang bikin pembeli pesan', 'A catalog that gets orders',
+    ['gd-tips', head('10') + step('', 'Tips', 'Tips', 'Katalog yang bikin pembeli pesan', 'A catalog that gets orders',
       'Empat kebiasaan kecil dari katalog yang laris.',
       'Four small habits of catalogs that sell.')
       + '<div class="gd-art tp-art" aria-hidden="true">'
@@ -192,6 +185,15 @@
         ['star', 'Terlaris di depan', 'Best sellers first', 'Produk andalan di halaman awal.', 'Top products on the first pages.'],
         ['refresh', 'Perbarui harga', 'Keep prices current', 'Ubah PDF, simpan lagi, bagikan tautan terbaru.', 'Edit the PDF, save again, share the newest link.'],
         ['squeeze', 'Kompres PDF besar', 'Compress big PDFs', 'Agar cepat dibuka di HP.', 'So it opens fast on phones.']]) + foot],
+    // 11 what buyers ask (the FAQ of the article), so that the book has an even number of pages after the Nivora cover
+    ['gd-faq', head('11') + step('', 'Pertanyaan umum', 'Common questions', 'Yang sering ditanyakan', 'What people ask',
+      'Tiga jawaban singkat sebelum Anda membagikan katalog.',
+      'Three short answers before you share your catalog.')
+      + '<div class="fq-list" aria-hidden="true">' + [
+        ['phone', 'Apakah pembeli harus mengunduh katalog?', 'Do buyers have to download the catalog?', 'Tidak. Pembeli membaca katalog di browser HP lewat tautan, tanpa mengunduh apa pun.', 'No. They read it in their phone browser through the link, with nothing to download.'],
+        ['refresh', 'Bagaimana kalau harga berubah?', 'What if a price changes?', 'Perbarui file katalog, simpan lagi, lalu bagikan tautan terbaru.', 'Update the catalog file, save it again, then share the newest link.'],
+        ['usb', 'Bisa dibuka tanpa internet?', 'Can it open without internet?', 'Bisa, lewat HTML offline, aplikasi Android (paket Pro), atau Windows (paket Business).', 'Yes, as offline HTML, an Android app (Pro plan) or a Windows app (Business plan).']
+      ].map(function (q, i) { return '<div class="fq-row" style="--i:' + i + '"><span class="gd-dot">' + icon(q[0]) + '</span><span>' + T('b', q[1], q[2]) + T('small', q[3], q[4]) + '</span></div>'; }).join('') + '</div>' + foot],
     // 10 back cover
     ['gd-back', '<div class="gd-head"><span class="gd-brand"><img src="assets/img/logo-icon.png" alt="">MyFlipbook Pro</span></div>'
       + T('h2', 'Siap membuat katalog toko Anda?', 'Ready to make your shop’s catalog?', 'gd-title')
@@ -201,12 +203,13 @@
       + '<span class="gd-mark">' + icon('book') + '</span><p class="gd-url">myflipbookpro.com</p>']
   ];
 
-  function build(spec, still) {
+  function build(spec) {
     var page = document.createElement('div');
     page.className = 'hh-page hh-guide-page';
     page.dataset.density = 'soft';
-    page.innerHTML = '<div class="gd ' + spec[0] + (still ? ' gd-still' : '') + '">' + spec[1] + '</div>';
+    page.innerHTML = '<div class="gd ' + spec[0] + '">' + spec[1] + '</div>';
     if (window.I18N && I18N.both) I18N.both(page);
+    gsPaint(page);
     // the links on the back cover are links, not a page corner to turn
     page.querySelectorAll('a').forEach(function (a) {
       ['mousedown', 'touchstart', 'pointerdown'].forEach(function (ev) { a.addEventListener(ev, function (e) { e.stopPropagation(); }, {passive: true}); });
@@ -221,17 +224,19 @@
     document.head.appendChild(link);
   }
   window.HomeGuide = {
-    count: PAGES.length,
+    count: PAGES.length + 1,                 // the Nivora cover, then the guide's pages
     pages: function () {
       font();
-      var list = PAGES.map(function (spec) { return build(spec); });
+      // (owner, 7 Dec 2026: "cover sama kaya thumbnail lainnya") page 1 is the cover of the thumbnail, the Nivora catalog;
+      // the guide's own title page is page 2
+      var cover = document.createElement('div'); cover.className = 'hh-page hh-catalog-page'; cover.dataset.density = 'soft';
+      var image = document.createElement('img'); image.src = 'assets/samples/catalog-1/page-01.webp'; image.alt = 'Nivora Home · 1'; image.decoding = 'async'; cover.appendChild(image);
+      var list = [cover].concat(PAGES.map(function (spec) { return build(spec); }));
       list[list.length - 1].dataset.density = 'hard';
       return list;
     },
-    // the closed book on the hero: the cover, still (it moves once the real book has it)
-    coverHtml: function () { font(); return build(PAGES[0], true).innerHTML; },
     font: font,
-    relabel: function (pages) { if (window.I18N && I18N.both) pages.forEach(function (p) { I18N.both(p); }); }
+    relabel: function (pages) { pages.forEach(function (p) { if (window.I18N && I18N.both) I18N.both(p); gsPaint(p); }); }
   };
   var thumb = document.querySelector('.hh-sample[data-sample="interior"]');
   if (thumb) ['pointerenter', 'focus', 'touchstart'].forEach(function (ev) { thumb.addEventListener(ev, font, {once: true, passive: true}); });
