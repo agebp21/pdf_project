@@ -322,6 +322,28 @@
 @keyframes tkType{0%,6%{max-width:0}38%,92%{max-width:100%}98%,100%{max-width:0}}
 @keyframes tkChip{0%,42%{opacity:0;transform:scale(.7)}48%{opacity:1;transform:scale(1.08)}52%,92%{opacity:1;transform:none}98%,100%{opacity:0}}
 
+/* ---- "Atur PDF" (the former "Katalog 2" slot, owner 7 Dec 2026) ---- */
+/* page 2: three files slide into one */
+.og-art{position:relative}
+.og-s{position:absolute;left:var(--x);top:var(--y);width:17%;aspect-ratio:.72;padding:.9cqh .8cqh;overflow:hidden;background:#fff;box-shadow:0 1cqh 2.2cqh #3a2f2026;animation:ogGo 6s ease-in-out infinite}
+.og-s>b{display:block;height:30%;border-radius:.4cqh;background:var(--c)}
+.og-s .tx{height:.34cqh;margin-top:.7cqh}
+.og-s1{--x:6%;--y:12%;--c:#1E5A36;rotate:-8deg}.og-s2{--x:13%;--y:22%;--c:#EA580C;rotate:-1deg;animation-delay:.18s}.og-s3{--x:20%;--y:32%;--c:#2563EB;rotate:7deg;animation-delay:.36s}
+@keyframes ogGo{0%,16%{left:var(--x);opacity:1}48%{left:68%;opacity:0}49%,88%{left:var(--x);opacity:0}96%,100%{left:var(--x);opacity:1}}
+.og-arrow{position:absolute;left:47%;top:44%;width:11%;color:var(--olive)}
+.og-out{position:absolute;right:8%;top:13%;width:24%;aspect-ratio:.72;display:flex;flex-direction:column;justify-content:center;gap:1cqh;padding:1.4cqh 1.2cqh;background:#fff;box-shadow:.8cqh .8cqh 0 #DDE8CF,0 1.2cqh 2.4cqh #3a2f2026}
+.og-out b{height:3cqh;border-radius:.4cqh;background:#1E5A36;animation:ogBar 6s calc(var(--i) * .18s) infinite backwards}
+.og-out b[style*="--i:1"]{background:#EA580C}.og-out b[style*="--i:2"]{background:#2563EB}
+.og-out i{height:.4cqh;border-radius:99px;background:#E1DACC}
+@keyframes ogBar{0%,34%{opacity:0;transform:scaleX(.3)}50%,90%{opacity:1;transform:none}97%,100%{opacity:0}}
+/* page 3: the six jobs, a tile each, in the colour of their tab in Atur PDF */
+.an-art.og-jobs{grid-template-columns:repeat(2,minmax(0,1fr));align-content:stretch;grid-auto-rows:1fr;gap:1.2cqh;padding:1.6cqh}
+.og-jobs .an-c{padding:0 1.6cqh;gap:1.4cqh;background:#fff;box-shadow:0 .6cqh 1.4cqh #3a2f2018}
+.og-jobs .gd-dot{flex:none;width:5.2cqh;height:5.2cqh;border:0;background:#FFE3D9;color:#9A3412}
+.og-jobs .gd-dot svg{width:2.7cqh;height:2.7cqh}
+.og-jobs .an-c:nth-child(5) .gd-dot{background:#FAE8FF;color:#7E22CE}.og-jobs .an-c:nth-child(6) .gd-dot{background:#E4F3C2;color:#1A3C34}
+.og-jobs .an-t b{font-size:2.1cqh}.og-jobs .an-t small{font-size:1.3cqh}
+
 /* everything stands still, complete, for people who asked for less motion */
 @media (prefers-reduced-motion:reduce){
   .gd *,.gd *:before,.gd *:after{animation:none!important}

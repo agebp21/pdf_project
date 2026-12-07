@@ -7,7 +7,7 @@
   var hero = demo.closest('.hh');
   var flip = null, loading = null, opener = null, settle = null, busy = false, tools = null;
   var originalPages = null, catalogPages = null, magazinePages = null, journalPages = null, showingCatalog = false, showingMagazine = false, showingJournal = false, activeSampleId = '', uploadedPages = {};
-  var guidePages = {}, showingGuide = '';          // the guides of the catalog slot and the "Buku" slot (assets/home-guide.js): '' | 'catalog' | 'book'
+  var guidePages = {}, showingGuide = '';          // the guides of the catalog, "Buku" and "Atur PDF" slots (assets/home-guide.js): '' | 'catalog' | 'book' | 'organize'
   function applySample() {
     if (!flip || busy) return;
     var uploaded = window.HomeSampleOverrides && window.HomeSampleOverrides[hero.dataset.sample];
@@ -15,10 +15,11 @@
     // catalog (assets/home-guide.js) instead of a slot of its own; a PDF the admin put in that slot still comes first
     // (owner, 7 Dec 2026: "untuk buku ini kasih tutorial create ebook") the "Buku" slot opens the guide to making an e-book, whose
     // first page is the book cover the hero already shows for it
-    var guideKind = hero.dataset.sample === 'interior' ? 'catalog' : hero.dataset.sample === 'travel' ? 'book' : '';
+    // (owner, 7 Dec 2026: "gae infografig gae covert", in place of "Katalog 2") that slot opens the guide to Atur PDF
+    var guideKind = hero.dataset.sample === 'interior' ? 'catalog' : hero.dataset.sample === 'travel' ? 'book' : hero.dataset.sample === 'magazine' ? 'organize' : '';
     var guide = !uploaded && !!window.HomeGuide && guideKind && HomeGuide[guideKind] ? guideKind : '';
     var catalog = hero.dataset.sample === 'interior' && !guide;
-    var magazine = hero.dataset.sample === 'magazine';
+    var magazine = hero.dataset.sample === 'magazine' && !guide;
     var journal = hero.dataset.sample === 'journal';
     var sampleId = uploaded ? uploaded.id : '';
     if (catalog === showingCatalog && magazine === showingMagazine && journal === showingJournal && guide === showingGuide && sampleId === activeSampleId) return;

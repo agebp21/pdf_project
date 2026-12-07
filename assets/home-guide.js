@@ -43,7 +43,9 @@
     save: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
     list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
     swap: '<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>',
-    plus: '<path d="M12 5v14M5 12h14"/>'
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    trash: '<path d="M4 7h16M10 3h4M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/>'
   };
   var icon = function (name, cls) { return '<svg class="' + (cls || 'gd-ic') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[name] + '</svg>'; };
   // the app's own screens (assets/guide/<id|en>/<name>.webp, taken from the real flipbook.html / library.html by tools/guide-shots.cjs)
@@ -80,7 +82,7 @@
 
   var head = function (no, book) {
     return '<div class="gd-head"><span class="gd-brand"><img src="assets/img/logo-icon.png" alt="">MyFlipbook Pro</span>'
-      + '<span class="gd-meta">' + (book ? T('span', 'Panduan e-book', 'E-book guide') : T('span', 'Panduan katalog', 'Catalog guide')) + '<i></i>' + T('span', 'Halaman ' + no, 'Page ' + no) + '</span></div>';
+      + '<span class="gd-meta">' + (book === 2 ? T('span', 'Panduan atur PDF', 'PDF guide') : book ? T('span', 'Panduan e-book', 'E-book guide') : T('span', 'Panduan katalog', 'Catalog guide')) + '<i></i>' + T('span', 'Halaman ' + no, 'Page ' + no) + '</span></div>';
   };
   var foot = '<div class="gd-foot"><span>myflipbookpro.com</span>' + T('span', 'Dari PDF jadi katalog digital', 'From PDF to a digital catalog') + '</div>';
   var footBook = '<div class="gd-foot"><span>myflipbookpro.com</span>' + T('span', 'Dari satu ide jadi e-book', 'From one idea to an e-book') + '</div>';
@@ -335,6 +337,110 @@
       + '<span class="gd-mark">' + icon('book') + '</span><p class="gd-url">myflipbookpro.com</p>']
   ];
 
+  // ---- "Cara gabung, pisah, dan atur PDF" (the former "Katalog 2" slot, owner 7 Dec 2026): the real Atur PDF screens
+  var footOrg = '<div class="gd-foot"><span>myflipbookpro.com</span>' + T('span', 'Dari banyak file jadi satu yang rapi', 'From many files to one tidy PDF') + '</div>';
+  var JOBS = [['file', 'Gabung', 'Merge', 'Banyak file jadi satu.', 'Many files into one.'], ['list', 'Pisah', 'Split', 'Ambil halaman tertentu.', 'Take out pages.'],
+    ['refresh', 'Putar', 'Rotate', 'Tegakkan yang miring.', 'Turn pages upright.'], ['trash', 'Hapus', 'Delete', 'Buang halaman lebih.', 'Drop extra pages.'],
+    ['pen', 'Edit', 'Edit', 'Teks dan gambar.', 'Text and pictures.'], ['squeeze', 'Kompres', 'Compress', 'Ukuran lebih kecil.', 'A smaller file.']];
+  var ogSheet = function (i) { return '<span class="og-s og-s' + i + '"><b></b>' + lines(5) + '</span>'; };
+  var ORG = [
+    // 2 title: three files slide into one
+    ['gd-cover gd-ecover', '<div class="gd-head"><span class="gd-brand"><img src="assets/img/logo-icon.png" alt="">MyFlipbook Pro</span>'
+      + '<span class="gd-meta">' + T('span', 'Panduan praktis', 'A practical guide') + '<i></i><span>2026</span></span></div>'
+      + T('p', 'Cara mudah', 'The easy way to', 'gd-kicker')
+      + T('h2', 'Atur<br>PDF Anda', 'Organize<br>your PDF', 'gd-title') + T('p', 'langsung di browser', 'right in the browser', 'gd-sub') + '<span class="gd-rule"></span>'
+      + T('p', 'Gabungkan beberapa file, ambil halaman tertentu, putar atau hapus, ubah tulisannya, lalu kecilkan ukurannya. Tanpa memasang aplikasi.',
+        'Merge files, take out pages, rotate or delete them, change the text, then make the file smaller. Nothing to install.', 'gd-lead')
+      + '<div class="gd-art og-art" aria-hidden="true">' + ogSheet(1) + ogSheet(2) + ogSheet(3)
+      + '<svg class="og-arrow" viewBox="0 0 48 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h42M35 4l9 8-9 8"/></svg>'
+      + '<span class="og-out"><b style="--i:0"></b><i></i><b style="--i:1"></b><i></i><b style="--i:2"></b><i></i></span></div>'
+      + '<ol class="gd-steps n6">' + [['Pilih file', 'Pick files'], ['Gabung', 'Merge'], ['Pisah', 'Split'], ['Rapikan', 'Tidy up'], ['Edit', 'Edit'], ['Kompres', 'Compress']]
+        .map(function (st, i) { return '<li><b>0' + (i + 1) + '</b>' + T('span', st[0], st[1]) + '</li>'; }).join('') + '</ol>' + footOrg],
+    // 3 the six jobs, one after the other
+    ['gd-isi gd-an', head('03', 2) + step('', 'Sebelum mulai', 'Before you start', 'Satu tempat, enam pekerjaan', 'One place, six jobs',
+      'Semuanya ada di menu Atur PDF. Siapkan saja file PDF-nya.', 'It is all in the Organize PDF menu. Just have your PDFs ready.')
+      + '<div class="gd-art an-art og-jobs" aria-hidden="true">' + JOBS.map(function (a, i) {
+        return '<span class="an-c" style="--i:' + i + '"><span class="gd-dot">' + icon(a[0]) + '</span><span class="an-t">' + T('b', a[1], a[2]) + T('small', a[3], a[4]) + '</span></span>';
+      }).join('') + '</div>'
+      + grid([['monitor', 'Di browser', 'In the browser', 'Tidak perlu memasang aplikasi.', 'No app to install.'],
+        ['lock', 'File tetap di perangkat', 'Files stay with you', 'Gabung, pisah, dan kompres tanpa diunggah.', 'Merge, split and compress without uploading.'],
+        ['file', 'PDF hasil scan', 'Scanned PDFs', 'Scan dan foto dokumen juga bisa.', 'Scans and document photos work too.'],
+        ['squeeze', 'Banyak file sekaligus', 'Several files at once', 'Pilih semuanya dalam satu kali.', 'Pick them all in one go.']]) + footOrg],
+    // 4 step 01: Unggah, the files appear
+    ['gd-s1', head('04', 2) + step('01', 'Langkah pertama', 'Step one', 'Pilih file PDF', 'Pick your PDFs',
+      'Buka Atur PDF, tekan Unggah, lalu pilih satu atau beberapa file. Isinya langsung tampil.',
+      'Open Organize PDF, press Upload and pick one or more files. They show right away.')
+      + bk(['org-up-a', 'org-up-b'], [{i: [39.2, 53.7, 31.7, 49.9, 15.3, 7.7], e: [39.4, 49.5, 32, 45.7, 14.8, 7.7]}])
+      + trio([['device', 'Unggah', 'Upload', 'Dari komputer atau HP.', 'From your computer or phone.'],
+        ['cloud', 'Google Drive', 'Google Drive', 'Ambil langsung dari Drive.', 'Take it straight from Drive.'],
+        ['plus', 'Tambah file', 'Add file', 'Tambah lagi kapan saja.', 'Add more at any time.']]) + footOrg],
+    // 5 step 02: Gabungkan PDF, the result buttons
+    ['gd-s2', head('05', 2) + step('02', 'Langkah kedua', 'Step two', 'Gabungkan jadi satu', 'Merge into one',
+      'Urutkan filenya, lalu tekan Gabungkan PDF. Hasilnya satu file yang siap diunduh.',
+      'Put the files in order, then press Merge PDFs. You get one file, ready to download.')
+      + bk(['org-merge-a', 'org-merge-b'], [{i: [66.8, 51.2, 40.8, 45.9, 51.8, 10.7]}, {i: [66.8, 70.9, 40.8, 65.9, 51.8, 10.1]}])
+      + trio([['swap', 'Atur urutan', 'Reorder', 'Seret kartu filenya.', 'Drag the file cards.'],
+        ['save', 'Unduh hasil', 'Download', 'Satu PDF gabungan.', 'One merged PDF.'],
+        ['book', 'Jadi flipbook', 'Flipbook', 'Dibalik seperti buku.', 'It turns like a book.']]) + footOrg],
+    // 6 step 03: Pisah: click the pages, press the button
+    ['gd-s3', head('06', 2) + step('03', 'Langkah ketiga', 'Step three', 'Pisahkan halaman', 'Split out pages',
+      'Buka tab Pisah, klik halaman yang mau diambil, lalu tekan Pisah halaman pilihan.',
+      'Open the Split tab, click the pages you want, then press Split selected pages.')
+      + bk(['org-split-a', 'org-split-b', 'org-split-c'], [{i: [18.1, 79.3, 7.6, 59.8, 43.6, 39.1]}, {i: [66.8, 94.7, 40.8, 89.3, 51.8, 10.4]}])
+      + trio([['list', 'Klik halaman', 'Click pages', 'Pilih satu per satu.', 'Pick them one by one.'],
+        ['focus', 'Rentang', 'Range', 'Atau tulis, misalnya 1-3.', 'Or type one, e.g. 1-3.'],
+        ['file', 'Satu PDF baru', 'One new PDF', 'Halaman pilihan jadi satu.', 'The picked pages in one file.']]) + footOrg],
+    // 7 step 04: the buttons on a page
+    ['gd-s4', head('07', 2) + step('04', 'Langkah keempat', 'Step four', 'Putar dan hapus', 'Rotate and delete',
+      'Arahkan kursor ke sebuah halaman. Tombol putar dan hapus muncul di pojoknya.',
+      'Point at a page. The rotate and delete buttons appear in its corner.')
+      + bk(['org-page-a', 'org-page-b', 'org-page-c'], [{i: [55.2, 9.2, 52.9, 6.2, 4.6, 6.2]}, {i: [92.3, 9.2, 90, 6.2, 4.6, 6.2]}])
+      + trio([['refresh', 'Putar', 'Rotate', 'Halaman miring jadi tegak.', 'Set sideways pages upright.'],
+        ['trash', 'Hapus', 'Delete', 'Buang yang tidak perlu.', 'Drop what you do not need.'],
+        ['swap', 'Urutkan', 'Reorder', 'Seret ke tempat baru.', 'Drag a page to a new place.']]) + footOrg],
+    // 8 step 05: a click on a page opens the editor
+    ['gd-s5', head('08', 2) + step('05', 'Langkah kelima', 'Step five', 'Edit teks dan gambar', 'Edit text and pictures',
+      'Di tab Edit, klik halamannya. Editor terbuka di jendela baru: klik tulisan untuk mengetik.',
+      'In the Edit tab, click a page. The editor opens in a new window: click any text to type.')
+      + bk(['org-ed-a', 'org-ed-b'], [{i: [41, 88.6, 30.2, 85.6, 21.7, 6.1]}])
+      + trio([['pen', 'Ketik langsung', 'Type on the page', 'Klik teks mana saja.', 'Click any text.'],
+        ['photo', 'Gambar', 'Pictures', 'Seret untuk memindahkan.', 'Drag to move them.'],
+        ['save', 'Simpan PDF', 'Save PDF', 'Atau tekan Unduh PDF.', 'Or press Download PDF.']]) + footOrg],
+    // 9 step 06: Kompres PDF, the result
+    ['gd-s6', head('09', 2) + step('06', 'Langkah keenam', 'Step six', 'Kompres PDF', 'Compress the PDF',
+      'Buka tab Kompres dan tekan Kompres PDF. Unduh hasilnya, atau jadikan flipbook.',
+      'Open the Compress tab and press Compress PDF. Download the result, or turn it into a flipbook.')
+      + bk(['org-zip-a', 'org-zip-b'], [{i: [66.8, 51.2, 40.8, 45.9, 51.8, 10.7]}, {i: [36.6, 27.3, 23.9, 22.9, 25.3, 8.8], e: [42.2, 27.1, 28.9, 22.7, 26.4, 8.8]}])
+      + trio([['squeeze', 'Lebih ringan', 'Smaller', 'Mudah dikirim lewat chat.', 'Easy to send in a chat.'],
+        ['save', 'Unduh hasil', 'Download', 'PDF di perangkat Anda.', 'The PDF on your device.'],
+        ['book', 'Jadi flipbook', 'Flipbook', 'Tampil seperti buku.', 'Shown like a book.']]) + footOrg],
+    // 10 tips: three files, one clear name
+    ['gd-tips', head('10', 2) + step('', 'Tips', 'Tips', 'Rapi sebelum dikirim', 'Tidy before you send',
+      'Empat kebiasaan kecil supaya penerima nyaman.', 'Four small habits that help whoever receives it.')
+      + '<div class="gd-art pf-art" aria-hidden="true"><span class="pf-apps">' + [['Proposal', 'Proposal'], ['Anggaran', 'Budget'], ['Lampiran', 'Appendix']].map(function (n, i) { return '<span style="--i:' + i + '" data-en="' + n[1] + '">' + n[0] + '</span>'; }).join('') + '</span>'
+      + '<svg class="pf-arrow" viewBox="0 0 48 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h42M35 4l9 8-9 8"/></svg>'
+      + '<span class="pf-file"><span class="pf-pdf">PDF</span>' + T('b', 'proposal-lengkap-2026.pdf', 'full-proposal-2026.pdf') + '<i>✓</i></span>'
+      + T('small', 'Satu file, satu nama yang jelas', 'One file, one clear name', 'pf-note') + '</div>'
+      + grid([['file', 'Nama file jelas', 'A clear file name', 'Penerima langsung tahu isinya.', 'The reader knows what is inside.'],
+        ['swap', 'Cek urutan halaman', 'Check the page order', 'Lihat lagi sebelum menggabungkan.', 'Look again before you merge.'],
+        ['squeeze', 'Kompres paling akhir', 'Compress last', 'Setelah halamannya sudah final.', 'Once the pages are final.'],
+        ['save', 'Simpan file aslinya', 'Keep the originals', 'Hasil olahan adalah file baru.', 'The result is a new file.']]) + footOrg],
+    // 11 what people ask
+    ['gd-faq', head('11', 2) + step('', 'Pertanyaan umum', 'Common questions', 'Yang sering ditanyakan', 'What people ask',
+      'Tiga jawaban singkat sebelum Anda mulai.', 'Three short answers before you start.')
+      + '<div class="fq-list" aria-hidden="true">' + [
+        ['lock', 'Apakah file saya diunggah ke server?', 'Are my files uploaded to a server?', 'Gabung, pisah, dan kompres dikerjakan di browser Anda; filenya tidak diunggah.', 'Merging, splitting and compressing run in your browser; the files are not uploaded.'],
+        ['monitor', 'Harus memasang aplikasi?', 'Do I have to install anything?', 'Tidak. Cukup buka myflipbookpro.com di browser.', 'No. Just open myflipbookpro.com in your browser.'],
+        ['file', 'Bisa untuk PDF hasil scan?', 'Do scanned PDFs work?', 'Bisa. PDF hasil scan dan foto dokumen juga bisa diatur.', 'Yes. Scans and photos of documents can be organized too.']
+      ].map(function (q, i) { return '<div class="fq-row" style="--i:' + i + '"><span class="gd-dot">' + icon(q[0]) + '</span><span>' + T('b', q[1], q[2]) + T('small', q[3], q[4]) + '</span></div>'; }).join('') + '</div>' + footOrg],
+    // 12 back cover
+    ['gd-back', '<div class="gd-head"><span class="gd-brand"><img src="assets/img/logo-icon.png" alt="">MyFlipbook Pro</span></div>'
+      + T('h2', 'Siap merapikan PDF Anda?', 'Ready to tidy your PDFs?', 'gd-title')
+      + T('p', 'Pilih file, atur halamannya, lalu unduh.', 'Pick the files, arrange the pages, download.', 'gd-lead')
+      + '<span class="gd-ctas"><a class="gd-cta" href="converter.html?tool=organize-pdf">' + T('span', 'Atur PDF', 'Organize PDF') + '</a></span>'
+      + '<span class="gd-mark">' + icon('book') + '</span><p class="gd-url">myflipbookpro.com</p>']
+  ];
+
   function build(spec) {
     var page = document.createElement('div');
     page.className = 'hh-page hh-guide-page';
@@ -369,7 +475,14 @@
     var image = document.createElement('img'); image.src = 'assets/samples/catalog-1/page-01.webp'; image.alt = 'Nivora Home · 1'; image.decoding = 'async'; cover.appendChild(image);
     return cover;
   };
+  var organizeCover = function () {
+    var cover = document.createElement('div'); cover.className = 'hh-page hh-catalog-page'; cover.dataset.density = 'soft';
+    var image = document.createElement('img'); image.src = 'assets/samples/organize/cover.webp'; image.alt = 'Atur PDF · 1'; image.decoding = 'async'; cover.appendChild(image);
+    return cover;
+  };
   window.HomeGuide = {
+    // the former "Katalog 2" slot ("magazine"): Atur PDF
+    organize: { count: ORG.length + 1, pages: function () { return make(ORG, organizeCover()); } },
     // the catalog slot ("interior")
     catalog: { count: PAGES.length + 1, pages: function () { return make(PAGES, catalogCover()); } },
     // the "Buku" slot ("travel"): page 1 is the book cover the hero already has for it (home-hero.js hands it over)
@@ -377,7 +490,7 @@
     font: font,
     relabel: function (pages) { pages.forEach(function (p) { if (!p.classList.contains('hh-guide-page')) return; if (window.I18N && I18N.both) I18N.both(p); gsPaint(p); }); }
   };
-  ['interior', 'travel'].forEach(function (slot) {
+  ['interior', 'travel', 'magazine'].forEach(function (slot) {
     var thumb = document.querySelector('.hh-sample[data-sample="' + slot + '"]');
     if (thumb) ['pointerenter', 'focus', 'touchstart'].forEach(function (ev) { thumb.addEventListener(ev, font, {once: true, passive: true}); });
   });
