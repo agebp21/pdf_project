@@ -458,19 +458,20 @@
   .book-mode .book-tools .field::placeholder{color:#8E8E8E}
   .book-mode .book-tools .field:focus{outline:0;background:#EEEEEE;box-shadow:0 0 0 2px rgba(13,13,13,.10)}
   .book-mode .book-tools .book-prompt label,.book-mode .book-tools .bt-field>label,.book-mode .book-tools .draft-title-label,.book-mode .book-tools .book-options label{font:600 13px 'Plus Jakarta Sans',sans-serif;color:#0D0D0D}
-  .book-mode .book-tools button{border:0;background:#F4F4F4;color:#0D0D0D;border-radius:999px;padding:10px 16px;font:600 13px 'Plus Jakarta Sans',sans-serif}
-  .book-mode .book-tools button:hover{background:#E8E8E8;color:#0D0D0D}
+  /* every button: one color at rest, black when hovered (owner, 9 Dec 2026) */
+  .book-mode .book-tools button{border:0;background:#EDEDED;color:#0D0D0D;border-radius:999px;padding:10px 16px;font:600 13px 'Plus Jakarta Sans',sans-serif;transition:background .12s,color .12s}
+  .book-mode .book-tools button:hover:not(:disabled){background:#0D0D0D;color:#fff}
+  .book-mode .book-tools button:disabled{opacity:.45;cursor:default}
   .book-mode .book-tools .refs-collapse{border:0;border-radius:18px;background:#F7F7F8}
   .book-mode .book-tools .refs-collapse>summary{padding:14px 16px;font:600 14px 'Plus Jakarta Sans',sans-serif;color:#0D0D0D}
   .book-mode .book-tools .refs-collapse>.bt-body{padding:2px 16px 16px;border-top:0}
   .book-mode .book-tools .refs-collapse>.refs-box{padding:2px 16px 16px;border:0;border-radius:0;background:transparent}
-  .book-mode .book-tools .refs-collapse .field,.book-mode .book-tools .refs-collapse button{background:#fff}
-  .book-mode .book-tools .refs-collapse button:hover{background:#EEEEEE}
+  .book-mode .book-tools .refs-collapse .field{background:#fff}
   .book-mode .book-tools .refs-list li{border:0;background:#fff;border-radius:12px}
   .book-mode .book-tools .book-parts{border:0;border-radius:18px;background:#F7F7F8}
   .book-mode .book-tools .book-parts button,.book-mode .book-tools .book-parts .field{background:#fff}
-  .book-mode .book-tools #book-outline.book-whole{background:#0D0D0D!important;border:0!important;color:#fff!important;border-radius:16px;width:auto;justify-self:start;height:auto;padding:17px 34px;font:600 15px 'Plus Jakarta Sans',sans-serif!important}
-  .book-mode .book-tools #book-outline.book-whole:hover{background:#2B2B2B!important}
+  .book-mode .book-tools #book-outline.book-whole{background:#EDEDED!important;border:0!important;color:#0D0D0D!important;border-radius:16px;width:auto;justify-self:start;height:auto;padding:17px 34px;font:600 15px 'Plus Jakarta Sans',sans-serif!important}
+  .book-mode .book-tools #book-outline.book-whole:hover:not(:disabled){background:#0D0D0D!important;color:#fff!important}
   .book-mode .book-tools .book-titles>button{border-radius:14px;line-height:1.35}
   .book-mode{--dock-bg:#fff}
   /* Fase 1 folds up once the outline is made, so the chapters take its place */
@@ -491,15 +492,20 @@
   .f2-head h3{margin:0;font:700 17px 'Plus Jakarta Sans',sans-serif;color:#0D0D0D}
   .f2-head #f2-count{padding:3px 10px;border-radius:999px;background:#F4F4F4;font:600 12px 'Plus Jakarta Sans',sans-serif;color:#555}
   .f2-actions{display:flex;flex-wrap:wrap;gap:10px}
-  .book-mode .book-tools .f2-actions #book-write-all{background:#0D0D0D;color:#fff;padding:13px 24px;font:600 14px 'Plus Jakarta Sans',sans-serif}
-  .book-mode .book-tools .f2-actions #book-write-all:hover{background:#2B2B2B;color:#fff}
+  .book-mode .book-tools .f2-actions #book-write-all{padding:13px 24px;font:600 14px 'Plus Jakarta Sans',sans-serif}
   .book-mode .book-tools .f2-actions #book-add-chapter{padding:13px 22px}
+  /* confirm boxes in Buat Buku: both buttons share one color until hovered (owner, 9 Dec 2026) */
+  .book-mode .mfd-btn{background:#EDEDED;color:#0D0D0D;box-shadow:none}
+  .book-mode .mfd-btn:hover{background:#0D0D0D;color:#fff;transform:none}
+  .book-mode .mfd-card.danger .mfd-ok{background:#EDEDED;color:#0D0D0D;box-shadow:none}
+  .book-mode .mfd-card.danger .mfd-ok:hover{background:#DC2626;color:#fff}
   .book-mode .book-parts{display:none!important}      /* Buat Buku: Ukuran kertas, Kata Pengantar and Daftar Isi come back in Fase 3 (owner, 9 Dec 2026); the defaults stay A4 + both on */
   .book-mode #article-new,.book-mode #proposal-new{display:none!important}      /* Buat Buku: Artikel baru and Proposal baru are out of the sidebar for now (owner, 9 Dec 2026) */
   .book-mode .viewer,.book-mode .viewer-body,.book-mode .workspace{background:#fff}
-  .book-mode .draft-view button,.book-mode .draft-actions button{border:0;background:#F4F4F4;color:#0D0D0D;padding:8px 15px;font:600 13px 'Plus Jakarta Sans',sans-serif}
-  .book-mode .draft-view button:hover,.book-mode .draft-actions button:hover{background:#E8E8E8;color:#0D0D0D}
+  .book-mode .draft-view button,.book-mode .draft-actions button{border:0;background:#EDEDED;color:#0D0D0D;padding:8px 15px;font:600 13px 'Plus Jakarta Sans',sans-serif;transition:background .12s,color .12s}
+  .book-mode .draft-view button:hover:not(:disabled),.book-mode .draft-actions button:hover:not(:disabled){background:#0D0D0D;color:#fff}
   .book-mode .draft-view button[aria-pressed="true"]{background:#0D0D0D;color:#fff}
+  .book-mode .draft-actions button:disabled{opacity:.45;cursor:default}
   .book-mode .draft-view .dv-add{border-style:none}
   .book-mode .ed-bar{border:0;background:#F7F7F8;border-radius:14px}
   .book-mode .book-split .book-actions{box-shadow:none}
@@ -507,7 +513,8 @@
   .team-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;border-radius:14px;background:#F4F4F4;font:600 13px 'Plus Jakarta Sans',sans-serif;color:#0D0D0D}
   .team-bar[hidden]{display:none}
   .team-bar #team-msg{flex:1 1 220px;min-width:0}
-  .team-bar button{border:0;border-radius:999px;padding:8px 14px;background:#0D0D0D;color:#fff;font:600 13px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
+  .team-bar button{border:0;border-radius:999px;padding:8px 14px;background:#EDEDED;color:#0D0D0D;font:600 13px 'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:background .12s,color .12s}
+  .team-bar button:hover{background:#0D0D0D;color:#fff}
   html.team-ro .team-bar{background:#FFF4E5}
   html.team-ro #book-tools{opacity:.6}
   .team-dlg{border:0;border-radius:22px;padding:0;width:min(560px,92vw);max-height:88vh;box-shadow:0 30px 80px rgba(0,0,0,.28);color:#0D0D0D;font:500 14px/1.55 'Plus Jakarta Sans',sans-serif}
@@ -517,11 +524,11 @@
   .team-dlg h3{margin:6px 0 0;font:700 13px 'Plus Jakarta Sans',sans-serif}
   .team-dlg p{margin:0;color:#444}
   .team-dlg .td-note{padding:10px 14px;border-radius:12px;background:#FFF1F0;color:#B42318;font-weight:600}
-  .team-dlg button{border:0;border-radius:999px;padding:10px 16px;background:#F4F4F4;color:#0D0D0D;font:600 13px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
-  .team-dlg button:hover{background:#E8E8E8}
-  .team-dlg .td-main{background:#0D0D0D;color:#fff}
-  .team-dlg .td-main:hover{background:#2B2B2B}
+  .team-dlg button{border:0;border-radius:999px;padding:10px 16px;background:#EDEDED;color:#0D0D0D;font:600 13px 'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:background .12s,color .12s}
+  .team-dlg button:hover:not(:disabled){background:#0D0D0D;color:#fff}
+  .team-dlg button:disabled{opacity:.5;cursor:default}
   .team-dlg .td-danger{background:transparent;color:#B42318;padding-left:0}
+  .team-dlg .td-danger:hover:not(:disabled){background:transparent;color:#7F1D1D}
   .team-dlg select,.team-dlg input{height:40px;padding:0 12px;border:0;border-radius:12px;background:#F4F4F4;font:500 13px 'Plus Jakarta Sans',sans-serif;color:#0D0D0D;min-width:0}
   .team-dlg .td-members{list-style:none;margin:0;padding:0;display:grid;gap:8px}
   .team-dlg .td-members li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#F7F7F8}
