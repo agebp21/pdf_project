@@ -1476,8 +1476,15 @@ window.addEventListener('DOMContentLoaded', () => {
   const CHAP_LABEL = /^(?:Bab|Chapter|Bagian|Section)\s+\d+$/i;
   // a block that is a chapter heading: the two lines "Bab 1 / Title", or the old one-line "Bab 1: Title"
   const CHAP_HEAD = /^(?:(?:Bab|Chapter|Bagian|Section)\s+\d+:[^\n]*|(?:Bab|Chapter|Bagian|Section)\s+\d+[ \t]*\n[^\n]+)$/i;
-  // a book saved with the old one-line headings ("Bab 1: Title"): each becomes the two-line heading
+  // two titles compared loosely: "Prolog: Judul" = "Prolog — Judul"; a leading "Bab 1", marks (# * _) and punctuation do not count
+  const sameTitle = t => String(t || '').toLowerCase().replace(/[#*_`]/g, '').replace(/^\s*(?:bab|chapter|bagian|section)\s+\d+\s*[:.\u2013\u2014-]?\s*/, '').replace(/[\s:\uFF1A.\u2013\u2014|-]+/g, ' ').trim();
+  // the AI's own first line is only the chapter's title again (also when it is the tail of it: "Judul" under "Prolog — Judul")
+  const repeatsTitle = (line, title) => { const a = sameTitle(line), b = sameTitle(title); return !!a && (a === b || (a.length >= 8 && b.endsWith(' ' + a))); };
+  // a book saved with the old one-line headings ("Bab 1: Title"): each becomes the two-line heading; a line that only repeats the title under it is dropped
   function legacyHeadings(d) {
+    if (d.text && /(?:^|\n)(?:Bab|Chapter|Bagian|Section) \d+\n/.test(d.text)) {
+      d.text = d.text.replace(/((?:^|\n)(?:Bab|Chapter|Bagian|Section) \d+\n([^\n]+))\n[ \t]*\n([^\n]{2,120})(?=\n[ \t]*\n|\s*$)/g, (all, head, title, line) => repeatsTitle(line, title) ? head : all);
+    }
     if (!d.text || !Array.isArray(d.bookChapters) || !d.bookChapters.length) return d;
     const OLD = /^(Bab|Chapter|Bagian|Section) (\d+): (.*)$/;
     d.text = d.text.split('\n').map(line => {
@@ -2355,7 +2362,7 @@ window.addEventListener('DOMContentLoaded', () => {
         .trim()
         .replace(/^(?:Bab|Chapter|Bagian|Section)\s+\d+[ \t]*\n+/i, '')
         // a first line that only repeats a section title (this one or another): dropped
-        .replace(/^([^\n]{2,120})\n+/, (all, first) => d.bookChapters.some(t => t.trim().toLowerCase() === first.replace(/^(?:Bab|Chapter|Bagian|Section)\s+\d+:\s*/i, '').trim().toLowerCase()) ? '' : all);
+        .replace(/^([^\n]{2,120})\n+/, (all, first) => d.bookChapters.some(t => repeatsTitle(first, t)) ? '' : all);
       // a long chapter (target pages): written in parts of about 1.000 words, each going on from the last
       const words = chapterWords(d, i), parts = partsFor(words);
       let answer = '';
