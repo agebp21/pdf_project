@@ -506,6 +506,9 @@
   .book-mode .chap-item{padding:10px 14px;border-radius:20px;background:#F7F7F8;gap:8px}
   .book-mode .chap-item.open{padding-bottom:18px}
   .book-mode #book-chapters{gap:10px}
+  .book-mode .chap-item{cursor:pointer}
+  .book-mode .chap-item .chap-more,.book-mode .chap-item input,.book-mode .chap-item textarea{cursor:auto}
+  .book-mode .chap-item .chap-more label,.book-mode .chap-item .chap-more button{cursor:pointer}
   .chap-item>.chap-state{margin:0 0 0 54px;font:700 12px/1.4 'Plus Jakarta Sans',sans-serif;color:#15803D}
   .chap-item>.chap-state:empty{display:none}
   .chap-item>.chap-state.working{color:#C2410C}.chap-item>.chap-state.bad{color:#B42318}.chap-item>.chap-state.queued{color:#78716C}
@@ -1889,7 +1892,12 @@ window.addEventListener('DOMContentLoaded', () => {
         else { if (panel) panel.hidden = true; chapOpen.delete(d.id + '|' + chapKey(d, i)); }
       };
       more.addEventListener('click', () => show(!item.classList.contains('open')));
-      sum.addEventListener('click', () => show(true));
+      // a click anywhere on the chapter's header area (its number, status, summary, the card's edge) opens / folds it; the fields and buttons keep their own clicks
+      item.addEventListener('click', e => {
+        if (e.target.closest('button, input, textarea, select, a, label, .book-drag, .chap-more')) return;
+        if (panel && !panel.hidden && e.clientY >= panel.getBoundingClientRect().top) return;
+        show(!item.classList.contains('open'));
+      });
       row.append(drag, number, input, more, enhance, ...(window.MF_BOOK_MODE ? [] : [stateEl]), lit, up, down, ...(window.MF_BOOK_MODE ? [] : [generate]), remove);
       item.append(row, ...(window.MF_BOOK_MODE ? [stateEl] : []), sum); list.append(item);      // Buat Buku: the write button sits in the details; the other tools keep it in the row
       if (chapOpen.has(d.id + '|' + chapKey(d, i))) show(true);
@@ -2354,7 +2362,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const pack = slimPack([...actives.map(s => ({id: s.id, name: s.name.replace(/\.pdf$/i, ''), text: s.text})), ...refPack.map(x => ({id: x.id, name: x.name, text: x.text}))],
         `${heading} ${d.bookChapters[i] || ''} ${d.title} ${d.prompt || ''}`);
       const askPart = extra => pack.length
-        ? post('/api/ask', {mode: 'write', title: notebookTitle || title(), sources: pack, question: question + extra + refsInstruction(d, heading, chosenRefs) + FN_RULE + (d.prompt ? ` Instruksi pengguna: ${d.prompt}` : ''), history: [], work: window.NotebookWork ? NotebookWork.context() : ''})
+        ? post('/api/ask', {mode: 'write', title: notebookTitle || title(), sources: pack, question: question + extra + refsInstruction(d, headingLine, chosenRefs) + FN_RULE + (d.prompt ? ` Instruksi pengguna: ${d.prompt}` : ''), history: [], work: window.NotebookWork ? NotebookWork.context() : ''})
         : post('/api/ask', {createFromPrompt:'section', prompt:d.prompt, question:`Tulis isi ${headingLine} untuk ${kindWord(d)} berjudul "${d.title}". ${bookSettings(d, i)}${chapterBrief(d, i)} Urutan bagian: ${d.bookChapters.join('; ')}. Ikuti instruksi pengguna. Jangan mengarang sitasi, nomor halaman, data penelitian, atau referensi.${doaRule}${extra}`, title:d.title, language:d.bookLanguage});
       const namePack = [...actives.map(s => ({src: s, name: s.name.replace(/\.pdf$/i, '')})), ...refPack.map(x => ({ref: x.ref, name: x.name, abstractOnly: x.abstractOnly}))];
       const clean = r => String(r.answer || '').replace(/\[(\d+)\]/g, (m, n) => { const cite = (r.citations || []).find(c => c.n === +n); if (!cite) return m;
