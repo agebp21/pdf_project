@@ -1738,12 +1738,10 @@ window.addEventListener('DOMContentLoaded', () => {
     box.innerHTML = '<div class="cm-block"><div class="cm-head"><span class="cm-label cm-dl"></span><button type="button" class="cm-ai"></button></div><textarea class="field cm-desc" rows="3" maxlength="1500"></textarea></div>'
       + '<div class="cm-block"><span class="cm-label cm-pl"></span><div class="cm-inline"><input class="field cm-n" type="number" min="1" max="300" inputmode="numeric"><span class="cm-unit"></span></div></div>'
       + '<div class="cm-block"><div class="cm-head"><span class="cm-label cm-sl"></span><button type="button" class="cm-all"></button></div><p class="cm-note"></p><ul class="cm-list"></ul></div>'
-      + '<div class="cm-block cm-write"><div class="cm-write-row"></div><p class="cm-note cm-wnote"></p></div>';
+      + '<div class="cm-block cm-write"><div class="cm-write-row"></div></div>';
     const q = sel => box.querySelector(sel);
     if (window.MF_BOOK_MODE) {
       q('.cm-write-row').append(generate);
-      q('.cm-wnote').textContent = L('The AI writes from your theme, the description above and the ticked sources. The text appears in Edit text and Pages.',
-        'AI menulis dari tema, deskripsi di atas, dan sumber yang dicentang. Hasilnya muncul di Edit teks dan Halaman.');
     } else q('.cm-write').remove();
     q('.cm-dl').textContent = L('What this chapter covers', 'Yang dibahas di bab ini');
     const ai = q('.cm-ai'); ai.textContent = L('✨ Write the description', '✨ Buat deskripsi');
