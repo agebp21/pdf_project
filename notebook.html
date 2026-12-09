@@ -2030,8 +2030,8 @@ window.addEventListener('DOMContentLoaded', () => {
       const file = pick.files[0]; if (!file) return;
       pdfJobs.set(r.id, {text: L(`Uploading and reading ${file.name}…`, `Mengunggah dan membaca ${file.name}…`)}); paintRefs();
       try {
-        const id = nextId;
-        await open(file, file.name);
+        const twin = twinOf(file.name, file), id = twin ? twin.id : nextId;
+        if (!twin) await open(file, file.name);
         if (!sources.some(x => x.id === id)) throw Error(L('The PDF could not be read.', 'PDF tidak bisa dibaca.'));
         r.sourceId = id; pdfJobs.delete(r.id); remember();
       } catch (err) { pdfJobs.set(r.id, {error: err.message}); }
@@ -2046,22 +2046,27 @@ window.addEventListener('DOMContentLoaded', () => {
     const d = currentDraft(); if (!d || !files.length) return;
     const loading = $('#refs-loading'), upload = $('#refs-pdf');
     if (upload) upload.disabled = true;
+    let added = 0;
     try {
     for (const [k, file] of files.entries()) {
       loading.hidden = false;
       loading.textContent = files.length > 1 ? L(`Uploading and reading ${file.name} (${k + 1} of ${files.length})…`, `Mengunggah dan membaca ${file.name} (${k + 1} dari ${files.length})…`)
         : L(`Uploading and reading ${file.name}…`, `Mengunggah dan membaca ${file.name}…`);
-      const id = nextId;
-      await open(file, file.name);
+      // the same file is already among the sources (an earlier upload whose reference was removed, or another book): the reference points to it
+      const twin = twinOf(file.name, file);
+      if (twin && refsOf(d).some(x => x.sourceId === twin.id)) { status('#draft-status', L('This PDF is already in the reading sources.', 'PDF ini sudah ada di sumber bacaan.'), true); continue; }
+      const id = twin ? twin.id : nextId;
+      if (!twin) await open(file, file.name);
       const source = sources.find(x => x.id === id);
       if (!source) continue;
+      added++;
       refsOf(d).push({id: crypto.randomUUID(), kind: 'pdf', sourceId: id, title: file.name.replace(/\.pdf$/i, ''), authors: [], year: '', journal: '', publisher: '',
         volume: '', issue: '', pages: '', doi: '', link: '', pdf: '', abstract: '', jid: ''});
       paintRefs();
     }
     } finally { loading.hidden = true; if (upload) upload.disabled = false; }
     syncFront(d); remember(); viewer.show('draft'); paintRefs();      // opening the PDF showed it: back to the draft
-    status('#draft-status', L('Reference added. Click Edit to fill in the author and year for the citation.', 'Referensi ditambahkan. Klik Ubah untuk mengisi penulis dan tahun agar sitasinya benar.'));
+    if (added) status('#draft-status', L('Reference added. Click Edit to fill in the author and year for the citation.', 'Referensi ditambahkan. Klik Ubah untuk mengisi penulis dan tahun agar sitasinya benar.'));
   });
   // + Find journals: the site's journal search (DOAJ / Crossref)
   // the search opens and folds with the same button; folded, it says how many results wait inside
@@ -2160,8 +2165,8 @@ window.addEventListener('DOMContentLoaded', () => {
       if (!file.ok) { const e = await file.json().catch(() => ({})); throw Error(e.error || L('The PDF could not be fetched.', 'PDF gagal diambil.')); }
       const blob = await file.blob();
       step(L('Reading the PDF…', 'Membaca PDF…'));
-      const id = nextId;
-      await open(blob, (r.title || 'jurnal').slice(0, 100).replace(/[\\/:*?"<>|]+/g, '-') + '.pdf');
+      const fname = (r.title || 'jurnal').slice(0, 100).replace(/[\\/:*?"<>|]+/g, '-') + '.pdf', twin = twinOf(fname, blob), id = twin ? twin.id : nextId;
+      if (!twin) await open(blob, fname);
       if (!sources.some(x => x.id === id)) throw Error(L('The PDF could not be read.', 'PDF tidak bisa dibaca.'));
       r.sourceId = id; pdfJobs.delete(r.id); remember();
     } catch (err) { pdfJobs.set(r.id, {error: err.message, open: open_}); }
@@ -4610,9 +4615,10 @@ window.addEventListener('DOMContentLoaded', () => {
   // Each call adds one more source (the Sources panel), shown in the viewer as soon as it
   // starts reading; `source === doc` guards below skip UI writes once the reader has switched
   // to a different source while this one was still loading in the background.
+  const twinOf = (name, blob) => sources.find(s => s.name === name && s.blob && blob && s.blob.size === blob.size && bookOnly(s) === !!window.MF_BOOK_MODE);
   async function open(blob, name) {
     // the same file twice would double the text sent to the AI (and what it costs): skip it
-    const twin = sources.find(s => s.name === name && s.blob && blob && s.blob.size === blob.size && bookOnly(s) === !!window.MF_BOOK_MODE);
+    const twin = twinOf(name, blob);
     if (twin) { status('#load-status', L('This file is already added.', 'File ini sudah ditambahkan.'), true); return; }
     if (!notebookTitle) { notebookTitle = name.replace(/\.pdf$/i, ''); $('#notebook-title').value = notebookTitle; }
     const source = {id: nextId++, name, blob, pages: 0, text: {}, lang: 'id-ID', chapters: [], highlights: [], translations: {}, ocrDone: false, ocred: 0, active: true, bookOnly: !!window.MF_BOOK_MODE, status: L('Reading…', 'Membaca…')};
