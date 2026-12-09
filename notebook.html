@@ -474,6 +474,9 @@
   .book-mode .book-tools #book-outline.book-whole:hover:not(:disabled){background:#0D0D0D!important;color:#fff!important}
   .book-mode .book-tools .book-titles>button{border-radius:14px;line-height:1.35}
   .book-mode{--dock-bg:#fff}
+  /* nothing in the left column may be wider than the column (owner, 9 Dec 2026: a long title + subtitle pushed the chapters under the right pane): every track can shrink */
+  .book-tools,.book-tools .f1,.book-tools .f1-body,.book-tools .f2,.book-tools .book-chapters,.book-tools .chap-item,.book-tools .chap-more,.book-tools .cm-block{grid-template-columns:minmax(0,1fr)}
+  .book-tools>*,.book-tools .f1>summary,.book-tools .chap-item>*{min-width:0;max-width:100%}
   /* Fase 1 folds up once the outline is made, so the chapters take its place */
   .f1>summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;padding:2px 0;font:600 14px 'Plus Jakarta Sans',sans-serif;color:#0D0D0D}
   .f1>summary::-webkit-details-marker{display:none}
@@ -499,7 +502,14 @@
   .chap-item.open .chap-open{transform:rotate(180deg)}
   .chap-item .chap-sum{margin:0 0 2px 54px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:500 12px/1.4 'Plus Jakarta Sans',sans-serif;color:#6B6B6B;cursor:pointer}
   .chap-item .chap-sum[hidden],.chap-item.open .chap-sum{display:none}
-  .chap-more{margin:2px 0 8px 54px;padding:16px;border-radius:16px;background:#F7F7F8;display:grid;gap:16px;min-width:0}
+  /* Buat Buku, like ChatGPT: every chapter is one soft card (its row, its status and, when open, its details together) */
+  .book-mode .chap-item{padding:10px 14px;border-radius:20px;background:#F7F7F8;gap:8px}
+  .book-mode .chap-item.open{padding-bottom:18px}
+  .book-mode #book-chapters{gap:10px}
+  .chap-item>.chap-state{margin:0 0 0 54px;font:700 12px/1.4 'Plus Jakarta Sans',sans-serif;color:#15803D}
+  .chap-item>.chap-state:empty{display:none}
+  .chap-item>.chap-state.working{color:#C2410C}.chap-item>.chap-state.bad{color:#B42318}.chap-item>.chap-state.queued{color:#78716C}
+  .chap-more{margin:10px 0 0;padding:0;display:grid;gap:18px;min-width:0}
   .chap-more[hidden]{display:none}
   .chap-more .cm-block{display:grid;gap:8px;min-width:0}
   .chap-more .cm-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -515,13 +525,13 @@
   .chap-more .cm-list label{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:#fff;font:500 13px/1.35 'Plus Jakarta Sans',sans-serif;color:#0D0D0D;cursor:pointer}
   .chap-more .cm-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .chap-more .cm-tag{flex:none;font:600 11px 'Plus Jakarta Sans',sans-serif;color:#6B6B6B}
-  .book-mode .book-tools .chap-more .field{background:#fff}
+  .book-mode .book-tools .chap-more .field,.book-mode .book-tools .chap-item .book-chapter .field{background:#fff}
   .book-mode .book-tools .chap-more textarea.cm-desc{height:auto}
   .chap-more .cm-write{gap:10px}
   .chap-more .cm-write-row{display:flex}
   .book-mode .book-tools .chap-more .chap-gen{padding:12px 20px;font-size:13.5px}
   .book-mode .book-chapter .chap-lit{display:none!important}      /* the sources are chosen inside the chapter's details now */
-  @media(max-width:560px){.chap-more,.chap-item .chap-sum{margin-left:0}}
+  @media(max-width:560px){.chap-item .chap-sum,.chap-item>.chap-state{margin-left:0}}
   .book-mode .book-tools .f2-actions #book-write-all{padding:13px 24px;font:600 14px 'Plus Jakarta Sans',sans-serif}
   .book-mode .book-tools .f2-actions #book-add-chapter{padding:13px 22px}
   /* confirm boxes in Buat Buku: both buttons share one color until hovered (owner, 9 Dec 2026) */
@@ -1842,7 +1852,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const generate = document.createElement('button'); generate.type = 'button'; generate.className = 'chap-gen'; generate.textContent = L('✨ Write this chapter with AI', '✨ Tulis bab ini dengan AI');
       const stateEl = document.createElement('span'); stateEl.className = 'chap-state'; stateEl.setAttribute('role', 'status');
       generate.addEventListener('click', () => generateBookChapter(i, generate, {pick: !window.MF_BOOK_MODE}));      // Buat Buku: the sources are ticked inside the chapter's details
-      row._gen = generate;
+      row._gen = generate; row._state = stateEl;
       const lit = document.createElement('button'); lit.type = 'button'; lit.className = 'chap-lit';
       if (litList.length > 1) {
         const n = chapterLitChosen(d, i, litList).size;
@@ -1882,7 +1892,8 @@ window.addEventListener('DOMContentLoaded', () => {
       };
       more.addEventListener('click', () => show(!item.classList.contains('open')));
       sum.addEventListener('click', () => show(true));
-      row.append(drag, number, input, more, enhance, stateEl, lit, up, down, ...(window.MF_BOOK_MODE ? [] : [generate]), remove); item.append(row, sum); list.append(item);      // Buat Buku: the write button sits in the details; the other tools keep it in the row
+      row.append(drag, number, input, more, enhance, ...(window.MF_BOOK_MODE ? [] : [stateEl]), lit, up, down, ...(window.MF_BOOK_MODE ? [] : [generate]), remove);
+      item.append(row, ...(window.MF_BOOK_MODE ? [stateEl] : []), sum); list.append(item);      // Buat Buku: the write button sits in the details; the other tools keep it in the row
       if (chapOpen.has(d.id + '|' + chapKey(d, i))) show(true);
     });
     paintChapterBits();
@@ -2406,7 +2417,7 @@ window.addEventListener('DOMContentLoaded', () => {
   function paintChapterRows() {
     const d = currentDraft(); if (!d) return;
     document.querySelectorAll('#book-chapters .book-chapter').forEach((row, i) => {
-      const state = row.querySelector('.chap-state'); if (!state) return;
+      const state = row._state || row.querySelector('.chap-state'); if (!state) return;
       const busy = chapterBusy.has(d.id + ':' + i);
       const queued = !busy && !!writeAll && writeAll.draftId === d.id && writeAll.queue.has(i);
       const failedRow = chapterFail.has(d.id + ':' + i);
