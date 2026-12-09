@@ -50,6 +50,7 @@ import text_pdf
 import doab_index
 import library
 import share
+import team_books
 import messages_en
 import free_translate
 import geo
@@ -205,6 +206,19 @@ def get_library():
         if LIBRARY is None or LIBRARY.store is not store:
             LIBRARY = library.Library(store, store.path.parent)
         return LIBRARY
+
+
+TEAM = None
+
+
+def get_team():
+    """Team books (Bagikan proyek in Buat Buku), sealed with the My Library key."""
+    global TEAM
+    store, library_store = get_accounts(), get_library()
+    with ACCOUNTS_LOCK:
+        if TEAM is None or TEAM.store is not store:
+            TEAM = team_books.Team(store, store.path.parent, library_store.sealer)
+        return TEAM
 
 
 SHARE = None
@@ -973,7 +987,7 @@ def create_from_prompt(data):
     """Draft an outline or section from a user prompt, without pretending it has sources."""
     if not isinstance(data, dict) or data.get('createFromPrompt') not in ('outline', 'section'):
         raise ValueError('Permintaan tidak valid.')
-    prompt = ' '.join(str(data.get('prompt') or '').split())[:1000]
+    prompt = ' '.join(str(data.get('prompt') or '').split())[:20000]      # the theme can be long; no more cut at 1000 (owner, 9 Dec 2026)
     question = ' '.join(str(data.get('question') or '').split())[:WRITE_MAX_QUESTION]
     if len(prompt) < 8 or len(question) < 8:
         raise ValueError('Tulis topik atau instruksi karya terlebih dahulu.')
@@ -1013,7 +1027,7 @@ SCRIPT_RULE = ('Ikuti bahasa dan aksara yang diminta pengguna, termasuk lebih da
                'di barisnya sendiri, lalu baris "Latin: ..." (transliterasi), lalu baris "Artinya: ..." (terjemahan), dan sebut '
                'sumbernya (mis. HR. Bukhari, QS. Al-Baqarah: 201) hanya bila kamu yakin; teks keagamaan harus persis seperti '
                'lafal yang dikenal, jangan mengarang lafal.')
-WRITE_MAX_QUESTION = 3000
+WRITE_MAX_QUESTION = 24000      # 3000 for the instruction + up to 20000 for the author's theme, so a long theme is not cut off
 
 
 def ask_document(title, text, question, history=(), work='', include_thoughts=False, passage='', follow_ups=False, writing=False):
@@ -4637,6 +4651,59 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def team_get(self, path):
+        user, team = self.member(), get_team()
+        if path == '/api/team':
+            self.send_json(200, {'books': team.mine(user)})
+            return
+        match = re.fullmatch(r'/api/team/([0-9a-f]{32})(?:/(state|members))?', path)
+        if match:
+            book_id, what = match.groups()
+            if what == 'state':
+                self.send_json(200, team.state(user, book_id))
+            elif what == 'members':
+                self.send_json(200, team.members(user, book_id))
+            else:
+                self.send_json(200, team.get(user, book_id))
+            return
+        self.send_json(404, {'error': 'Tidak ditemukan.'})
+
+    def team_post(self, path):
+        user, team = self.member(), get_team()
+        limit = team_books.MAX_DRAFT + 64 * 1024
+        if path == '/api/team':
+            body = self.read_json(self.read_raw(limit))
+            self.send_json(200, team.create(user, body.get('draft')))
+            return
+        if path == '/api/team/join':
+            body = self.read_json(self.read_raw(64 * 1024))
+            self.send_json(200, team.join(user, str(body.get('token') or '')))
+            return
+        match = re.fullmatch(r'/api/team/([0-9a-f]{32})/(save|lock|invite|invites/revoke|members/role|members/remove|delete)', path)
+        if not match:
+            self.send_json(404, {'error': 'Tidak ditemukan.'})
+            return
+        book_id, action = match.groups()
+        body = self.read_json(self.read_raw(limit if action == 'save' else 64 * 1024))
+        if action == 'save':
+            self.send_json(200, team.save(user, book_id, body.get('draft'), body.get('baseVersion')))
+        elif action == 'lock':
+            self.send_json(200, team.lock(user, book_id, str(body.get('action') or '')))
+        elif action == 'invite':
+            self.send_json(200, team.invite(user, book_id, str(body.get('role') or '')))
+        elif action == 'invites/revoke':
+            team.revoke_invites(user, book_id)
+            self.send_json(200, {'ok': True})
+        elif action == 'members/role':
+            team.set_role(user, book_id, int(body.get('userId') or 0), str(body.get('role') or ''))
+            self.send_json(200, {'ok': True})
+        elif action == 'members/remove':
+            team.remove_member(user, book_id, int(body.get('userId') or 0))
+            self.send_json(200, {'ok': True})
+        else:
+            team.delete(user, book_id)
+            self.send_json(200, {'ok': True})
+
     def library_get(self, path):
         user, store = self.member(), get_library()
         if path == '/api/library':
@@ -5583,6 +5650,12 @@ class Handler(SimpleHTTPRequestHandler):
             except accounts.AccountError as cause:
                 self.send_json(cause.status, {'error': str(cause)})
             return
+        if path == '/api/team' or path.startswith('/api/team/'):
+            try:
+                self.team_get(path)
+            except accounts.AccountError as cause:
+                self.send_json(cause.status, {'error': str(cause)})
+            return
         if path == '/api/library' or path.startswith('/api/library/'):
             try:
                 self.library_get(path)
@@ -5924,6 +5997,14 @@ class Handler(SimpleHTTPRequestHandler):
                 self.account_post(self.path)
             except accounts.AccountError as cause:
                 self.send_json(cause.status, {'error': str(cause), 'success': False})
+            return
+        if self.path.split('?')[0] == '/api/team' or self.path.startswith('/api/team/'):
+            try:
+                self.team_post(self.path.split('?')[0])
+            except accounts.AccountError as cause:
+                self.send_json(cause.status, {'error': str(cause)})
+            except (TypeError, ValueError):
+                self.send_json(400, {'error': 'Permintaan tidak valid.'})
             return
         if self.path.startswith('/api/library/'):
             try:
