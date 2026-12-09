@@ -517,6 +517,9 @@
   .chap-more .cm-tag{flex:none;font:600 11px 'Plus Jakarta Sans',sans-serif;color:#6B6B6B}
   .book-mode .book-tools .chap-more .field{background:#fff}
   .book-mode .book-tools .chap-more textarea.cm-desc{height:auto}
+  .chap-more .cm-write{gap:10px}
+  .chap-more .cm-write-row{display:flex}
+  .book-mode .book-tools .chap-more .chap-gen{padding:12px 20px;font-size:13.5px}
   .book-mode .book-chapter .chap-lit{display:none!important}      /* the sources are chosen inside the chapter's details now */
   @media(max-width:560px){.chap-more,.chap-item .chap-sum{margin-left:0}}
   .book-mode .book-tools .f2-actions #book-write-all{padding:13px 24px;font:600 14px 'Plus Jakarta Sans',sans-serif}
@@ -1713,17 +1716,23 @@ window.addEventListener('DOMContentLoaded', () => {
       const n = item.querySelector('.cm-n'); if (n) n.placeholder = !info.pages && est ? '±' + est : L('auto', 'otomatis');
     });
   }
-  function chapterMore(d, i) {
+  function chapterMore(d, i, generate) {
     const box = document.createElement('div'); box.className = 'chap-more'; box.id = 'chap-more-' + i;
     box.innerHTML = '<div class="cm-block"><div class="cm-head"><span class="cm-label cm-dl"></span><button type="button" class="cm-ai"></button></div><textarea class="field cm-desc" rows="3" maxlength="1500"></textarea></div>'
       + '<div class="cm-block"><span class="cm-label cm-pl"></span><div class="cm-inline"><input class="field cm-n" type="number" min="1" max="300" inputmode="numeric"><span class="cm-unit"></span></div></div>'
-      + '<div class="cm-block"><div class="cm-head"><span class="cm-label cm-sl"></span><button type="button" class="cm-all"></button></div><p class="cm-note"></p><ul class="cm-list"></ul></div>';
+      + '<div class="cm-block"><div class="cm-head"><span class="cm-label cm-sl"></span><button type="button" class="cm-all"></button></div><p class="cm-note"></p><ul class="cm-list"></ul></div>'
+      + '<div class="cm-block cm-write"><div class="cm-write-row"></div><p class="cm-note cm-wnote"></p></div>';
     const q = sel => box.querySelector(sel);
+    if (window.MF_BOOK_MODE) {
+      q('.cm-write-row').append(generate);
+      q('.cm-wnote').textContent = L('The AI writes from your theme, the description above and the ticked sources. The text appears in Edit text and Pages.',
+        'AI menulis dari tema, deskripsi di atas, dan sumber yang dicentang. Hasilnya muncul di Edit teks dan Halaman.');
+    } else q('.cm-write').remove();
     q('.cm-dl').textContent = L('What this chapter covers', 'Yang dibahas di bab ini');
     const ai = q('.cm-ai'); ai.textContent = L('✨ Write the description', '✨ Buat deskripsi');
     ai.title = L('The AI drafts it from your theme and the chapter title (100 credits). What you already typed here is used as a note.', 'AI menyusunnya dari tema dan judul bab (100 kredit). Yang sudah kamu ketik di sini jadi catatan.');
     const area = q('.cm-desc'); area.value = chapterInfo(d, i).desc || '';
-    area.placeholder = L('Main points, examples or people to include…', 'Garis besar: apa saja yang dibahas, contoh atau tokoh yang masuk…');
+    area.placeholder = L('Optional. Fill it in if you want to set what this chapter covers, examples or people to include…', 'Boleh dikosongkan. Isi bila ingin menentukan apa saja yang dibahas, contoh, atau tokoh yang masuk…');
     area.setAttribute('aria-label', L(`What section ${i + 1} covers`, `Yang dibahas di bagian ${i + 1}`));
     let timer = 0;
     area.addEventListener('input', () => { setChapterInfo(d, i, {desc: area.value}); paintChapterBits(); clearTimeout(timer); timer = setTimeout(remember, 700); });
@@ -1823,9 +1832,10 @@ window.addEventListener('DOMContentLoaded', () => {
         }
         d.text = d.text.replace(before, chapterHeading(d, i)); setEditor(d.text); remember();
       });
-      const generate = document.createElement('button'); generate.type = 'button'; generate.className = 'chap-gen'; generate.textContent = L('Write with AI', 'Tulis dengan AI');
+      const generate = document.createElement('button'); generate.type = 'button'; generate.className = 'chap-gen'; generate.textContent = L('✨ Write this chapter with AI', '✨ Tulis bab ini dengan AI');
       const stateEl = document.createElement('span'); stateEl.className = 'chap-state'; stateEl.setAttribute('role', 'status');
-      generate.addEventListener('click', () => generateBookChapter(i, generate, {pick: true}));
+      generate.addEventListener('click', () => generateBookChapter(i, generate, {pick: !window.MF_BOOK_MODE}));      // Buat Buku: the sources are ticked inside the chapter's details
+      row._gen = generate;
       const lit = document.createElement('button'); lit.type = 'button'; lit.className = 'chap-lit';
       if (litList.length > 1) {
         const n = chapterLitChosen(d, i, litList).size;
@@ -1860,12 +1870,12 @@ window.addEventListener('DOMContentLoaded', () => {
       let panel = null;
       const show = on => {
         item.classList.toggle('open', on); more.setAttribute('aria-expanded', String(on));
-        if (on) { if (!panel) { panel = chapterMore(d, i); item.append(panel); } panel.hidden = false; chapOpen.add(d.id + '|' + chapKey(d, i)); paintChapterBits(); }
+        if (on) { if (!panel) { panel = chapterMore(d, i, generate); item.append(panel); generate.disabled = chapterBusy.has(d.id + ':' + i); } panel.hidden = false; chapOpen.add(d.id + '|' + chapKey(d, i)); paintChapterBits(); }
         else { if (panel) panel.hidden = true; chapOpen.delete(d.id + '|' + chapKey(d, i)); }
       };
       more.addEventListener('click', () => show(!item.classList.contains('open')));
       sum.addEventListener('click', () => show(true));
-      row.append(drag, number, input, more, enhance, stateEl, lit, up, down, generate, remove); item.append(row, sum); list.append(item);
+      row.append(drag, number, input, more, enhance, stateEl, lit, up, down, ...(window.MF_BOOK_MODE ? [] : [generate]), remove); item.append(row, sum); list.append(item);      // Buat Buku: the write button sits in the details; the other tools keep it in the row
       if (chapOpen.has(d.id + '|' + chapKey(d, i))) show(true);
     });
     paintChapterBits();
@@ -2398,7 +2408,7 @@ window.addEventListener('DOMContentLoaded', () => {
       state.className = 'chap-state' + (busy ? ' working' : failedRow ? ' bad' : queued ? ' queued' : '');
       state.textContent = busy ? L(`Writing… ${sec}s`, `Menulis… ${sec} dtk`) + (sec >= 25 ? L(' · queued, keep this page open', ' · antre, biarkan halaman terbuka') : '')
         : failedRow ? L('Failed, try again', 'Gagal, coba lagi') : queued ? L('Waiting its turn', 'Menunggu giliran') : chapterHasText(d, i) ? L('✓ Done', '✓ Selesai') : '';
-      const gen = row.querySelector('.chap-gen'); if (gen) gen.disabled = busy;
+      const gen = row._gen || row.querySelector('.chap-gen'); if (gen) gen.disabled = busy;
     });
   }
   // "Write all": the empty sections one after another (never over text already written), with progress and a stop
