@@ -497,7 +497,7 @@
   .f2-actions{display:flex;flex-wrap:wrap;gap:10px}
   /* a chapter is one soft card; its details open in a popup (owner, 9-10 Dec 2026): title, what it covers, sub-chapters, pages, reading sources */
   .chap-item{display:grid;gap:6px;min-width:0}
-  .chap-item .chap-sum{list-style:none;margin:0 0 2px;padding:0 0 0 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font:500 12px/1.5 'Plus Jakarta Sans',sans-serif;color:#57534E;cursor:pointer}
+  .chap-item .chap-sum{list-style:none;margin:0 0 2px;padding:0 0 0 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:1px;font:500 11px/1.4 'Plus Jakarta Sans',sans-serif;color:#57534E;cursor:pointer}
   .chap-sum li{display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:8px;min-width:0}
   .chap-sum li>span{grid-column:2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .chap-sum li>b{grid-column:1;grid-row:1;color:#1C1917;font-variant-numeric:tabular-nums}
@@ -557,7 +557,8 @@
   .book-mode .book-tools .chap-panel textarea.cm-sub,.book-mode .book-tools .chap-panel textarea.cm-kid{height:auto;min-height:38px;padding:8px 12px;line-height:1.5;resize:none;overflow:hidden;field-sizing:content}
   .book-mode .book-tools .chap-panel textarea.cm-kid{min-height:80px}
   .book-mode .book-tools .chap-panel .cm-sub-x{flex:none;width:34px;height:34px;padding:0;font-size:16px;line-height:1;display:grid;place-items:center}
-  .book-mode .book-tools .chap-panel .cm-kid-add{flex:none;height:34px}
+  .book-mode .book-tools .chap-panel .cm-kid-add,.book-mode .book-tools .chap-panel .cm-row-gen{flex:none;height:34px}
+  @media(max-width:560px){.chap-more .cm-row{flex-wrap:wrap;justify-content:flex-end}.book-mode .book-tools .chap-panel .cm-row textarea{flex:1 1 calc(100% - 48px)}}      /* a phone: the buttons go under the box */
   .chap-more .cm-subs-add{display:flex}
   .chap-more .cm-pages{display:flex;align-items:center;gap:12px}
   .book-mode .book-tools .chap-panel input.cm-n{width:112px;text-align:center}
@@ -1805,7 +1806,7 @@ window.addEventListener('DOMContentLoaded', () => {
       if ((info.desc || '').trim()) line(info.desc.replace(/\s+/g, ' ').trim());
       chapterSubs(d, i).forEach((x, a) => { line(x.t, 'sub', `${i + 1}.${a + 1}`); x.kids.forEach((k, b) => line(k, 'kid', `${i + 1}.${a + 1}.${b + 1}`)); });
       if (info.paras) line(L(`${info.paras} paragraphs`, `${info.paras} paragraf`));
-      if (chapLitList.length) { const on = chapterLitChosen(d, i, chapLitList); if (rows.length || on.size < chapLitList.length) line(chapLitList.filter(x => on.has(x.key)).map(x => x.name).join(', ')); }
+      if (chapLitList.length) { const on = chapterLitChosen(d, i, chapLitList); if (on.size && (window.MF_BOOK_MODE || rows.length || on.size < chapLitList.length)) line(chapLitList.filter(x => on.has(x.key)).map(x => x.name).join(', ')); }
       const sum = item.querySelector('.chap-sum'); sum.replaceChildren(...rows); sum.hidden = !rows.length;
     });
     chapPanel?.paint();
@@ -1910,7 +1911,38 @@ window.addEventListener('DOMContentLoaded', () => {
     };
     // browsers without field-sizing (Firefox): the box is grown by hand
     const fitText = el => { if (CSS.supports('field-sizing', 'content')) return; el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; };
-    // one row: number, title, remove; Enter adds the next row of the same level
+    // "Generate" on a row: the AI words that sub-chapter or point, from what is typed there if anything (owner, 10 Dec 2026)
+    const suggestRow = async (input, button) => {
+      const key = chapKey(d, i), idea = cleanTitle(input.value), kid = input.classList.contains('cm-kid');
+      const parent = kid ? cleanTitle(input.closest('.cm-kids').parentElement.querySelector('.cm-sub').value) : '';
+      const others = [...(kid ? input.closest('.cm-kids') : subsList).querySelectorAll(kid ? '.cm-kid' : '.cm-sub')].filter(x => x !== input).map(x => cleanTitle(x.value)).filter(Boolean);
+      button.disabled = true; button.classList.add('working');
+      status('#draft-status', L('Writing a suggestion…', 'Menyusun usulan…'));
+      try {
+        const c = await caps(); if (c.paywall && !c.entitlements?.includes('ai')) { location.href = '/harga'; return; }
+        const desc = (chapterInfo(d, i).desc || '').trim();
+        const about = `bab ke-${i + 1} "${d.bookChapters[i]}" pada ${kindWord(d)} berjudul "${d.title}". ` + (desc ? `Yang dibahas bab ini: ${desc} ` : '')
+          + (others.length ? `Sudah ada: ${others.join('; ')}. Jangan mengulang itu. ` : '') + (idea ? `Ide penulis: "${idea}". Ikuti maksudnya dan perjelas. ` : '');
+        const r = await post('/api/ask', {createFromPrompt: kid ? 'section' : 'outline', prompt: (d.prompt || d.title || d.bookChapters[i]).padEnd(8, '.'),
+          question: kid ? `Tulis SATU pokok pembahasan ${parent ? `untuk sub bab "${parent}" di ` : 'untuk '}${about}Satu kalimat, 12 sampai 25 kata. Hanya kalimat itu, tanpa nomor dan tanpa tanda kutip.`
+            : `Buat SATU judul sub bab untuk ${about}Paling banyak 10 kata. Hasilkan tepat 1 judul.`,
+          title: d.title, language: d.bookLanguage});
+        const first = kid ? String(r.answer || '').split(/\r?\n/).find(line => line.trim()) || '' : outlineTitles(r.answer, 1)[0] || '';
+        const text = cleanTitle(first.replace(/^\s*(?:[-*•#]+\s*|\d+(?:\.\d+)+\.?\s+|\d+[.)]\s+)/, '').replace(/^["“]+|["”]+$/g, '').replace(/\*\*/g, ''));
+        if (!text) throw Error(L('The AI gave no suggestion. Try again.', 'AI belum memberi usulan. Coba lagi.'));
+        const at = d.bookChapters.findIndex((t, k) => chapKey(d, k) === key);
+        if (at < 0 || currentDraftId !== d.id) return;
+        if (input.isConnected) { input.value = text; input.dispatchEvent(new Event('input')); status('#draft-status', ''); return; }
+        // the panel was closed while the AI worked: the suggestion goes into the saved details
+        const subs = chapterSubs(d, at), list = kid ? subs.find(x => x.t === parent)?.kids : subs;
+        if (!list) return;
+        const k = idea ? list.findIndex(x => (kid ? x : x.t) === idea) : -1;
+        if (k >= 0) { if (kid) list[k] = text; else list[k].t = text; } else if (list.length < (kid ? 10 : 12)) list.push(kid ? text : {t: text, kids: []});
+        setChapterInfo(d, at, {subs}); remember(); renderBookChapters();
+      } catch (e) { failed('#draft-status', e); }
+      finally { button.disabled = false; button.classList.remove('working'); }
+    };
+    // one row: number, title, Generate, remove; Enter adds the next row of the same level
     const subRow = (cls, value, name, next, remove, extra) => {
       const row = document.createElement('div'), num = document.createElement('span'), input = document.createElement('textarea'), del = document.createElement('button');
       row.className = 'cm-row'; num.className = 'cm-num';
@@ -1920,7 +1952,9 @@ window.addEventListener('DOMContentLoaded', () => {
       input.addEventListener('input', () => { keepSubs(); fitText(input); });
       input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (input.value.trim()) next(); } });
       del.addEventListener('click', remove);
-      row.append(num, input, ...(extra ? [extra] : []), del);
+      const gen = Object.assign(document.createElement('button'), {type: 'button', className: 'cm-ai cm-row-gen', textContent: 'Generate'});
+      gen.setAttribute('aria-label', 'Generate ' + name.toLowerCase()); gen.addEventListener('click', () => suggestRow(input, gen));
+      row.append(num, input, gen, ...(extra ? [extra] : []), del);
       requestAnimationFrame(() => fitText(input));
       return {row, input};
     };
@@ -1967,7 +2001,7 @@ window.addEventListener('DOMContentLoaded', () => {
       }
       return li;
     };
-    if (items.length < 2) {
+    if (items.length < (window.MF_BOOK_MODE ? 1 : 2)) {
       pick.hidden = true; tags.append(...items.map(x => chip(x)));
       note.textContent = items.length ? '' : L('No reading sources yet. Add them under "Reading sources" at the top.', 'Belum ada sumber bacaan. Tambahkan di "Sumber bacaan" di bagian atas.');
       return box;
@@ -1975,14 +2009,14 @@ window.addEventListener('DOMContentLoaded', () => {
     const on = chapterLitChosen(d, i, items);
     pick.setAttribute('aria-label', L('Add a reading source', 'Add sumber bacaan'));
     const paintSrc = () => {
-      tags.replaceChildren(...items.filter(x => on.has(x.key)).map(x => chip(x, on.size > 1 ? () => { on.delete(x.key); keep(); (tags.querySelector('.cm-untag') || pick).focus(); } : null)));
+      tags.replaceChildren(...items.filter(x => on.has(x.key)).map(x => chip(x, window.MF_BOOK_MODE || on.size > 1 ? () => { on.delete(x.key); keep(); (tags.querySelector('.cm-untag') || pick).focus(); } : null)));
       const rest = items.filter(x => !on.has(x.key));
       pick.replaceChildren(new Option('+ Add', ''), ...rest.map(x => new Option(`${x.name} (${kind(x)})`, x.key)));
       pick.hidden = !rest.length;
     };
     const keep = () => {
       d.chapterLit = d.chapterLit && typeof d.chapterLit === 'object' ? d.chapterLit : {};
-      if (on.size === items.length) delete d.chapterLit[chapKey(d, i)]; else d.chapterLit[chapKey(d, i)] = [...on];
+      if (window.MF_BOOK_MODE ? !on.size : on.size === items.length) delete d.chapterLit[chapKey(d, i)]; else d.chapterLit[chapKey(d, i)] = [...on];
       remember(); paintSrc(); paintChapterBits();
     };
     pick.addEventListener('change', () => { if (pick.value) { on.add(pick.value); keep(); } });
@@ -2007,8 +2041,8 @@ window.addEventListener('DOMContentLoaded', () => {
       if (!text) throw Error(L('The AI gave no description. Try again.', 'AI belum memberi deskripsi. Coba lagi.'));
       const at = d.bookChapters.findIndex(t => t.trim().toLowerCase() === key);      // the chapter may have moved while the AI worked
       if (at < 0 || currentDraftId !== d.id) return;
-      setChapterInfo(d, at, {desc: text}); remember(); renderBookChapters();
-      if (chapPanel && chapPanel.d === d && chapPanel.i === at) chapPanel.setDesc(text);
+      setChapterInfo(d, at, {desc: text}); remember();
+      if (chapPanel && chapPanel.d === d && chapPanel.i === at) { chapPanel.setDesc(text); paintChapterBits(); } else renderBookChapters();
       status('#draft-status', L(`Description of chapter ${at + 1} is ready. You can edit it.`, `Deskripsi bab ${at + 1} siap. Boleh kamu ubah.`));
     } catch (e) { failed('#draft-status', e); }
     finally { button.disabled = false; button.classList.remove('working'); }
@@ -2472,7 +2506,7 @@ window.addEventListener('DOMContentLoaded', () => {
   function chapterLitChosen(d, i, items) {
     const saved = d.chapterLit?.[chapKey(d, i)];
     const set = new Set(Array.isArray(saved) ? items.map(x => x.key).filter(k => saved.includes(k)) : []);
-    return set.size ? set : new Set(items.map(x => x.key));
+    return set.size || window.MF_BOOK_MODE ? set : new Set(items.map(x => x.key));      // Buat Buku: a source is used only once picked (owner, 10 Dec 2026)
   }
   function pickLiterature(d, i, items, {replacing = false, save = false} = {}) {
     return new Promise(resolve => {
@@ -2565,7 +2599,7 @@ window.addEventListener('DOMContentLoaded', () => {
         `${heading} ${d.bookChapters[i] || ''} ${d.title} ${d.prompt || ''}`);
       const askPart = extra => pack.length
         ? post('/api/ask', {mode: 'write', title: notebookTitle || title(), sources: pack, question: question + extra + refsInstruction(d, headingLine, chosenRefs) + FN_RULE + (d.prompt ? ` Instruksi pengguna: ${d.prompt}` : ''), history: [], work: window.NotebookWork ? NotebookWork.context() : ''})
-        : post('/api/ask', {createFromPrompt:'section', prompt:d.prompt, question:`Tulis isi ${headingLine} untuk ${kindWord(d)} berjudul "${d.title}". ${bookSettings(d, i)}${chapterBrief(d, i)} Urutan bagian: ${d.bookChapters.join('; ')}. Ikuti instruksi pengguna. Jangan mengarang sitasi, nomor halaman, data penelitian, atau referensi.${doaRule}${extra}`, title:d.title, language:d.bookLanguage});
+        : post('/api/ask', {createFromPrompt:'section', prompt:(d.prompt || d.title || '').padEnd(8, '.'), question:`Tulis isi ${headingLine} untuk ${kindWord(d)} berjudul "${d.title}". ${bookSettings(d, i)}${chapterBrief(d, i)} Urutan bagian: ${d.bookChapters.join('; ')}. Ikuti instruksi pengguna. Jangan mengarang sitasi, nomor halaman, data penelitian, atau referensi.${doaRule}${extra}`, title:d.title, language:d.bookLanguage});
       const namePack = [...actives.map(s => ({src: s, name: s.name.replace(/\.pdf$/i, '')})), ...refPack.map(x => ({ref: x.ref, name: x.name, abstractOnly: x.abstractOnly}))];
       const clean = r => String(r.answer || '').replace(/\[(\d+)\]/g, (m, n) => { const cite = (r.citations || []).find(c => c.n === +n); if (!cite) return m;
         const ref = refPack.find(x => x.name === cite.source);
