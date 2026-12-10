@@ -35,6 +35,16 @@ class TeamBooks(unittest.TestCase):
             self.team.create(free, self.draft())
         self.assertEqual(raised.exception.status, 402)
 
+    def test_invite_link_gives_its_title_for_the_preview(self):
+        owner = self.member('owner@example.com', 'pro')
+        book = self.team.create(owner, self.draft())
+        token = self.team.invite(owner, book['id'], 'viewer')['token']
+        self.assertEqual(self.team.title_for(token), 'Jelajah Yogyakarta')
+        for bad in ('', 'x', 'a' * 24):
+            self.assertIsNone(self.team.title_for(bad))
+        self.team.revoke_invites(owner, book['id'])
+        self.assertIsNone(self.team.title_for(token))
+
     def test_roles_lock_and_versions(self):
         owner = self.member('owner@example.com', 'pro')
         editor, viewer, stranger = (self.member(f'{n}@example.com') for n in ('editor', 'viewer', 'stranger'))

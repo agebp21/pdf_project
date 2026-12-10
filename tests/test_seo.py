@@ -59,6 +59,16 @@ class SeoPages(unittest.TestCase):
         self.assertEqual(self.get('/kompres-pdf/x')[0], 404)
         self.assertEqual(self.get('/tidak-ada')[0], 404)
 
+    def test_buat_buku_has_its_own_title(self):
+        book = self.get('/notebook.html?mode=book')[2]
+        self.assertIn('<title>Buat Buku | MyFlipbook Pro</title>', book)
+        self.assertIn('<meta property="og:title" content="Buat Buku | MyFlipbook Pro">', book)
+        self.assertIn('<title>AI Summarizer', self.get('/notebook.html')[2])
+        with mock.patch.object(server, 'get_team') as team:
+            team.return_value.title_for.return_value = 'Seni & "AI"'
+            shared = self.get('/notebook.html?mode=book&join=abcdefghijklmnopqrstuvwx')[2]
+        self.assertIn('<title>Seni &amp; &quot;AI&quot; | MyFlipbook Pro</title>', shared)
+
     def test_tool_on_its_landing_page(self):
         # /kompres-pdf carries the compressor itself (target sizes); other pages keep the plain button.
         status, _, page = self.get('/kompres-pdf')

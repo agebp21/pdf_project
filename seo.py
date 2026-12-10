@@ -1176,6 +1176,13 @@ def sitemap():
 CACHE = {}
 
 
+def book_head(body, title=None):
+    """notebook.html?mode=book is Buat Buku, not the summarizer, in tabs and link previews; a shared link carries the book's title."""
+    name = esc(f'{title or "Buat Buku"} | {BRAND}').encode()
+    body = re.sub(rb'(<title[^>]*>)[^<]*(</title>)', lambda m: m[1] + name + m[2], body, count=1)
+    return body.replace(b'</head>', b'<meta property="og:title" content="' + name + b'"></head>', 1)
+
+
 def respond(path):
     """(bytes, content type) for /robots.txt, /sitemap.xml and the landing pages; None otherwise."""
     slug = path.strip('/')

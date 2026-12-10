@@ -5866,6 +5866,14 @@ class Handler(SimpleHTTPRequestHandler):
         if relative in PAGES and seo.app_head(relative):
             # App pages get their description / canonical / social tags here.
             page = seo.add_head(relative, file.read_bytes())
+            query = parse_qs(urlsplit(self.path).query)
+            if relative == 'notebook.html' and query.get('mode') == ['book']:
+                token = (query.get('join') or [''])[0]
+                try:
+                    title = get_team().title_for(token) if token else None
+                except Exception:                    # the page opens even when team books are not set up
+                    title = None
+                page = seo.book_head(page, title)
             self.send_response(200)
             self.send_header('Content-Type', 'text/html; charset=utf-8')
             self.send_header('Content-Length', str(len(page)))

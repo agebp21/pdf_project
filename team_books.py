@@ -252,6 +252,14 @@ class Team:
                        (token, book_id, role, user['id'], int(time.time())))
         return dict(token=token, role=role)
 
+    def title_for(self, token):
+        """The title behind an invite link, for the link's preview; None when the link does not work."""
+        if not token or not TOKEN_RE.fullmatch(str(token)):
+            return None
+        with self.store.connect() as db:
+            row = db.execute('SELECT b.title FROM team_invites i JOIN team_books b ON b.id=i.book_id WHERE i.token=?', (token,)).fetchone()
+        return row['title'] if row else None
+
     def revoke_invites(self, user, book_id):
         with self.store.connect() as db:
             row = self._book(db, book_id)
