@@ -517,10 +517,13 @@
   .book-mode .book-tools:has(>.f2.folded:not([hidden])) #book-outline.book-whole{bottom:77px}
   @media(max-width:900px){.book-mode .viewer,.book-mode .viewer-body{overflow:clip}      /* a phone: the page scrolls, so they stick to the screen, under the site header */
     .book-mode .f1[open]>summary,.book-mode .f2:not(.folded)>.f2-head{top:var(--cl-top,68px);box-shadow:0 10px 0 #fff}}
-  /* the open phase is always on top and the folded one waits at the bottom: the outline starts at the very top (owner, 10 Dec 2026) */
-  .book-mode .f1{scroll-margin-top:84px}
-  .book-mode .book-tools:has(>.f2:not(.folded):not([hidden]))>.f1:not([open]){order:1;position:sticky;bottom:12px;z-index:6;background:#fff;box-shadow:0 14px 0 #fff}
-  .book-mode .book-tools:has(>.f1:not([open]))>.f2:not(.folded)>.f2-actions{bottom:74px;box-shadow:0 16px 0 #fff,0 -10px 0 #fff}
+  /* the phases stay in order: with the outline open, the folded "Tema, judul, dan sumber" bar is pinned at the very top and the
+     outline's heading right under it (owner, 10 Dec 2026) */
+  .book-mode .book-tools{scroll-margin-top:84px}
+  .book-mode .book-tools:has(>.f2:not(.folded):not([hidden]))>.f1:not([open]){position:sticky;top:14px;z-index:7;background:#fff;box-shadow:0 -18px 0 #fff,0 -32px 0 #fff,0 16px 0 #fff}
+  .book-mode .book-tools:has(>.f1:not([open]))>.f2:not(.folded)>.f2-head{top:76px}
+  @media(max-width:900px){.book-mode .book-tools:has(>.f2:not(.folded):not([hidden]))>.f1:not([open]){top:var(--cl-top,68px)}
+    .book-mode .book-tools:has(>.f1:not([open]))>.f2:not(.folded)>.f2-head{top:calc(var(--cl-top,68px) + 62px)}}
   .book-mode .f2.folded>*:not(.f2-head){display:none}
   .book-mode .f2.folded>.f2-head{padding:14px 16px;background:#F7F7F8}
   .book-mode .f2.folded>.f2-head h3{font-size:14px;font-weight:600}
@@ -2793,7 +2796,7 @@ window.addEventListener('DOMContentLoaded', () => {
     d.prompt = prompt; readTargets(d, true);
     if (!await makeOutline()) return;
     const dd = currentDraft(); if (!dd) return;
-    f1Pref.set(dd.id, false); $('#fase1').open = false; paintF1(); $('#fase2').scrollIntoView({block: 'start', behavior: 'smooth'});      // Fase 2 (the outline per chapter) takes Fase 1's place
+    f1Pref.set(dd.id, false); $('#fase1').open = false; paintF1(); if (window.MF_BOOK_MODE) phaseTop(); else $('#fase2').scrollIntoView({block: 'start', behavior: 'smooth'});      // Fase 2 (the outline per chapter) takes Fase 1's place
     if (window.MF_BOOK_MODE) { status('#draft-status', L('Outline ready. Arrange the chapters below.', 'Outline siap. Atur bab di bawah.')); return; }      // writing the chapters comes in a later phase
     const chapters = dd.bookChapters.length;
     const calls = dd.bookChapters.reduce((sum, _, k) => sum + partsFor(chapterWords(dd, k)), 0) + (dd.bookFront?.pengantar ? 1 : 0);
@@ -2950,7 +2953,7 @@ window.addEventListener('DOMContentLoaded', () => {
     head.setAttribute('role', 'button'); head.tabIndex = 0; head.setAttribute('aria-expanded', String(!folded));
   }
   // the phase just opened is read from its start
-  function phaseTop() { const {box} = chapView($('#fase2')); if (box) box.scrollTop = 0; else $($('#fase1').open ? '#fase1' : '#fase2').scrollIntoView({block: 'start'}); }
+  function phaseTop() { const {box} = chapView($('#fase2')); if (box) box.scrollTop = 0; else $('#fase1').parentElement.scrollIntoView({block: 'start'}); }      // (the whole column: a pinned bar cannot be scrolled to)
   { const swap = () => { const one = $('#fase1'); one.open = !one.open; paintFold(); phaseTop(); }, head = $('#fase2 .f2-head');
     if (window.MF_BOOK_MODE) {
       head.addEventListener('click', swap);
