@@ -503,7 +503,8 @@
   .book-mode .chap-item{padding:10px 14px;border-radius:20px;background:#F7F7F8;gap:8px;cursor:pointer}
   .book-mode #book-chapters{gap:10px}
   .book-mode .book-tools .chap-item .book-chapter .field{background:#fff}
-  .book-mode .book-chapter .chap-title{cursor:pointer;text-overflow:ellipsis}
+  .book-mode .book-chapter span.chap-title{flex:1 1 0;min-width:0;padding:9px 0;font:600 14px/1.45 'Plus Jakarta Sans',sans-serif;color:#1C1917;overflow-wrap:anywhere;cursor:pointer}
+  @media(max-width:600px){.book-mode .book-chapter span.chap-title{flex-basis:calc(100% - 60px)}}
   .book-mode .book-tools .book-chapter .chap-edit,.book-mode .book-tools .book-chapter .chap-del{flex:none;width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:999px;font-size:17px;line-height:1}
   .book-mode .book-tools .book-chapter .chap-gen{flex:none;white-space:nowrap;padding:10px 16px}
   .chap-item>.chap-state{margin:0 0 0 54px;font:700 12px/1.4 'Plus Jakarta Sans',sans-serif;color:#15803D}
@@ -511,10 +512,23 @@
   .chap-item>.chap-state.working{color:#C2410C}.chap-item>.chap-state.bad{color:#B42318}.chap-item>.chap-state.queued{color:#78716C}
   .book-mode .book-chapter .chap-lit{display:none!important}      /* the sources are chosen inside the chapter's popup now */
   @media(max-width:560px){.chap-item .chap-sum,.chap-item>.chap-state{margin-left:0}}
+  /* a chapter being written: its outline with grey lines where the text will be */
+  .book-mode .book-chapter.is-writing{background:none;animation:none;outline:0}
+  .chap-item.writing .chap-sum,.chap-item.open .chap-write{display:none}
+  .chap-write{list-style:none;margin:0;padding:4px 0 2px 12px;display:grid;gap:10px;min-width:0}
+  .chap-write li{display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:8px;row-gap:7px;font:600 13px/1.4 'Plus Jakarta Sans',sans-serif;color:#1C1917;overflow-wrap:anywhere}
+  .chap-write li.kid{margin-left:42px;grid-template-columns:40px minmax(0,1fr);font-weight:500;color:#57534E}
+  .chap-write li.plain{grid-template-columns:minmax(0,1fr);margin-left:42px}
+  .chap-write .cw-num{font-variant-numeric:tabular-nums}
+  .chap-write li.done .cw-title::after{content:' ✓';color:#15803D}
+  .chap-write li.done .cw-lines{display:none}
+  .chap-write .cw-lines{grid-column:-2/-1;display:grid;gap:6px}
+  .chap-write .cw-lines i{height:7px;background:linear-gradient(90deg,#E7E5E4 30%,#CFE3D6 50%,#E7E5E4 70%);background-size:300% 100%;animation:chapwork 1.6s linear infinite}
+  .chap-write .cw-lines i:last-child{width:68%}
+  @media(prefers-reduced-motion:reduce){.chap-write .cw-lines i{animation:none}}
   /* a chapter's details, on its own card: the numbers 1. / 1.1 / 1.1.1 make one outline down the left edge */
   .chap-item.open .chap-sum{display:none}
   .book-mode .chap-item.open{cursor:default}
-  .book-mode .chap-item.open .book-chapter .chap-title{cursor:text}
   .chap-panel{display:flex;flex-direction:column;gap:10px;margin-top:4px;padding-top:12px;border-top:1px solid #E7E5E4;cursor:auto;min-width:0}
   .chap-panel>.chap-more{flex:1 1 auto;min-height:0;overflow-y:auto;align-content:start;padding:2px 4px 4px 42px;overscroll-behavior:contain}
   .chap-panel>.cp-foot{flex:none;padding-left:42px}
@@ -1397,7 +1411,7 @@ window.addEventListener('DOMContentLoaded', () => {
   $('#notebook-title').addEventListener('input', () => { notebookTitle = $('#notebook-title').value.trim(); remember(); });
   let summary = null, translating = false, trPage = 0;
   let summaryError = false, summaryChoice = null, pickedFor = null, scopeForced = false, scOpen = false;
-  let chapterBusy = new Map(), chapterTimer = null, writeAll = null; const WRITE_PARALLEL = 3; const chapterFail = new Set();     // per-section writing state (owner, 2 Dec 2026)      // summary chooser (owner, 2 Dec 2026)
+  let chapterBusy = new Map(), chapterTimer = null, writeAll = null; const WRITE_PARALLEL = 3; const chapterFail = new Set(), chapterPartial = new Map();     // per-section writing state (owner, 2 Dec 2026); the parts of a long chapter that have arrived      // summary chooser (owner, 2 Dec 2026)
   const chosenPages = new Set();                                              // 1-based pages ticked in the Pages list
   // a book's own reading sources stay out of AI Ringkasan (owner, 4 Dec 2026)
   const bookOnly = s => !!s.bookOnly || drafts.some(d => Array.isArray(d.refs) && d.refs.some(r => r.sourceId === s.id));
@@ -1795,22 +1809,37 @@ window.addEventListener('DOMContentLoaded', () => {
   const isChapOpen = (d, i) => chapOpen?.id === d.id && chapOpen.key === chapKey(d, i);
   function toggleChapter(d, i) {
     chapOpen = isChapOpen(d, i) ? null : {id: d.id, key: chapKey(d, i)};
+    $('#fase2').style.paddingBottom = '';
     remember(); renderBookChapters();
     const item = document.querySelectorAll('#book-chapters .chap-item')[i];
     item?.querySelector('.chap-edit, .chap-open')?.focus({preventScroll: true});
     if (chapOpen) item?.scrollIntoView({block: 'start'});      // under the site header, so the whole card fits the screen
   }
   // the open panel is never taller than the screen has room for: its content scrolls inside, Save stays at the bottom edge (owner, 10 Dec 2026)
-  function fitChapPanel() {
-    const panel = document.querySelector('#book-chapters .chap-panel'); if (!panel) return;
-    const item = panel.closest('.chap-item'), head = document.querySelector('[data-site-header]');
-    // what is really visible: on wide screens the work area scrolls under the header, on narrow ones the page does
-    let box = item.parentElement; while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+  // what of the work area is really visible: on wide screens it scrolls under the header, on narrow ones the page does
+  function chapView(item) {
+    const head = document.querySelector('[data-site-header]');
+    let box = item.parentElement; while (box && !(/auto|scroll/.test(getComputedStyle(box).overflowY) && box.clientHeight <= window.innerHeight)) box = box.parentElement;      // (on phones the work area grows with its content: the page scrolls)
     const under = head && /sticky|fixed/.test(getComputedStyle(head).position) ? head.offsetHeight : 0;
     const start = box ? box.getBoundingClientRect().top : 0, top = Math.max(start, under), bottom = Math.min(box ? box.getBoundingClientRect().bottom : window.innerHeight, window.innerHeight);
+    return {box, start, top, bottom};
+  }
+  // the card can reach the top, the last ones too: the outline gets as much room below it as that needs (owner, 10 Dec 2026)
+  function chapRoom(item) {
+    const v = chapView(item), el = v.box || document.scrollingElement, room = $('#fase2');
+    item.style.scrollMarginTop = (v.top - v.start + 8) + 'px';
+    for (let k = 0; k < 3; k++) {
+      const need = item.getBoundingClientRect().top - v.top - 8 - (el.scrollHeight - el.clientHeight - el.scrollTop);
+      if (need <= 1) break;
+      room.style.paddingBottom = (parseFloat(room.style.paddingBottom) || 0) + Math.ceil(need) + 'px';
+    }
+  }
+  function fitChapPanel() {
+    const panel = document.querySelector('#book-chapters .chap-panel'); if (!panel) { if (!chapterBusy.size) $('#fase2').style.paddingBottom = ''; return; }
+    const item = panel.closest('.chap-item'), {top, bottom} = chapView(item);
     const above = panel.getBoundingClientRect().top - item.getBoundingClientRect().top;      // the card's own head
-    item.style.scrollMarginTop = (top - start + 8) + 'px';
     panel.style.maxHeight = Math.max(220, bottom - top - 8 - above - 22) + 'px';
+    chapRoom(item);
     // a card low on the screen (or one that just grew) is brought up, so its bottom edge with Save is on the screen
     if (panel.getBoundingClientRect().bottom > bottom - 4) item.scrollIntoView({block: 'start'});
     if (chapSizes && !panel.dataset.watched) { panel.dataset.watched = '1'; chapSizes.disconnect(); chapSizes.observe(panel); }
@@ -1992,20 +2021,23 @@ window.addEventListener('DOMContentLoaded', () => {
       row.addEventListener('dragleave', () => row.classList.remove('drag-target'));
       row.addEventListener('drop', e => { e.preventDefault(); row.classList.remove('drag-target'); moveBookChapter(d, Number(e.dataTransfer.getData('text/plain')), i); });
       const number = document.createElement('b'); number.textContent = `${i + 1}.`;
-      // Buat Buku: the card shows the title only (read-only); renaming is in the chapter's popup. The other tools keep the title editable in the row.
-      const input = document.createElement('input'); input.className = 'field chap-title'; input.maxLength = 100; input.value = name;
-      input.setAttribute('aria-label', L(`Section ${i + 1} title`, `Judul bagian ${i + 1}`));
+      // Buat Buku: closed, the title is a plain label (it wraps, never cut off); open, it is the field. The other tools always show the field.
       const open = isChapOpen(d, i);
-      if (window.MF_BOOK_MODE) { input.readOnly = !open; input.tabIndex = open ? 0 : -1; input.title = name; }
-      input.addEventListener('change', () => {
-        const next = input.value.trim().slice(0, 100); if (!next) { input.value = name; return; }
-        renameChapter(d, i, next);
-      });
+      const input = document.createElement(window.MF_BOOK_MODE && !open ? 'span' : 'input'); input.className = 'chap-title';
+      if (input.tagName === 'SPAN') input.textContent = name;
+      else {
+        input.classList.add('field'); input.maxLength = 100; input.value = name;
+        input.setAttribute('aria-label', L(`Section ${i + 1} title`, `Judul bagian ${i + 1}`));
+        input.addEventListener('change', () => {
+          const next = input.value.trim().slice(0, 100); if (!next) { input.value = name; return; }
+          renameChapter(d, i, next);
+        });
+      }
       const generate = document.createElement('button'); generate.type = 'button'; generate.className = 'chap-gen';
       generate.textContent = 'Generate';
       if (window.MF_BOOK_MODE) { generate.title = L('Generate this chapter with AI', 'Generate bab ini dengan AI'); generate.setAttribute('aria-label', L(`Generate section ${i + 1} with AI`, `Generate bagian ${i + 1} dengan AI`)); }
       const stateEl = document.createElement('span'); stateEl.className = 'chap-state'; stateEl.setAttribute('role', 'status');
-      generate.addEventListener('click', () => generateBookChapter(i, generate, {pick: !window.MF_BOOK_MODE}));      // Buat Buku: the sources are ticked inside the chapter's popup
+      generate.addEventListener('click', () => generateBookChapter(i, generate, {pick: !window.MF_BOOK_MODE, show: window.MF_BOOK_MODE}));      // Buat Buku: the sources are ticked inside the chapter's popup
       row._gen = generate; row._state = stateEl;
       const lit = document.createElement('button'); lit.type = 'button'; lit.className = 'chap-lit';
       if (litList.length > 1) {
@@ -2045,7 +2077,7 @@ window.addEventListener('DOMContentLoaded', () => {
       // a click on the card's head (number, status, summary, the edge) opens or closes it; the buttons, the drag handle and the open panel keep their own clicks
       item.addEventListener('click', e => {
         if (e.target.closest('button, a, label, .book-drag, .chap-panel')) return;
-        if (e.target.closest('input, textarea, select') && (!window.MF_BOOK_MODE || open)) return;      // a title being typed into
+        if (e.target.closest('input, textarea, select')) return;      // a title being typed into
         toggleChapter(d, i);
       });
       item.addEventListener('keydown', e => { if (e.key === 'Escape' && open) { e.preventDefault(); toggleChapter(d, i); } });
@@ -2499,12 +2531,15 @@ window.addEventListener('DOMContentLoaded', () => {
       if (!chosen) return;
       renderBookChapters(); button = document.querySelectorAll('#book-chapters .book-chapter')[i]?.querySelector('.chap-gen') || button;
     } else if (existing && !await MFDialog.confirm({title:L('Write this section again?', 'Tulis ulang bagian ini?'), message:L('The current section text will be replaced.', 'Isi bagian sekarang akan diganti.'), ok:'Generate', cancel:L('Cancel', 'Batal')})) return;
+    if (window.MF_BOOK_MODE && isChapOpen(d, i)) { chapOpen = null; renderBookChapters(); button = document.querySelectorAll('#book-chapters .book-chapter')[i]?.querySelector('.chap-gen') || button; }
     const refPack = allRefPack.filter(x => chosen.has(litKeyRef(x))), actives = allActives.filter(s => chosen.has(litKeySrc(s)));
     const chosenRefs = refsOf(d).filter(r => refPack.some(x => x.ref === r));
     if (actives.some(s => s.status || !allText(s).trim()) || refPack.some(x => !x.abstractOnly && refSource(x.ref)?.status)) { status('#draft-status', L('Wait until the sources have been read.', 'Tunggu sampai sumber selesai dibaca.'), true); return; }
-    button.disabled = true; status('#draft-status', L(`Writing chapter ${i + 1}…`, `Menulis bab ${i + 1}…`));
+    const progress = text => status('#draft-status', window.MF_BOOK_MODE ? '' : text);      // Buat Buku: the chapter's own card shows it
+    button.disabled = true; progress(L(`Writing chapter ${i + 1}…`, `Menulis bab ${i + 1}…`));
     const busyKey = d.id + ':' + i; chapterBusy.set(busyKey, Date.now()); chapterFail.delete(busyKey);
     if (!chapterTimer) chapterTimer = setInterval(paintChapterRows, 1000); paintChapterRows();
+    if (opts.show) { const item = document.querySelectorAll('#book-chapters .chap-item')[i]; if (item) { chapRoom(item); item.scrollIntoView({block: 'start'}); } }      // its writing is watched at the top
     const draftId = d.id, scope = actives.length ? sourceKey() : '', usingSources = !!d.useSources;
     try {
       const c = await caps(); if (c.paywall && !c.entitlements?.includes('ai')) { location.href = '/harga'; return; }
@@ -2535,13 +2570,14 @@ window.addEventListener('DOMContentLoaded', () => {
       const words = chapterWords(d, i), parts = partsFor(words), asked = chapterInfo(d, i).paras || 0;
       let answer = '';
       for (let k = 1; k <= parts; k++) {
-        if (parts > 1) status('#draft-status', L(`Writing chapter ${i + 1}, part ${k} of ${parts}…`, `Menulis bab ${i + 1}, bagian ${k} dari ${parts}…`));
+        if (parts > 1) progress(L(`Writing chapter ${i + 1}, part ${k} of ${parts}…`, `Menulis bab ${i + 1}, bagian ${k} dari ${parts}…`));
         const extra = parts > 1 ? ` Ini bagian ${k} dari ${parts} untuk bab ini; tulis sekitar ${Math.round(words / parts)} kata${asked ? ` (${Math.round(asked / parts)} paragraf)` : ''}. ` + (k === 1 ? 'Mulai dari awal bab; jangan menutup bab.' : `Lanjutkan langsung dari akhir teks sebelumnya tanpa mengulang${k === parts ? ', lalu tutup bab dengan rangkuman singkat' : '; jangan menutup bab'}. Akhir teks sebelumnya: "${answer.slice(-900)}"`) : '';
         const r = await askPart(extra);
         if (currentDraftId !== draftId || (actives.length ? sourceKey() : '') !== scope || (bookLike(d) && !!d.useSources !== usingSources)) return false;
         const piece = clean(r);
         if (!piece) break;
         answer = answer ? answer + '\n\n' + piece : piece;
+        chapterPartial.set(busyKey, answer); paintChapterRows();
       }
       // still short of the target (the model wrote less than asked): a few more parts, going on from the end
       const count = t => (t.match(/\S+/g) || []).length;
@@ -2549,13 +2585,14 @@ window.addEventListener('DOMContentLoaded', () => {
       const short = () => asked ? paraCount(answer) < asked * 0.85 : count(answer) < words * 0.85;
       for (let more = 1; words && answer && short() && more <= 4; more++) {
         const left = Math.min(1000, asked ? (asked - paraCount(answer)) * WORDS_PER_PARA : words - count(answer));
-        status('#draft-status', L(`Chapter ${i + 1} is short: adding about ${left} words…`, `Bab ${i + 1} masih pendek: menambah sekitar ${left} kata…`));
+        progress(L(`Chapter ${i + 1} is short: adding about ${left} words…`, `Bab ${i + 1} masih pendek: menambah sekitar ${left} kata…`));
         const r = await askPart(` Bab ini sudah ditulis sebagian (akhirnya: "${answer.slice(-600)}"). Lanjutkan langsung dari akhir itu tanpa mengulang, `
           + `tulis ${asked ? `${asked - paraCount(answer)} paragraf (sekitar ${left} kata)` : `sekitar ${left} kata`} isi baru yang memperdalam pembahasan (penjelasan, contoh, latar, detail)` + (asked || count(answer) + left >= words * 0.85 ? ', lalu tutup bab dengan rangkuman singkat.' : '; jangan menutup bab.'));
         if (currentDraftId !== draftId) return false;
         const piece = clean(r);
         if (!piece) break;
         answer += '\n\n' + piece;
+        chapterPartial.set(busyKey, answer); paintChapterRows();
       }
       if (!answer) throw Error(L('AI did not write this section.', 'AI belum menghasilkan isi bagian.'));
       const current = bookRange(d, i);
@@ -2566,7 +2603,7 @@ window.addEventListener('DOMContentLoaded', () => {
       setEditor(d.text); remember(); status('#draft-status', L(`Section ${i + 1} is ready. Review and edit it below.`, `Bagian ${i + 1} siap. Periksa dan edit isinya di bawah.`));
       return true;
     } catch (e) { chapterFail.add(d.id + ':' + i); failed('#draft-status', e); return false; }
-    finally { chapterBusy.delete(busyKey); if (!chapterBusy.size) { clearInterval(chapterTimer); chapterTimer = null; } button.disabled = false; paintChapterRows(); }
+    finally { chapterBusy.delete(busyKey); chapterPartial.delete(busyKey); if (!chapterBusy.size) { clearInterval(chapterTimer); chapterTimer = null; } button.disabled = false; paintChapterRows(); }
   }
   function chapterHasText(d, i) {
     const range = bookRange(d, i);
@@ -2586,7 +2623,29 @@ window.addEventListener('DOMContentLoaded', () => {
       state.textContent = busy ? L(`Writing… ${sec}s`, `Menulis… ${sec} dtk`) + (sec >= 25 ? L(' · queued, keep this page open', ' · antre, biarkan halaman terbuka') : '')
         : failedRow ? L('Failed, try again', 'Gagal, coba lagi') : queued ? L('Waiting its turn', 'Menunggu giliran') : chapterHasText(d, i) ? L('✓ Done', '✓ Selesai') : '';
       const gen = row._gen || row.querySelector('.chap-gen'); if (gen) gen.disabled = busy;
+      if (window.MF_BOOK_MODE) paintChapterWriting(d, i, row.closest('.chap-item'), busy);
     });
+  }
+  // while a chapter is written its card shows what is being written: sub-chapters and points, each with lines standing for the text
+  // still to come (owner, 10 Dec 2026). The AI answers a part at a time, so only headings whose text has arrived are ticked.
+  function paintChapterWriting(d, i, item, busy) {
+    let box = item.querySelector(':scope > .chap-write');
+    item.classList.toggle('writing', busy);
+    if (!busy) { box?.remove(); return; }
+    const rows = chapterSubs(d, i).flatMap((x, a) => [{num: `${i + 1}.${a + 1}`, t: x.t, text: !x.kids.length}, ...x.kids.map((k, b) => ({num: `${i + 1}.${a + 1}.${b + 1}`, t: k, text: true, kid: true}))]);
+    if (!box) {      // built once, so the moving lines do not start over every second
+      box = document.createElement('ul'); box.className = 'chap-write'; box.setAttribute('aria-label', L('Being written', 'Sedang ditulis'));
+      for (const r of rows.length ? rows : [{num: '', t: '', text: true}]) {
+        const li = document.createElement('li'); li.className = (r.kid ? 'kid' : '') + (r.num ? '' : ' plain');
+        if (r.num) { const n = document.createElement('span'); n.className = 'cw-num'; n.textContent = r.num; const t = document.createElement('span'); t.className = 'cw-title'; t.textContent = r.t; li.append(n, t); }
+        if (r.text) { const lines = document.createElement('span'); lines.className = 'cw-lines'; lines.setAttribute('aria-hidden', 'true'); lines.append(...Array.from({length: r.num ? 2 : 3}, () => document.createElement('i'))); li.append(lines); }
+        box.append(li);
+      }
+      item.querySelector(':scope > .chap-state').after(box);
+    }
+    const part = chapterPartial.get(d.id + ':' + i) || '';
+    const started = rows.reduce((last, r, k) => new RegExp(`^#{3,4} ${r.num.replaceAll('.', '\\.')}(?![.]?\\d)`, 'm').test(part) ? k : last, -1);      // the last heading that has arrived may still be growing
+    [...box.children].forEach((li, k) => li.classList.toggle('done', k < started));
   }
   // "Write all": the empty sections one after another (never over text already written), with progress and a stop
   function paintWriteAll() { $('#book-write-all').textContent = writeAll ? L('Stop after the current chapters', 'Berhenti setelah bab yang berjalan') : 'Generate'; }
