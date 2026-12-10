@@ -497,7 +497,12 @@
   .f2-actions{display:flex;flex-wrap:wrap;gap:10px}
   /* a chapter is one soft card; its details open in a popup (owner, 9-10 Dec 2026): title, what it covers, sub-chapters, pages, reading sources */
   .chap-item{display:grid;gap:6px;min-width:0}
-  .chap-item .chap-sum{margin:0 0 2px 54px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:500 12px/1.4 'Plus Jakarta Sans',sans-serif;color:#6B6B6B;cursor:pointer}
+  .chap-item .chap-sum{list-style:none;margin:0 0 2px;padding:0 0 0 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font:500 12px/1.5 'Plus Jakarta Sans',sans-serif;color:#57534E;cursor:pointer}
+  .chap-sum li{display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:8px;min-width:0}
+  .chap-sum li>span{grid-column:2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .chap-sum li>b{grid-column:1;grid-row:1;color:#1C1917;font-variant-numeric:tabular-nums}
+  .chap-sum li.kid{margin-left:42px;grid-template-columns:40px minmax(0,1fr)}
+  .chap-sum li.kid>b{font-weight:500;color:#57534E}
   .chap-item .chap-sum[hidden]{display:none}
   /* Buat Buku, like ChatGPT: every chapter is one soft card; the title, edit, write and delete are all it shows */
   .book-mode .chap-item{padding:10px 14px;border-radius:20px;background:#F7F7F8;gap:8px;cursor:pointer}
@@ -511,7 +516,7 @@
   .chap-item>.chap-state:empty{display:none}
   .chap-item>.chap-state.working{color:#C2410C}.chap-item>.chap-state.bad{color:#B42318}.chap-item>.chap-state.queued{color:#78716C}
   .book-mode .book-chapter .chap-lit{display:none!important}      /* the sources are chosen inside the chapter's popup now */
-  @media(max-width:560px){.chap-item .chap-sum,.chap-item>.chap-state{margin-left:0}}
+  @media(max-width:560px){.chap-item>.chap-state{margin-left:0}.chap-item .chap-sum{padding-left:0}}
   /* a chapter being written: its outline with grey lines where the text will be */
   .book-mode .book-chapter.is-writing{background:none;animation:none;outline:0}
   .chap-item.writing .chap-sum,.chap-item.open .chap-write{display:none}
@@ -549,6 +554,8 @@
   .chap-more .cm-kids{list-style:none;margin:0;padding:0;display:grid;gap:7px}
   .chap-more .cm-kids:empty{display:none}
   .chap-more .cm-kids .cm-num{width:40px;font-weight:500;color:#57534E}
+  .book-mode .book-tools .chap-panel textarea.cm-sub,.book-mode .book-tools .chap-panel textarea.cm-kid{height:auto;min-height:38px;padding:8px 12px;line-height:1.5;resize:none;overflow:hidden;field-sizing:content}
+  .book-mode .book-tools .chap-panel textarea.cm-kid{min-height:80px}
   .book-mode .book-tools .chap-panel .cm-sub-x{flex:none;width:34px;height:34px;padding:0;font-size:16px;line-height:1;display:grid;place-items:center}
   .book-mode .book-tools .chap-panel .cm-kid-add{flex:none;height:34px}
   .chap-more .cm-subs-add{display:flex}
@@ -1511,7 +1518,7 @@ window.addEventListener('DOMContentLoaded', () => {
     .map(([k, x]) => [String(k).slice(0, 100), {desc: String(x?.desc || '').slice(0, 1500), paras: Math.min(200, Math.max(0, Math.round(+x?.paras || (+x?.pages || 0) * 4 || 0))), subs: cleanSubs(x?.subs)}])      // (pages: saved before paragraphs, about 4 each)
     .filter(([, x]) => x.desc.trim() || x.paras || x.subs.length)) : {};
   // the sub-chapters a writer adds to a chapter (owner, 10 Dec 2026): up to 12 (1.1, 1.2…), each with up to 10 points (1.1.1…); {t, kids[]}
-  const cleanTitle = t => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+  const cleanTitle = t => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 300);
   const cleanSubs = v => Array.isArray(v) ? v.map(x => typeof x === 'string' ? {t: cleanTitle(x), kids: []}
     : {t: cleanTitle(x?.t), kids: Array.isArray(x?.kids) ? x.kids.filter(k => typeof k === 'string').map(cleanTitle).filter(Boolean).slice(0, 10) : []})
     .filter(x => x.t || x.kids.length).slice(0, 12) : [];
@@ -1788,12 +1795,18 @@ window.addEventListener('DOMContentLoaded', () => {
     paintF2Count(d);
     document.querySelectorAll('#book-chapters .chap-item').forEach((item, i) => {
       if (i >= d.bookChapters.length) return;
-      const info = chapterInfo(d, i), bits = [], subs = chapterSubs(d, i).length;
-      if (info.paras) bits.push(L(`${info.paras} paragraphs`, `${info.paras} paragraf`));
-      if (subs) bits.push(L(`${subs} sub-chapters`, `${subs} sub bab`));
-      if (chapLitList.length > 1) { const n = chapterLitChosen(d, i, chapLitList).size; if (n < chapLitList.length) bits.push(L(`${n} of ${chapLitList.length} sources`, `${n} dari ${chapLitList.length} sumber`)); }
-      if ((info.desc || '').trim()) bits.push(info.desc.trim());
-      const sum = item.querySelector('.chap-sum'); sum.textContent = bits.join(' · '); sum.hidden = !bits.length;
+      // the closed card lists what was set on it, in the panel's order, a line each, cut with … when long (owner, 10 Dec 2026)
+      const info = chapterInfo(d, i), rows = [];
+      const line = (text, cls = '', num = '') => {
+        const li = document.createElement('li'); li.className = cls; li.title = text;
+        if (num) li.append(Object.assign(document.createElement('b'), {textContent: num}));
+        li.append(Object.assign(document.createElement('span'), {textContent: text})); rows.push(li);
+      };
+      if ((info.desc || '').trim()) line(info.desc.replace(/\s+/g, ' ').trim());
+      chapterSubs(d, i).forEach((x, a) => { line(x.t, 'sub', `${i + 1}.${a + 1}`); x.kids.forEach((k, b) => line(k, 'kid', `${i + 1}.${a + 1}.${b + 1}`)); });
+      if (info.paras) line(L(`${info.paras} paragraphs`, `${info.paras} paragraf`));
+      if (chapLitList.length) { const on = chapterLitChosen(d, i, chapLitList); if (rows.length || on.size < chapLitList.length) line(chapLitList.filter(x => on.has(x.key)).map(x => x.name).join(', ')); }
+      const sum = item.querySelector('.chap-sum'); sum.replaceChildren(...rows); sum.hidden = !rows.length;
     });
     chapPanel?.paint();
   }
@@ -1895,17 +1908,20 @@ window.addEventListener('DOMContentLoaded', () => {
       setChapterInfo(d, i, {subs: cleanSubs(subItems().map(li => ({t: li.querySelector('.cm-sub').value, kids: kidInputs(li).map(x => x.value)})))}); paintChapterBits(); paintSubs();
       clearTimeout(subTimer); subTimer = setTimeout(remember, 700);
     };
+    // browsers without field-sizing (Firefox): the box is grown by hand
+    const fitText = el => { if (CSS.supports('field-sizing', 'content')) return; el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; };
     // one row: number, title, remove; Enter adds the next row of the same level
     const subRow = (cls, value, name, next, remove, extra) => {
-      const row = document.createElement('div'), num = document.createElement('span'), input = document.createElement('input'), del = document.createElement('button');
+      const row = document.createElement('div'), num = document.createElement('span'), input = document.createElement('textarea'), del = document.createElement('button');
       row.className = 'cm-row'; num.className = 'cm-num';
-      input.className = 'field ' + cls; input.maxLength = 100; input.value = value; input.placeholder = name; input.setAttribute('aria-label', name);
+      input.className = 'field ' + cls; input.rows = cls === 'cm-kid' ? 3 : 1; input.maxLength = 300; input.value = value; input.placeholder = name; input.setAttribute('aria-label', name);      // a long one wraps and the box grows
       const gone = L('Remove', 'Hapus') + ' ' + name.toLowerCase();
       del.type = 'button'; del.className = 'cm-sub-x'; del.textContent = '×'; del.title = gone; del.setAttribute('aria-label', gone);
-      input.addEventListener('input', keepSubs);
+      input.addEventListener('input', () => { keepSubs(); fitText(input); });
       input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (input.value.trim()) next(); } });
       del.addEventListener('click', remove);
       row.append(num, input, ...(extra ? [extra] : []), del);
+      requestAnimationFrame(() => fitText(input));
       return {row, input};
     };
     const addKid = (li, value = '', after = null, focus = true) => {
@@ -2072,7 +2088,7 @@ window.addEventListener('DOMContentLoaded', () => {
       more.setAttribute('aria-label', L(`Edit section ${i + 1}`, `Ubah bagian ${i + 1}`)); more.setAttribute('aria-expanded', String(open));
       if (window.MF_BOOK_MODE) { more.className = 'chap-edit'; more.innerHTML = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M13.6 3.4a1.9 1.9 0 0 1 2.7 2.7l-8.7 8.7-3.6.9.9-3.6 8.7-8.7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>'; }
       else { more.className = 'chap-open'; more.textContent = '▾'; }
-      const sum = document.createElement('p'); sum.className = 'chap-sum'; sum.hidden = true;
+      const sum = document.createElement('ul'); sum.className = 'chap-sum'; sum.hidden = true;
       more.addEventListener('click', () => toggleChapter(d, i));
       // a click on the card's head (number, status, summary, the edge) opens or closes it; the buttons, the drag handle and the open panel keep their own clicks
       item.addEventListener('click', e => {
