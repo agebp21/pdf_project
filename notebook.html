@@ -3773,11 +3773,17 @@ window.addEventListener('DOMContentLoaded', () => {
   function teamBoot() {
     if (!window.MF_BOOK_MODE) return;
     const u = new URL(location.href), token = u.searchParams.get('join');
-    if (token) { u.searchParams.delete('join'); history.replaceState(null, '', u); teamJoin(token); }
+    if (token) { u.searchParams.delete('join'); u.searchParams.delete('judul'); history.replaceState(null, '', u); teamJoin(token); }
     teamRefreshList();
   }
   // Bagikan: the dialog
-  function teamLink(token) { const u = new URL(location.href); u.search = ''; u.searchParams.set('mode', 'book'); u.searchParams.set('join', token); return u.toString(); }
+  // the title rides at the end of the link: WhatsApp keeps a preview per address, so a renamed book needs a new one (owner, 10 Dec 2026)
+  function teamLink(token, title) {
+    const u = new URL(location.href); u.search = ''; u.searchParams.set('mode', 'book'); u.searchParams.set('join', token);
+    const slug = String(title || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60).replace(/^-+|-+$/g, '');
+    if (slug) u.searchParams.set('judul', slug);
+    return u.toString();
+  }
   async function teamDialog() {
     const d = currentDraft(); if (!d || !bookKind(d)) return;
     let user = null;
@@ -3812,7 +3818,7 @@ window.addEventListener('DOMContentLoaded', () => {
           pick.append(Object.assign(tel('option', '', L(en, idn)), {value: r, selected: access === r}));
         pick.onchange = () => { access = pick.value; paint(); };
         const line = tel('div', 'td-link'), field = tel('input'), copy = tel('button', 'td-main', L('Copy link', 'Salin tautan')); copy.type = 'button';
-        field.readOnly = true; field.value = teamLink(inv.token); field.onfocus = () => field.select();
+        field.readOnly = true; field.value = teamLink(inv.token, d.title); field.onfocus = () => field.select();
         copy.onclick = async () => { try { await navigator.clipboard.writeText(field.value); } catch (e) { field.select(); document.execCommand('copy'); } copy.textContent = L('Copied ✓', 'Tersalin ✓'); };
         line.append(field, copy); box.append(pick, line);
       } else box.append(tel('p', '', L('You can open this book as ', 'Kamu bisa membuka buku ini sebagai ') + teamRoleName(info.role) + '.'));
