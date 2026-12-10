@@ -470,7 +470,7 @@
   .book-mode .book-tools .refs-list li{border:0;background:#fff;border-radius:12px}
   .book-mode .book-tools .book-parts{border:0;border-radius:18px;background:#F7F7F8}
   .book-mode .book-tools .book-parts button,.book-mode .book-tools .book-parts .field{background:#fff}
-  .book-mode .book-tools #book-outline.book-whole{background:#EDEDED!important;border:0!important;color:#0D0D0D!important;border-radius:16px;width:auto;justify-self:start;height:auto;padding:17px 34px;font:600 15px 'Plus Jakarta Sans',sans-serif!important}
+  .book-mode .book-tools #book-outline.book-whole{background:#EDEDED!important;border:0!important;color:#0D0D0D!important;border-radius:16px;width:100%;justify-self:stretch;height:auto;padding:17px 34px;font:600 15px 'Plus Jakarta Sans',sans-serif!important}
   .book-mode .book-tools #book-outline.book-whole:hover:not(:disabled){background:#0D0D0D!important;color:#fff!important}
   .book-mode .book-tools .book-titles>button{border-radius:14px;line-height:1.35}
   .book-mode{--dock-bg:#fff}
@@ -496,11 +496,15 @@
   .f2-head #f2-count{padding:3px 10px;border-radius:999px;background:#F4F4F4;font:600 12px 'Plus Jakarta Sans',sans-serif;color:#555}
   .f2-actions{display:flex;flex-wrap:wrap;gap:10px}
   .book-mode .f2-head{cursor:pointer}
-  .book-mode .f2-head:before{content:'\25B8';font-size:12px;color:#78716C;transform:rotate(90deg);transition:transform .15s}
+  /* the fold arrows: a thick green chevron, big enough to see (owner, 10 Dec 2026); down = open, right = folded */
+  .book-mode .f1>summary:before,.book-mode .refs-collapse>summary:before,.book-mode .f2-head:before{content:'';flex:none;box-sizing:border-box;width:11px;height:11px;margin:0 8px 0 3px;border:solid #1E5A36;border-width:0 3px 3px 0;transform:rotate(-45deg);transition:transform .15s}
+  .book-mode .f1[open]>summary:before,.book-mode .refs-collapse[open]>summary:before,.book-mode .f2-head:before{transform:translateY(-3px) rotate(45deg)}
+  .book-mode .f2.folded>.f2-head:before{transform:rotate(-45deg)}
+  .book-mode #titles-collapse>summary{display:none}      /* "Judul" over the field "Judul" said it twice (owner, 10 Dec 2026) */
+  .book-mode .book-tools #titles-collapse>.bt-body{padding-top:14px}
   .book-mode .f2-head:focus-visible{outline:3px solid #A3C98A;outline-offset:2px}
   .book-mode .f2.folded>*:not(.f2-head){display:none}
   .book-mode .f2.folded>.f2-head{padding:14px 16px;background:#F7F7F8}
-  .book-mode .f2.folded>.f2-head:before{transform:none}
   .book-mode .f2.folded>.f2-head h3{font-size:14px;font-weight:600}
   /* a chapter is one soft card; its details open in a popup (owner, 9-10 Dec 2026): title, what it covers, sub-chapters, pages, reading sources */
   .chap-item{display:grid;gap:6px;min-width:0}
@@ -648,6 +652,8 @@
   .book-mode .draft-pages{background:#F4F4F4;border-radius:18px}
   .book-mode .book-split>.split-right .draft-text{border:0;background:#F7F7F8;border-radius:18px}
   .book-prompt textarea{min-height:74px;max-height:50vh;field-sizing:content;resize:vertical;font:400 13px/1.5 'Plus Jakarta Sans',sans-serif}
+  /* Buat Buku opens with a tall theme box (owner, 10 Dec 2026); longer themes scroll inside, the corner still resizes it */
+  .book-mode .book-tools .book-prompt textarea{field-sizing:fixed;height:min(500px,62vh);min-height:160px;max-height:none}
   .book-options{display:flex;flex-wrap:wrap;gap:10px}
   .book-options[hidden]{display:none}
   .book-options label{display:grid;gap:5px;flex:1;min-width:150px;font:700 12px 'Plus Jakarta Sans',sans-serif;color:#44403C}
@@ -1849,7 +1855,6 @@ window.addEventListener('DOMContentLoaded', () => {
   const isChapOpen = (d, i) => chapOpen?.id === d.id && chapOpen.key === chapKey(d, i);
   function toggleChapter(d, i) {
     chapOpen = isChapOpen(d, i) ? null : {id: d.id, key: chapKey(d, i)};
-    $('#fase2').style.paddingBottom = '';
     remember(); renderBookChapters();
     const item = document.querySelectorAll('#book-chapters .chap-item')[i];
     item?.querySelector('.chap-edit, .chap-open')?.focus({preventScroll: true});
@@ -1864,23 +1869,12 @@ window.addEventListener('DOMContentLoaded', () => {
     const start = box ? box.getBoundingClientRect().top : 0, top = Math.max(start, under), bottom = Math.min(box ? box.getBoundingClientRect().bottom : window.innerHeight, window.innerHeight);
     return {box, start, top, bottom};
   }
-  // the card can reach the top, the last ones too: the outline gets as much room below it as that needs (owner, 10 Dec 2026)
-  function chapRoom(item) {
-    const v = chapView(item), el = v.box || document.scrollingElement, room = $('#fase2');
-    item.style.scrollMarginTop = (v.top - v.start + 8) + 'px';
-    for (let k = 0; k < 3; k++) {
-      const need = item.getBoundingClientRect().top - v.top - 8 - (el.scrollHeight - el.clientHeight - el.scrollTop);
-      if (need <= 1) break;
-      room.style.paddingBottom = (parseFloat(room.style.paddingBottom) || 0) + Math.ceil(need) + 'px';
-    }
-  }
   function fitChapPanel() {
-    const panel = document.querySelector('#book-chapters .chap-panel'); if (!panel) { if (!chapterBusy.size) $('#fase2').style.paddingBottom = ''; return; }
-    if (!panel.offsetParent) return;      // the outline is folded
-    const item = panel.closest('.chap-item'), {top, bottom} = chapView(item);
+    const panel = document.querySelector('#book-chapters .chap-panel'); if (!panel || !panel.offsetParent) return;      // none open, or the outline is folded
+    const item = panel.closest('.chap-item'), {start, top, bottom} = chapView(item);
     const above = panel.getBoundingClientRect().top - item.getBoundingClientRect().top;      // the card's own head
     panel.style.maxHeight = Math.max(220, bottom - top - 8 - above - 22) + 'px';
-    chapRoom(item);
+    item.style.scrollMarginTop = (top - start + 8) + 'px';      // up to the top of the work area, as far as the outline reaches: "+ Add" is its end
     // a card low on the screen (or one that just grew) is brought up, so its bottom edge with Save is on the screen
     if (panel.getBoundingClientRect().bottom > bottom - 4) item.scrollIntoView({block: 'start'});
     if (chapSizes && !panel.dataset.watched) { panel.dataset.watched = '1'; chapSizes.disconnect(); chapSizes.observe(panel); }
@@ -2616,7 +2610,7 @@ window.addEventListener('DOMContentLoaded', () => {
     button.disabled = true; progress(L(`Writing chapter ${i + 1}…`, `Menulis bab ${i + 1}…`));
     const busyKey = d.id + ':' + i; chapterBusy.set(busyKey, Date.now()); chapterFail.delete(busyKey);
     if (!chapterTimer) chapterTimer = setInterval(paintChapterRows, 1000); paintChapterRows();
-    if (opts.show) { const item = document.querySelectorAll('#book-chapters .chap-item')[i]; if (item) { chapRoom(item); item.scrollIntoView({block: 'start'}); } }      // its writing is watched at the top
+    if (opts.show) { const item = document.querySelectorAll('#book-chapters .chap-item')[i]; if (item) { const v = chapView(item); item.style.scrollMarginTop = (v.top - v.start + 8) + 'px'; item.scrollIntoView({block: 'start'}); } }      // its writing is watched near the top
     const draftId = d.id, scope = actives.length ? sourceKey() : '', usingSources = !!d.useSources;
     try {
       const c = await caps(); if (c.paywall && !c.entitlements?.includes('ai')) { location.href = '/harga'; return; }
@@ -2919,7 +2913,6 @@ window.addEventListener('DOMContentLoaded', () => {
     const box = $('#fase2'), head = box.querySelector('.f2-head'), folded = $('#fase1').open;
     box.classList.toggle('folded', folded);
     head.setAttribute('role', 'button'); head.tabIndex = 0; head.setAttribute('aria-expanded', String(!folded));
-    if (folded) box.style.paddingBottom = '';
   }
   { const swap = () => { const one = $('#fase1'); one.open = !one.open; paintFold(); }, head = $('#fase2 .f2-head');
     if (window.MF_BOOK_MODE) {
@@ -2940,7 +2933,7 @@ window.addEventListener('DOMContentLoaded', () => {
   });
   $('#draft-text').addEventListener('input', () => { const d = currentDraft(); if (d) { d.text = editorText().slice(0, 3000000); remember(); } });      // a whole book fits (was 100.000 characters)
   // the theme box grows with a long theme (up to half the screen, then it scrolls); browsers without field-sizing do it here
-  function growPrompt(el) { if (window.CSS && CSS.supports('field-sizing', 'content')) return; el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight + 2, innerHeight * .5) + 'px'; }
+  function growPrompt(el) { if (window.MF_BOOK_MODE || window.CSS && CSS.supports('field-sizing', 'content')) return; el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight + 2, innerHeight * .5) + 'px'; }
   $('#book-prompt').addEventListener('input', e => { growPrompt(e.target); const d = currentDraft(); if (d) { d.prompt = e.target.value.slice(0, 20000); readTargets(d, true); remember(); } });
   // "15 bab", "175 halaman" in the prompt fill the fields (the writer can still change them)
   function readTargets(d, fromPrompt) {
