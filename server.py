@@ -983,6 +983,14 @@ ANSWER_DEPTH = ('Jawaban harus LENGKAP dan RINCI, bukan satu-dua kalimat: jelask
                 'jawaban singkat, ikuti; bila meminta bentuk tertentu (jurnal, tabel, daftar, bahasa lain), ikuti bentuk itu.')
 
 
+def ask_model(writing=False):
+    """The model for /api/ask: writing a book uses WRITE_MODEL (.env), questions about a document
+    ASK_MODEL (owner, 10 Dec 2026: the stronger model for writing books only)."""
+    names = (('WRITE_MODEL',) if writing else ()) + ('ASK_MODEL', 'SUMMARY_MODEL')
+    return (next((v for v in (os.environ.get(n, '').strip() for n in names) if v), '')
+            or os.environ.get('PODCAST_MODEL', 'claude-sonnet-5').strip())
+
+
 def create_from_prompt(data):
     """Draft an outline or section from a user prompt, without pretending it has sources."""
     if not isinstance(data, dict) or data.get('createFromPrompt') not in ('outline', 'section'):
@@ -993,8 +1001,7 @@ def create_from_prompt(data):
         raise ValueError('Tulis topik atau instruksi karya terlebih dahulu.')
     lang = 'English' if data.get('language') == 'en' else 'Bahasa Indonesia'
     title = ' '.join(str(data.get('title') or '').split())[:150]
-    model = (os.environ.get('ASK_MODEL', '').strip() or os.environ.get('SUMMARY_MODEL', '').strip()
-             or os.environ.get('PODCAST_MODEL', 'claude-sonnet-5').strip())
+    model = ask_model(writing=True)
     system = ('Kamu membantu menulis e-book, artikel, atau jurnal dari instruksi pengguna. '
               'Tidak ada dokumen sumber yang dilampirkan. Jangan mengarang sitasi, nomor halaman, '
               'daftar pustaka, kutipan langsung, data penelitian, atau hasil riset. '
@@ -1039,8 +1046,7 @@ def ask_document(title, text, question, history=(), work='', include_thoughts=Fa
     question = ' '.join(str(question or '').split())[:WRITE_MAX_QUESTION if writing else 1000]     # a section's whole instruction
     if len(question) < 2:
         raise ValueError('Tulis pertanyaan Anda dulu.')
-    model = (os.environ.get('ASK_MODEL', '').strip() or os.environ.get('SUMMARY_MODEL', '').strip()
-             or os.environ.get('PODCAST_MODEL', 'claude-sonnet-5').strip())
+    model = ask_model(writing)
     turns = ''.join(f'{"Pembaca" if t.get("role") == "user" else "Asisten"}: {str(t.get("text") or "")[:2000]}\n'
                     for t in list(history)[-ASK_HISTORY:] if isinstance(t, dict))
     work = clean_work(work)
