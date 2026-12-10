@@ -516,6 +516,10 @@
   .book-mode .book-tools:has(>.f2.folded:not([hidden])) #book-outline.book-whole{bottom:77px}
   @media(max-width:900px){.book-mode .viewer,.book-mode .viewer-body{overflow:clip}      /* a phone: the page scrolls, so they stick to the screen, under the site header */
     .book-mode .f1[open]>summary,.book-mode .f2:not(.folded)>.f2-head{top:var(--cl-top,68px);box-shadow:0 10px 0 #fff}}
+  /* the open phase is always on top and the folded one waits at the bottom: the outline starts at the very top (owner, 10 Dec 2026) */
+  .book-mode .f1{scroll-margin-top:84px}
+  .book-mode .book-tools:has(>.f2:not(.folded):not([hidden]))>.f1:not([open]){order:1;position:sticky;bottom:12px;z-index:6;background:#fff;box-shadow:0 14px 0 #fff}
+  .book-mode .book-tools:has(>.f1:not([open]))>.f2:not(.folded)>.f2-actions{bottom:74px;box-shadow:0 16px 0 #fff,0 -10px 0 #fff}
   .book-mode .f2.folded>*:not(.f2-head){display:none}
   .book-mode .f2.folded>.f2-head{padding:14px 16px;background:#F7F7F8}
   .book-mode .f2.folded>.f2-head h3{font-size:14px;font-weight:600}
@@ -2930,10 +2934,13 @@ window.addEventListener('DOMContentLoaded', () => {
     box.classList.toggle('folded', folded);
     head.setAttribute('role', 'button'); head.tabIndex = 0; head.setAttribute('aria-expanded', String(!folded));
   }
-  { const swap = () => { const one = $('#fase1'); one.open = !one.open; paintFold(); }, head = $('#fase2 .f2-head');
+  // the phase just opened is read from its start
+  function phaseTop() { const {box} = chapView($('#fase2')); if (box) box.scrollTop = 0; else $($('#fase1').open ? '#fase1' : '#fase2').scrollIntoView({block: 'start'}); }
+  { const swap = () => { const one = $('#fase1'); one.open = !one.open; paintFold(); phaseTop(); }, head = $('#fase2 .f2-head');
     if (window.MF_BOOK_MODE) {
       head.addEventListener('click', swap);
       head.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); swap(); } });
+      $('#fase1>summary').addEventListener('click', () => requestAnimationFrame(phaseTop));
     } }
   $('#fase1')?.addEventListener('toggle', e => { const d = currentDraft(); if (d) f1Pref.set(d.id, e.target.open); paintFold(); });
   $('#draft-kind').addEventListener('change', e => {
@@ -3870,8 +3877,8 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   // citations -> notes: "(Mashudi, 2018, hlm. 12)" becomes a raised number; the notes close each chapter
   const FN_CSS = MD_CSS + 'p{text-align:justify}.fn-ref{font-size:1em;line-height:0;vertical-align:baseline;margin-left:2px}'
-    // the number in the text: a small green dot (owner, 4 Dec 2026); a click opens the cited source
-    + '.fn-ref a{display:inline-block;min-width:1.55em;height:1.55em;padding:0 .3em;box-sizing:border-box;border-radius:999px;background:#1E5A36;color:#fff;font:700 .6em/1.55em Arial,Helvetica,sans-serif;text-align:center;text-decoration:none;vertical-align:.7em;cursor:pointer}'
+    // the number in the text: a small black dot, books are printed in black and white (owner, 10 Dec 2026); a click opens the cited source
+    + '.fn-ref a{display:inline-block;min-width:1.55em;height:1.55em;padding:0 .3em;box-sizing:border-box;border-radius:999px;background:#000;color:#fff;font:700 .6em/1.55em Arial,Helvetica,sans-serif;text-align:center;text-decoration:none;vertical-align:.7em;cursor:pointer}'
     // the notes stay for print, very small
     // set like a history book's notes: a small serif, justified, the number hanging on the left
     + '.fn{margin:1.1em 0 .8em;padding-top:.45em;border-top:1px solid #D6D3D1;font:.74em/1.32 \'Times New Roman\',\'Liberation Serif\',Times,serif;color:#1C1917;text-align:justify}'
