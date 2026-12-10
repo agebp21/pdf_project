@@ -19,6 +19,7 @@
 <script defer src="assets/flipbook-transfer.js"></script>
 <script defer src="assets/ocr-engine.js"></script>
 <script src="assets/i18n.js?v=nav-book"></script>
+<script src="assets/team-merge.js?v=1"></script>
 <script defer src="/assets/site-header.js?v=4"></script>
 <script defer src="assets/auth.js?v=tz1"></script>
 <script defer src="assets/side-account.js?v=24"></script>
@@ -640,6 +641,12 @@
   .team-bar button:hover{background:#0D0D0D;color:#fff}
   html.team-ro .team-bar{background:#FFF4E5}
   html.team-ro #book-tools{opacity:.6}
+  /* who is where (owner, 10 Dec 2026): a member's colour frames the chapter they are on */
+  .team-who{display:inline-block;margin-left:10px;white-space:nowrap}.team-who:before{content:'';display:inline-block;width:9px;height:9px;margin-right:5px;border-radius:50%;background:var(--who)}
+  .book-mode .chap-item.held{box-shadow:inset 0 0 0 3px var(--who);cursor:default}
+  .chap-who{justify-self:start;padding:2px 10px;border-radius:999px;background:var(--who);color:#fff;font:700 11px/1.6 'Plus Jakarta Sans',sans-serif}
+  .draft-text>[data-who]{box-shadow:-11px 0 0 -7px var(--who)}
+  .draft-text>[data-name]:after{content:attr(data-name);display:inline-block;margin-left:10px;padding:2px 10px;border-radius:999px;background:var(--who);color:#fff;font:700 11px/1.6 'Plus Jakarta Sans',sans-serif;vertical-align:middle;user-select:none}
   .team-dlg{border:0;border-radius:22px;padding:0;width:min(560px,92vw);max-height:88vh;box-shadow:0 30px 80px rgba(0,0,0,.28);color:#0D0D0D;font:500 14px/1.55 'Plus Jakarta Sans',sans-serif}
   .team-dlg::backdrop{background:rgba(13,13,13,.4)}
   .team-dlg .td{display:grid;gap:14px;padding:26px}
@@ -1209,7 +1216,7 @@
                 </div>
               </div></div>
           </details>
-          <div id="team-bar" class="team-bar" hidden role="status"><span id="team-msg"></span><button type="button" id="team-act" hidden></button></div>
+          <div id="team-bar" class="team-bar" hidden role="status"><span id="team-msg"></span></div>
           <div id="book-tools" class="book-tools" hidden><details id="fase1" class="f1" open><summary><span data-en="Theme, title, and sources">Tema, judul, dan sumber</span><span id="f1-state"></span></summary><div class="f1-body"><div class="book-prompt"><label for="book-prompt" data-en="Write the book theme">Tulis tema bukunya</label><textarea id="book-prompt" class="field" placeholder="Contoh: Buatkan buku tentang sejarah Kerajaan Majapahit, 10 bab, 120 halaman" data-en-ph="Example: Write a book about the history of the Majapahit Kingdom, 10 chapters, 120 pages"></textarea></div><details id="titles-collapse" class="refs-collapse" open><summary><span data-en="Title">Judul</span></summary><div class="bt-body"><div class="book-titles" id="book-titles"><div class="bt-fields"><div class="bt-field"><span id="bt-title-label"></span><span id="bt-title-input"></span></div><div class="bt-field"><label for="book-subtitle" data-en="Subtitle">Subjudul</label><input id="book-subtitle" class="field" type="text" maxlength="160" placeholder="Subjudul buku" data-en-ph="Book subtitle"></div></div><button type="button" id="book-title-gen" data-en="Generate" title="Generate judul dan subjudul">Generate</button></div></div></details><details id="refs-collapse" class="refs-collapse"><summary><span data-en="Reading sources / theory / literature">Sumber bacaan / teori / literatur</span> <span id="refs-count" class="cv-state"></span></summary><div class="refs-box" id="refs-box"><div class="refs-head"><b data-en="Reading sources / theory / literature">Sumber bacaan / teori / literatur</b></div>
 <p id="refs-loading" class="refs-loading" role="status" hidden></p><ol class="refs-list" id="refs-list"></ol><p class="refs-empty" id="refs-empty" data-en="No references yet.">Belum ada referensi.</p>
 <div class="refs-actions"><button type="button" id="refs-pdf" data-en="+ Upload reference PDF">+ Unggah PDF referensi</button><input type="file" id="refs-file" accept=".pdf" multiple hidden><button type="button" id="refs-find" data-en="+ Find literature">+ Cari literatur</button><button type="button" id="refs-biblio" data-en="Insert bibliography (APA 7)">Sisipkan Daftar Pustaka (APA 7)</button></div>
@@ -1871,8 +1878,9 @@ window.addEventListener('DOMContentLoaded', () => {
   // a chapter's details open on its own card (owner, 10 Dec 2026: stuck to the outline, no popup); one card at a time
   const isChapOpen = (d, i) => chapOpen?.id === d.id && chapOpen.key === chapKey(d, i);
   function toggleChapter(d, i) {
+    const holder = teamHolder(d, i); if (holder) return teamHeldNote(holder);
     chapOpen = isChapOpen(d, i) ? null : {id: d.id, key: chapKey(d, i)};
-    remember(); renderBookChapters();
+    remember(); renderBookChapters(); teamNow();
     const item = document.querySelectorAll('#book-chapters .chap-item')[i];
     item?.querySelector('.chap-edit, .chap-open')?.focus({preventScroll: true});
     if (chapOpen) item?.scrollIntoView({block: 'start'});      // under the site header, so the whole card fits the screen
@@ -2177,6 +2185,7 @@ window.addEventListener('DOMContentLoaded', () => {
     });
     paintChapterBits();
     paintChapterRows();
+    teamPaintCards();
     fitChapPanel();
   }
   // ---- Landasan teori & daftar pustaka (owner, 3 Dec 2026) ----
@@ -2612,6 +2621,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const allActives = d ? bookActives(d, allRefPack) : [];
     if (!d || (!allActives.length && !allRefPack.length && !(d.prompt || '').trim())) { status('#draft-status', L('Add a source or write a prompt first.', 'Tambahkan sumber atau tulis prompt dulu.'), true); return; }
     if (chapterBusy.has(d.id + ':' + i)) return false;
+    { const holder = teamHolder(d, i); if (holder) { teamHeldNote(holder); return false; } }
     const heading = chapterHeading(d, i), headingLine = heading.replace('\n', ' — '), range = bookRange(d, i);
     const existing = range ? d.text.slice(range.start + heading.length, range.end).trim() : '';
     // the literature of this chapter: picked in the popup (a chapter's own button), or the choice kept from before (Tulis semua)
@@ -2628,7 +2638,8 @@ window.addEventListener('DOMContentLoaded', () => {
     if (actives.some(s => s.status || !allText(s).trim()) || refPack.some(x => !x.abstractOnly && refSource(x.ref)?.status)) { status('#draft-status', L('Wait until the sources have been read.', 'Tunggu sampai sumber selesai dibaca.'), true); return; }
     const progress = text => status('#draft-status', window.MF_BOOK_MODE ? '' : text);      // Buat Buku: the chapter's own card shows it
     button.disabled = true; progress(L(`Writing chapter ${i + 1}…`, `Menulis bab ${i + 1}…`));
-    const busyKey = d.id + ':' + i; chapterBusy.set(busyKey, Date.now()); chapterFail.delete(busyKey);
+    const busyKey = d.id + ':' + i; chapterBusy.set(busyKey, Date.now()); chapterFail.delete(busyKey); teamNow();
+    const writing = chapKey(d, i);
     if (!chapterTimer) chapterTimer = setInterval(paintChapterRows, 1000); paintChapterRows();
     if (opts.show) { const item = document.querySelectorAll('#book-chapters .chap-item')[i]; if (item) { const v = chapView(item); item.style.scrollMarginTop = (v.top - v.start + 8) + 'px'; item.scrollIntoView({block: 'start'}); } }      // its writing is watched near the top
     const draftId = d.id, scope = actives.length ? sourceKey() : '', usingSources = !!d.useSources;
@@ -2687,9 +2698,12 @@ window.addEventListener('DOMContentLoaded', () => {
         chapterPartial.set(busyKey, answer); paintChapterRows();
       }
       if (!answer) throw Error(L('AI did not write this section.', 'AI belum menghasilkan isi bagian.'));
-      const current = bookRange(d, i);
-      if (current) d.text = d.text.slice(0, current.start) + heading + '\n\n' + answer + '\n\n' + d.text.slice(current.end);
-      else d.text = d.text.trimEnd() + '\n\n' + heading + '\n\n' + answer + '\n\n';
+      // a teammate may have moved or removed chapters while this one was being written
+      const at = d.bookChapters.findIndex((_, k) => chapKey(d, k) === writing);
+      if (at < 0) throw Error(L('This chapter was removed meanwhile.', 'Bab ini sudah dihapus anggota lain.'));
+      const current = bookRange(d, at), head = chapterHeading(d, at), body = renumberSubs(answer, at + 1);
+      if (current) d.text = d.text.slice(0, current.start) + head + '\n\n' + body + '\n\n' + d.text.slice(current.end);
+      else d.text = d.text.trimEnd() + '\n\n' + head + '\n\n' + body + '\n\n';
       if (refsOf(d).length) insertBibliography(d);      // the references list stays current at the end
       applyFront(d);
       setEditor(d.text); remember(); status('#draft-status', L(`Section ${i + 1} is ready. Review and edit it below.`, `Bagian ${i + 1} siap. Periksa dan edit isinya di bawah.`));
@@ -3594,12 +3608,15 @@ window.addEventListener('DOMContentLoaded', () => {
   // the browser keeps its own copy too. Whoever holds the edit lock saves to the team after a few quiet seconds; the others read, and
   // their page follows the saved version by itself.
   var teamState, teamQuiet = false;
-  function tm() { return teamState ||= {id: '', ro: true, why: '', canTake: false, hb: 0, poll: 0, push: 0, busy: false, again: false, list: [], savedAt: 0}; }
+  function tm() { return teamState ||= {id: '', ro: true, why: '', people: [], bases: new Map(), tick: 0, push: 0, dirtyAt: 0, typedAt: 0, touchedAt: 0, busy: false, again: false, ticking: false, list: [], savedAt: 0}; }
   const TEAM_ROLE = {owner: ['Owner', 'Pemilik'], editor: ['Editor', 'Editor'], viewer: ['Reader', 'Pembaca']};
   const teamRoleName = r => L(...(TEAM_ROLE[r] || ['Member', 'Anggota']));
+  const TEAM_COLORS = ['#2563EB', '#D97706', '#7C3AED', '#DB2777', '#0F766E', '#B91C1C'];      // one per member; not the app's green
+  const teamColor = p => TEAM_COLORS[p.color % TEAM_COLORS.length];
   function tel(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function teamSig(o) { const t = JSON.stringify(o); let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return t.length + ':' + (h >>> 0).toString(36); }
   function teamPayload(d) { const c = cleanDraft(d); for (const k of ['teamId', 'teamVersion', 'teamRole', 'teamSig']) delete c[k]; return c; }
+  const teamCopy = o => JSON.parse(JSON.stringify(o));
   async function teamFetch(method, path, body) {
     const opts = {method, credentials: 'same-origin', cache: 'no-store', headers: {}};
     if (method === 'POST') { const c = await caps(); opts.headers = {'Content-Type': 'application/json', 'X-Build-Token': c.token}; opts.body = JSON.stringify(body || {}); }
@@ -3618,12 +3635,176 @@ window.addEventListener('DOMContentLoaded', () => {
     teamQuietSave();
   }
   // unsaved changes of this browser are never thrown away: they are kept as a separate book
-  function teamKeepCopy(d) {
+  function teamKeepCopy(d, where = []) {
     const c = teamPayload(d); c.id = crypto.randomUUID(); c.title = (c.title + ' ' + L('(my copy)', '(salinanku)')).slice(0, 150);
-    drafts.push(cleanDraft(c));
-    status('#draft-status', L('A teammate saved a newer version. Your unsaved changes are kept in a copy.', 'Anggota lain menyimpan versi yang lebih baru. Perubahanmu yang belum tersimpan disimpan di salinan.'), true);
+    drafts.push(cleanDraft(c)); renderBookList();
+    status('#draft-status', (where.length ? L('A teammate changed the same part: ', 'Anggota lain mengubah bagian yang sama: ') + where.join(', ') + '. ' : L('A teammate saved a newer version. ', 'Anggota lain menyimpan versi yang lebih baru. '))
+      + L('Your version is kept in a copy.', 'Versimu disimpan di salinan.'), true);
   }
-  function teamTakeNewer(d, full) { if (d.teamSig && teamSig(teamPayload(d)) !== d.teamSig) teamKeepCopy(d); teamApply(d, full); }
+
+  // ---- working together (owner, 10 Dec 2026): everyone writes at once, one person to a chapter, joined per chapter ----
+  const teamOn = () => { const d = currentDraft(), s = tm(); return !!d?.teamId && s.id === d.teamId; };
+  const teamHolder = (d, i) => teamOn() ? tm().people.find(p => !p.me && p.chapters.includes(chapKey(d, i))) : null;
+  const teamHeldNote = p => status('#draft-status', p.name + L(' is working on this chapter.', ' sedang mengerjakan bab ini.'), true);
+  // which chapter each block of the editor belongs to (-1: before the chapters, or the references)
+  function editorChapters() {
+    let at = -1;
+    return [...$('#draft-text').childNodes].map(el => {
+      if (el.nodeName === 'H2') { const m = el.textContent.match(/^\s*(?:Bab|Chapter|Bagian|Section)\s+(\d+)/); at = m ? +m[1] - 1 : -1; }
+      return [el, at];
+    });
+  }
+  function editorCaret(d) {
+    const box = $('#draft-text'), sel = getSelection();
+    if (!sel.rangeCount || !box.contains(sel.anchorNode)) return null;
+    const blocks = editorChapters(), n = blocks.findIndex(([el]) => el === sel.anchorNode || el.contains(sel.anchorNode));
+    if (n < 0) return null;
+    const i = blocks[n][1], first = blocks.findIndex(([, c]) => c === i), range = document.createRange();
+    range.setStartBefore(blocks[n][0]); range.setEnd(sel.anchorNode, sel.anchorOffset);
+    return {key: i < 0 ? '' : chapKey(d, i), block: n - first, off: range.toString().length, node: sel.anchorNode, offset: sel.anchorOffset,
+      nodes: i < 0 ? [] : blocks.filter(([, c]) => c === i).map(([el]) => el)};
+  }
+  // after the book is drawn again: the chapter being written keeps its own elements (a space just typed is not in the text yet)
+  function putCaret(d, caret) {
+    const box = $('#draft-text'), blocks = editorChapters().filter(([, i]) => (i < 0 ? '' : chapKey(d, i)) === caret.key).map(([el]) => el);
+    if (!blocks.length) return;
+    const bare = list => list.map(e => e.textContent).join('').replace(/\s+/g, '');
+    box.focus({preventScroll: true});
+    if (caret.nodes.length && bare(blocks) === bare(caret.nodes)) {
+      blocks[0].before(...caret.nodes); blocks.forEach(e => e.remove());
+      return void getSelection().collapse(caret.node, caret.offset);
+    }
+    const el = blocks[Math.min(caret.block, blocks.length - 1)], walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let left = caret.off, node = el.nodeType === 3 ? el : walk.nextNode(), last = null;
+    for (; node; node = walk.nextNode()) { if (left <= node.length) return void getSelection().collapse(node, left); left -= node.length; last = node; }
+    getSelection().collapse(last || el, last ? last.length : 0);
+  }
+  // the chapters this page is on: its open popup, what the AI is writing, and where the writer's cursor was in the last minute
+  function teamClaims(d) {
+    const keys = new Set();
+    (d.bookChapters || []).forEach((_, i) => { if (chapterBusy.has(d.id + ':' + i)) keys.add(chapKey(d, i)); });
+    if (!document.hidden) {
+      if (chapOpen?.id === d.id) keys.add(chapOpen.key);
+      if (document.activeElement === $('#draft-text') && Date.now() - tm().touchedAt < 60000) { const c = editorCaret(d); if (c?.key) keys.add(c.key); }
+    }
+    return [...keys];
+  }
+  // what is on screen, so a teammate's save can be shown without moving this writer
+  function teamHold(d) {
+    const box = $('#draft-text'), active = document.activeElement;
+    const scrollers = [document.querySelector('.viewer-body'), document.querySelector('.split-right'), box];
+    const panel = document.querySelector('#book-chapters .chap-panel');
+    const at = panel ? [...document.querySelectorAll('#book-chapters .chap-item')].indexOf(panel.closest('.chap-item')) : -1;
+    return {active, sel: active && typeof active.selectionStart === 'number' ? [active.selectionStart, active.selectionEnd] : null,
+      caret: active === box ? editorCaret(d) : null, tops: scrollers.map(e => [e, e?.scrollTop]),
+      panel, at, key: at >= 0 ? chapKey(d, at) : '', api: chapPanel, inner: panel?.scrollTop};
+  }
+  function teamRefresh(d, hold) {
+    renderBookList();
+    if (currentDraftId !== d.id) return;
+    for (const [sel, value] of [['#draft-title', d.title], ['#book-prompt', d.prompt || '']]) if (hold.active !== $(sel)) $(sel).value = value;
+    $('#draft-tab').textContent = d.title || L('New document', 'Dokumen baru'); renderDraftsTitle();
+    setEditor(d.text);
+    renderBookChapters();
+    paintCover(); paintRefs();
+    // the popup being typed into stays the same element
+    const fresh = document.querySelectorAll('#book-chapters .chap-item')[hold.at]?.querySelector('.chap-panel');
+    if (hold.panel && fresh && chapKey(d, hold.at) === hold.key) {
+      fresh.replaceWith(hold.panel); chapPanel = hold.api; delete hold.panel.dataset.watched; fitChapPanel(); hold.panel.scrollTop = hold.inner;
+    }
+    if (hold.caret) putCaret(d, hold.caret);
+    else if (hold.active?.isConnected && hold.active !== document.activeElement && hold.active !== document.body) {
+      hold.active.focus({preventScroll: true});
+      if (hold.sel) try { hold.active.setSelectionRange(...hold.sel); } catch (e) {}
+    }
+    for (const [e, top] of hold.tops) if (e) e.scrollTop = top;
+    teamPaint();
+  }
+  // a newer version on the server: taken as it is, or joined with what is not saved yet
+  async function teamSyncDown(d) {
+    const s = tm(), id = d.teamId;
+    if (s.id !== id || Date.now() - s.typedAt < 1500) return;      // between two keystrokes: wait for a pause
+    const full = await teamFetch('GET', '/api/team/' + id);
+    if (s.id !== id || full.version <= d.teamVersion || Date.now() - s.typedAt < 1500) return;
+    const theirs = teamPayload(cleanDraft({...full.draft, id: d.id})), mine = teamPayload(d), base = s.bases.get(id);
+    const unsaved = teamSig(mine) !== d.teamSig, hold = teamHold(d);
+    if (unsaved && base) {
+      const {draft, conflicts} = TeamMerge.merge(base, mine, theirs);
+      if (conflicts.length) teamKeepCopy(d, conflicts);
+      teamApply(d, {...full, draft});
+      if (refsOf(d).length) insertBibliography(d);
+      applyFront(d);
+      d.teamSig = teamSig(theirs);                                  // what the server has: the joined book goes up next
+    } else {
+      if (unsaved) teamKeepCopy(d);
+      teamApply(d, full);
+    }
+    s.bases.set(id, teamCopy(theirs));
+    teamRefresh(d, hold);
+    if (teamSig(teamPayload(d)) !== d.teamSig) teamQueue();
+  }
+  async function teamTick(d) {
+    const s = tm(), id = d.teamId; if (s.id !== id || s.ticking) return;
+    s.ticking = true;
+    try {
+      const r = await teamFetch('POST', '/api/team/' + id + '/here', {chapters: teamClaims(d)});
+      if (s.id !== id) return;
+      s.people = r.people; s.ro = r.role === 'viewer'; s.why = ''; d.teamRole = r.role;
+      if (r.denied.length) {      // someone was there first
+        const p = r.people.find(x => !x.me && x.chapters.includes(r.denied[0])); if (p) teamHeldNote(p);
+        if (chapOpen?.id === d.id && r.denied.includes(chapOpen.key)) { chapOpen = null; renderBookChapters(); }
+      }
+      if (r.version > d.teamVersion) await teamSyncDown(d);
+      else if (!s.ro && !s.push && !s.busy && teamSig(teamPayload(d)) !== d.teamSig) teamQueue();
+      teamPaint();
+    } catch (e) {
+      if (s.id === id && (e.status === 401 || e.status === 404)) teamStop(e.status === 401 ? L('Log in to keep working on this team project.', 'Masuk dulu untuk melanjutkan proyek tim ini.')
+        : L('This team project is not available anymore. Your copy stays in this browser.', 'Proyek tim ini sudah tidak tersedia. Salinanmu tetap ada di browser ini.'));
+    } finally { s.ticking = false; }
+  }
+  // the claim goes up at once, not at the next round
+  function teamNow() { const d = currentDraft(); if (d && teamOn()) setTimeout(() => teamTick(d), 0); }
+  function teamStop(why) { const s = tm(); clearInterval(s.tick); clearTimeout(s.push); s.push = 0; s.ro = true; s.why = why; s.people = []; teamPaint(); }
+  // the colours: on the outline's cards, the editor's blocks and the pages of the chapter someone else is on (screen only, never printed)
+  function teamPaintCards() {
+    const d = currentDraft(); if (!d) return;
+    document.querySelectorAll('#book-chapters .chap-item').forEach((item, i) => {
+      const p = teamHolder(d, i);
+      item.classList.toggle('held', !!p);
+      let tag = item.querySelector(':scope > .chap-who');
+      if (p) {
+        item.style.setProperty('--who', teamColor(p));
+        if (!tag) { tag = tel('span', 'chap-who'); item.prepend(tag); }
+        tag.textContent = p.name + L(' is editing', ' sedang mengedit');
+      } else tag?.remove();
+      for (const b of item.querySelectorAll('.chap-gen, .chap-edit, .chap-del')) {
+        if (p) { b.disabled = true; b.dataset.held = '1'; } else if (b.dataset.held) { b.disabled = false; delete b.dataset.held; }
+      }
+      const drag = item.querySelector('.book-drag'); if (drag) drag.draggable = !p;
+    });
+  }
+  function teamMark(el, p, name) {
+    if (el.nodeType !== 1) return;
+    if (p) { el.style.setProperty('--who', teamColor(p)); el.setAttribute('data-who', p.name); if (name) el.setAttribute('data-name', p.name); else el.removeAttribute('data-name'); }
+    else if (el.hasAttribute('data-who')) { el.style.removeProperty('--who'); el.removeAttribute('data-who'); el.removeAttribute('data-name'); }
+  }
+  function teamPaintEditor() {
+    const d = currentDraft(); if (!d) return;
+    for (const [el, i] of editorChapters()) teamMark(el, i < 0 ? null : teamHolder(d, i), el.tagName === 'H2');
+  }
+  function teamPaintPages() {
+    const d = currentDraft(), root = $('#draft-pages').shadowRoot; if (!d || !root) return;
+    if (!root.querySelector('style[data-team]')) {
+      const css = tel('style'); css.dataset.team = '1';
+      css.textContent = '.wrap[data-who]{position:relative;outline:3px solid var(--who);outline-offset:1px}.wrap[data-who]::before{content:attr(data-who);position:absolute;top:0;left:0;z-index:3;padding:3px 10px;background:var(--who);color:#fff;font:700 12px Arial,sans-serif}';
+      root.append(css);
+    }
+    let at = -1;
+    for (const wrap of root.querySelectorAll('.wrap')) {
+      for (const h of wrap.querySelectorAll('.main h2')) { const m = h.textContent.match(/^\s*(?:Bab|Chapter|Bagian|Section)\s+(\d+)/); at = m ? +m[1] - 1 : -1; }
+      teamMark(wrap, at < 0 ? null : teamHolder(d, at));
+    }
+  }
   function paintTeamBar() {
     const d = currentDraft(), s = tm(), on = !!window.MF_BOOK_MODE && !!d && bookKind(d), team = on && !!d.teamId && s.id === d.teamId;
     $('#team-share').hidden = !on;
@@ -3631,99 +3812,76 @@ window.addEventListener('DOMContentLoaded', () => {
     document.documentElement.classList.toggle('team-ro', team && s.ro);
     for (const sel of ['#book-tools', '#ed-bar', '#ed-find', '#draft-text']) { const e = $(sel); if (e) e.inert = team && s.ro; }
     if (!team) return;
-    const act = $('#team-act'); act.hidden = !(s.ro && s.canTake); act.textContent = L('Start editing', 'Mulai mengedit');
-    let msg;
-    if (s.ro) msg = s.why;
-    else if (s.busy) msg = L('Saving to the team…', 'Menyimpan ke tim…');
-    else msg = L('You are editing', 'Kamu yang mengedit') + (s.savedAt ? ' · ' + L('saved ', 'tersimpan ') + new Date(s.savedAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) : '');
-    $('#team-msg').textContent = '👥 ' + msg;
+    const msg = $('#team-msg'), others = s.people.filter(p => !p.me);
+    msg.replaceChildren('👥 ' + (s.why ? s.why : s.ro ? L('You are a reader of this project.', 'Kamu Pembaca di proyek ini.')
+      : s.busy ? L('Saving to the team…', 'Menyimpan ke tim…')
+      : (others.length ? L('Working together', 'Mengerjakan bersama') : L('Only you are here', 'Baru kamu di sini')) + (s.savedAt ? ' · ' + L('saved ', 'tersimpan ') + new Date(s.savedAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) : '')));
+    for (const p of others) {
+      const who = tel('span', 'team-who'); who.style.setProperty('--who', teamColor(p));
+      const chapters = (d.bookChapters || []).map((_, i) => p.chapters.includes(chapKey(d, i)) ? i + 1 : 0).filter(Boolean);
+      who.textContent = p.name + (chapters.length ? ' · ' + L('chapter ', 'bab ') + chapters.join(', ') : '');
+      msg.append(who);
+    }
   }
+  function teamPaint() { paintTeamBar(); teamPaintCards(); teamPaintEditor(); teamPaintPages(); }
   // called whenever the open book may have changed (end of renderDrafts)
   function teamSync() {
     const d = currentDraft(), s = tm(), id = window.MF_BOOK_MODE && d?.teamId || '';
-    if (id === s.id) { paintTeamBar(); return; }
-    const prev = drafts.find(x => x.teamId === s.id), prevId = s.id, holding = !!prevId && !s.ro;
-    clearInterval(s.hb); clearInterval(s.poll); clearTimeout(s.push);
-    if (holding) (async () => { try { if (prev) await teamPush(prev); } catch (e) {} teamFetch('POST', '/api/team/' + prevId + '/lock', {action: 'release'}).catch(() => {}); })();
-    s.id = id; s.ro = true; s.why = ''; s.canTake = false; s.busy = false; s.again = false;
-    paintTeamBar();
+    if (id === s.id) { teamPaint(); return; }
+    const prev = drafts.find(x => x.teamId === s.id), prevId = s.id, wrote = !!prevId && !s.ro;
+    clearInterval(s.tick); clearTimeout(s.push); s.push = 0;
+    if (wrote) (async () => { try { if (prev) await teamPush(prev); } catch (e) {} teamFetch('POST', '/api/team/' + prevId + '/leave', {}).catch(() => {}); })();
+    s.id = id; s.ro = true; s.why = ''; s.people = []; s.busy = false; s.again = false; s.savedAt = 0; s.dirtyAt = 0;
+    teamPaint();
     if (id) teamEnter(d);
-  }
-  function teamReadOnly(why, poll) {
-    const s = tm(), d = currentDraft(); clearInterval(s.hb); clearInterval(s.poll);
-    s.ro = true; s.why = why; s.canTake = false; paintTeamBar();
-    if (poll && d?.teamId === s.id) s.poll = setInterval(() => teamPoll(d), 12000);
   }
   async function teamEnter(d) {
     const s = tm(), id = d.teamId; s.why = L('Opening the team project…', 'Membuka proyek tim…'); paintTeamBar();
     try {
-      let info = await teamFetch('GET', '/api/team/' + id + '/state');
+      const full = await teamFetch('GET', '/api/team/' + id);
       if (s.id !== id) return;
-      d.teamRole = info.role;
-      if (info.version > d.teamVersion) {
-        const full = await teamFetch('GET', '/api/team/' + id);
-        if (s.id !== id) return;
-        teamTakeNewer(d, full); info = full; renderDrafts();
-      }
-      if (info.role === 'viewer') { teamReadOnly(L('You are a reader of this project. Only the owner and editors can change it.', 'Kamu Pembaca di proyek ini. Hanya pemilik dan editor yang bisa mengubahnya.'), true); return; }
-      await teamTake(d);
+      const theirs = teamPayload(cleanDraft({...full.draft, id: d.id})), unsaved = !!d.teamSig && teamSig(teamPayload(d)) !== d.teamSig;
+      d.teamRole = full.role;
+      if (unsaved && full.version === d.teamVersion) s.bases.set(id, teamCopy(theirs));            // changes made offline go up below
+      else if (unsaved && s.bases.get(id) && full.role !== 'viewer') await teamSyncDown(d);
+      else if (full.version !== d.teamVersion || !d.teamSig || unsaved) {
+        const hold = teamHold(d);
+        if (unsaved) teamKeepCopy(d);
+        teamApply(d, full); s.bases.set(id, teamCopy(teamPayload(d))); teamRefresh(d, hold);
+      } else s.bases.set(id, teamCopy(teamPayload(d)));
+      if (s.id !== id) return;
+      s.ro = full.role === 'viewer'; s.why = '';
+      clearInterval(s.tick); s.tick = setInterval(() => teamTick(d), 4000);
+      paintTeamBar(); await teamTick(d);
     } catch (e) {
       if (s.id !== id) return;
-      teamReadOnly(e.status === 401 ? L('Log in to keep working on this team project.', 'Masuk dulu untuk melanjutkan proyek tim ini.')
-        : e.status === 404 ? L('This team project is not available anymore. Your copy stays in this browser.', 'Proyek tim ini sudah tidak tersedia. Salinanmu tetap ada di browser ini.') : e.message, false);
+      teamStop(e.status === 401 ? L('Log in to keep working on this team project.', 'Masuk dulu untuk melanjutkan proyek tim ini.')
+        : e.status === 404 ? L('This team project is not available anymore. Your copy stays in this browser.', 'Proyek tim ini sudah tidak tersedia. Salinanmu tetap ada di browser ini.') : e.message);
+      if (e.status !== 401 && e.status !== 404) setTimeout(() => { if (s.id === id) teamEnter(d); }, 10000);
     }
   }
-  // take the edit lock; when someone else holds it the page stays read-only and follows their saves
-  async function teamTake(d) {
-    const s = tm(), id = d.teamId;
-    try { await teamFetch('POST', '/api/team/' + id + '/lock', {action: 'acquire'}); }
-    catch (e) { if (s.id === id && e.status === 409) { teamReadOnly(e.message + ' ' + L('This page follows their changes.', 'Halaman ini mengikuti perubahan mereka.'), true); teamPoll(d); return; } throw e; }
-    if (s.id !== id) { teamFetch('POST', '/api/team/' + id + '/lock', {action: 'release'}).catch(() => {}); return; }
-    const info = await teamFetch('GET', '/api/team/' + id + '/state');
-    if (info.version > d.teamVersion) { teamTakeNewer(d, await teamFetch('GET', '/api/team/' + id)); renderDrafts(); }
-    if (s.id !== id) return;
-    clearInterval(s.poll); clearInterval(s.hb);
-    s.ro = false; s.why = ''; s.canTake = false;
-    s.hb = setInterval(() => teamFetch('POST', '/api/team/' + id + '/lock', {action: 'heartbeat'}).catch(e => { if (e.status === 409) teamLost(d, e.message); }), 25000);
-    paintTeamBar();
-    if (teamSig(teamPayload(d)) !== d.teamSig) teamPush(d);          // changes made offline, before the last save
-  }
-  function teamLost(d, message) {
-    if (tm().id !== d.teamId) return;
-    teamReadOnly(message + ' ' + L('Your unsaved changes stay in this browser.', 'Perubahanmu yang belum tersimpan tetap ada di browser ini.'), true);
-    status('#draft-status', message, true);
-  }
-  async function teamPoll(d) {
-    const s = tm(), id = d.teamId; if (s.id !== id || !s.ro) return;
-    try {
-      const info = await teamFetch('GET', '/api/team/' + id + '/state');
-      if (s.id !== id || !s.ro) return;
-      if (info.version > d.teamVersion) { teamTakeNewer(d, await teamFetch('GET', '/api/team/' + id)); if (s.id !== id) return; renderDrafts(); }
-      if (info.role === 'viewer') { s.canTake = false; s.why = L('You are a reader of this project.', 'Kamu Pembaca di proyek ini.') + (info.lock.by ? ' ' + info.lock.by + L(' is editing.', ' sedang mengedit.') : ''); }
-      else if (info.lock.free || info.lock.mine) { s.canTake = true; s.why = L('Nobody is editing right now.', 'Sekarang tidak ada yang mengedit.'); }
-      else { s.canTake = false; s.why = info.lock.by + L(' is editing. You can read; this page follows their changes.', ' sedang mengedit. Kamu bisa membaca; halaman ini mengikuti perubahan mereka.'); }
-      paintTeamBar();
-    } catch (e) { /* the next round tries again */ }
-  }
-  // the editor's changes go to the team a few quiet seconds after the last keystroke
+  // the changes go to the team after a short pause, and at least every few seconds while the writing goes on
   function teamQueue() {
     const d = currentDraft(), s = tm(); if (!d?.teamId || s.ro || s.id !== d.teamId) return;
-    clearTimeout(s.push); s.push = setTimeout(() => teamPush(d), 4000);
+    s.dirtyAt ||= Date.now();
+    clearTimeout(s.push); s.push = setTimeout(() => teamPush(d), Math.max(200, Math.min(1500, 6000 - (Date.now() - s.dirtyAt))));
   }
   async function teamPush(d) {
     const s = tm(), id = d.teamId; if (!id || s.ro || s.id !== id) return;
-    clearTimeout(s.push);
+    clearTimeout(s.push); s.push = 0;
     if (s.busy) { s.again = true; return; }
     s.busy = true; paintTeamBar();
     try {
       const payload = teamPayload(d), sig = teamSig(payload);
       if (sig !== d.teamSig) {
-        const r = await teamFetch('POST', '/api/team/' + id + '/save', {draft: payload, baseVersion: d.teamVersion});
-        d.teamVersion = r.version; d.teamSig = sig; s.savedAt = Date.now(); teamQuietSave();
+        const sent = teamCopy(payload), r = await teamFetch('POST', '/api/team/' + id + '/save', {draft: sent, baseVersion: d.teamVersion});
+        d.teamVersion = r.version; d.teamSig = sig; s.bases.set(id, sent); s.savedAt = Date.now(); s.dirtyAt = 0; teamQuietSave();
       }
     } catch (e) {
-      if (e.status === 409) teamLost(d, e.message);
-      else if (s.id === id) { status('#draft-status', L('Not saved to the team yet: ', 'Belum tersimpan ke tim: ') + e.message, true); s.push = setTimeout(() => teamPush(d), 15000); }
+      if (s.id !== id) return;
+      if (e.status === 409) { await teamSyncDown(d).catch(() => {}); s.again = true; }
+      else if (e.status === 403) s.ro = true;
+      else { status('#draft-status', L('Not saved to the team yet: ', 'Belum tersimpan ke tim: ') + e.message, true); s.push = setTimeout(() => teamPush(d), 15000); }
     } finally { if (s.id === id) { s.busy = false; paintTeamBar(); if (s.again) { s.again = false; teamQueue(); } } }
   }
   async function teamOpen(id) {
@@ -3751,7 +3909,7 @@ window.addEventListener('DOMContentLoaded', () => {
     head.hidden = list.hidden = !fresh.length;
     list.replaceChildren(...fresh.map(b => {
       const li = tel('li'), btn = tel('button', 'book-open'); btn.type = 'button';
-      btn.append(tel('span', '', b.title), tel('small', '', '👥 ' + teamRoleName(b.role) + (b.lockedBy ? ' · ' + b.lockedBy + L(' is editing', ' sedang mengedit') : '')));
+      btn.append(tel('span', '', b.title), tel('small', '', '👥 ' + teamRoleName(b.role) + (b.openBy ? ' · ' + b.openBy + L(' has it open', ' sedang membuka') : '')));
       btn.onclick = () => teamOpen(b.id).catch(e => status('#draft-status', e.message, true));
       li.append(btn); return li;
     }));
@@ -3859,13 +4017,32 @@ window.addEventListener('DOMContentLoaded', () => {
     dlg.showModal(); await paint();
   }
   $('#team-share').addEventListener('click', teamDialog);
-  $('#team-act').addEventListener('click', () => { const d = currentDraft(); if (d?.teamId) teamTake(d).catch(e => status('#draft-status', e.message, true)); });
   document.addEventListener('langchange', () => { paintTeamBar(); renderTeamList(); });
-  document.addEventListener('visibilitychange', () => { const d = currentDraft(); if (document.hidden && d?.teamId) teamPush(d); });
+  document.addEventListener('visibilitychange', () => { const d = currentDraft(); if (!d?.teamId) return; if (document.hidden) teamPush(d); teamNow(); });
   addEventListener('pagehide', () => {
-    const s = tm(); if (!s.id || s.ro) return;
-    try { navigator.sendBeacon('/api/team/' + s.id + '/lock', new Blob([JSON.stringify({action: 'release'})], {type: 'application/json'})); } catch (e) {}
+    const s = tm(); if (!s.id) return;
+    teamFetch('POST', '/api/team/' + s.id + '/leave', {}).catch(() => {});
   });
+  // typing is noted (a teammate's save waits for a pause); someone else's chapter cannot be typed into, pasted into or rewritten
+  for (const sel of ['#draft-text', '#book-tools']) $(sel)?.addEventListener('input', () => { tm().typedAt = Date.now(); }, true);
+  for (const type of ['keydown', 'mouseup', 'input']) $('#draft-text').addEventListener(type, () => { const s = tm(), was = Date.now() - s.touchedAt; s.touchedAt = Date.now(); if (type === 'mouseup' || was > 60000) teamNow(); });
+  const teamBlocked = e => {
+    if (!teamOn()) return;
+    const sel = getSelection(); if (!sel.rangeCount) return;
+    const range = sel.getRangeAt(0), held = [...$('#draft-text').querySelectorAll(':scope > [data-who]')].find(el => range.intersectsNode(el));
+    if (!held) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    status('#draft-status', held.getAttribute('data-who') + L(' is working on this chapter.', ' sedang mengerjakan bab ini.'), true);
+  };
+  for (const type of ['beforeinput', 'paste', 'cut', 'drop']) $('#draft-text').addEventListener(type, teamBlocked, true);
+  // a new outline replaces every chapter: not while someone else is in one
+  document.addEventListener('click', e => {
+    if (!e.target.closest?.('#book-outline') || !teamOn()) return;
+    const busy = tm().people.filter(p => !p.me && p.chapters.length);
+    if (!busy.length) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    status('#draft-status', busy.map(p => p.name).join(', ') + L(' is working on a chapter. Try again when they are done.', ' sedang mengerjakan bab. Coba lagi setelah selesai.'), true);
+  }, true);
 
   function draftPreviewHtml(d, print, cover = '', back = '') {
     const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
@@ -4633,6 +4810,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const [cover, back] = await Promise.all([coverJpegUrl(d).catch(() => ''), backJpegUrl(d).catch(() => '')]);
     if (run !== pagesRun) return;
     const list = paginate(d, pageHost(), cover, k, false, back);
+    teamPaintPages();
     $('#draft-pages-note').textContent = L(`${list.length} pages · ${paperOf(d)[1]} · Click "Edit text" to change the text.`, `${list.length} halaman · ${paperOf(d)[0]} · Klik "Edit teks" untuk mengubah tulisan.`);
   }
   // the same pages, printed one per sheet: the PDF is what the Halaman view shows

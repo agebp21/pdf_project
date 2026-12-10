@@ -4691,7 +4691,7 @@ class Handler(SimpleHTTPRequestHandler):
             body = self.read_json(self.read_raw(64 * 1024))
             self.send_json(200, team.join(user, str(body.get('token') or '')))
             return
-        match = re.fullmatch(r'/api/team/([0-9a-f]{32})/(save|lock|invite|invites/revoke|members/role|members/remove|delete)', path)
+        match = re.fullmatch(r'/api/team/([0-9a-f]{32})/(save|here|leave|invite|invites/revoke|members/role|members/remove|delete)', path)
         if not match:
             self.send_json(404, {'error': 'Tidak ditemukan.'})
             return
@@ -4699,8 +4699,10 @@ class Handler(SimpleHTTPRequestHandler):
         body = self.read_json(self.read_raw(limit if action == 'save' else 64 * 1024))
         if action == 'save':
             self.send_json(200, team.save(user, book_id, body.get('draft'), body.get('baseVersion')))
-        elif action == 'lock':
-            self.send_json(200, team.lock(user, book_id, str(body.get('action') or '')))
+        elif action == 'here':
+            self.send_json(200, team.here(user, book_id, body.get('chapters')))
+        elif action == 'leave':
+            self.send_json(200, team.leave(user, book_id))
         elif action == 'invite':
             self.send_json(200, team.invite(user, book_id, str(body.get('role') or '')))
         elif action == 'invites/revoke':

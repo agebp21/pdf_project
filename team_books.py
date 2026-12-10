@@ -2,10 +2,12 @@
 
 The owner turns a book into a team project; the server keeps the book (the same
 JSON the browser keeps), sealed at rest with the My Library key. Members join
-through an invite link as editor or reader. Only one person edits at a time:
-whoever holds the edit lock may save; the lock lapses when its holder stops
-sending heartbeats (LOCK_SECONDS), so a closed laptop never blocks the team.
-A save names the version it was made on and is refused when a newer one exists.
+through an invite link as editor or reader. Everyone who may edit can work at
+the same time: a save names the version it was made on and is refused when a
+newer one exists, and the page then joins both (assets/team-merge.js) and saves
+again. Who is where is told by `here`: each open page reports the chapters it
+is working on, one person to a chapter, and the claim lapses (PRESENT_SECONDS)
+when the page stops reporting, so a closed laptop never blocks the team.
 
 Who may open the feature: the owner needs a plan that keeps books on the server
 (Medium or Pro, see TEAM_LIMITS). Invited members join with any plan.
@@ -13,6 +15,7 @@ Who may open the feature: the owner needs a plan that keeps books on the server
 import json
 import re
 import secrets
+import threading
 import time
 from pathlib import Path
 
@@ -20,7 +23,7 @@ from accounts import AccountError
 
 MB = 1024 * 1024
 MAX_DRAFT = 40 * MB            # one book, as JSON (images inside are data URLs)
-LOCK_SECONDS = 75              # the editor's browser sends a heartbeat about every 25 s
+PRESENT_SECONDS = 20           # an open page reports about every 4 s
 TEAM_LIMITS = {'basic': 0, 'medium': 5, 'pro': 30}      # team books one member may own, per plan
 MAX_MEMBERS = 20
 MAX_INVITES = 10
@@ -36,6 +39,7 @@ class Team:
         self.sealer = sealer                     # library.Sealer: the same encryption as My Library
         self.folder = Path(folder) / 'team'
         self.folder.mkdir(parents=True, exist_ok=True)
+        self._turn = threading.Lock()            # one save or claim at a time
         with store.connect() as db:
             db.executescript('''
                 CREATE TABLE IF NOT EXISTS team_books(
@@ -53,6 +57,9 @@ class Team:
                     token TEXT PRIMARY KEY, book_id TEXT NOT NULL REFERENCES team_books(id) ON DELETE CASCADE,
                     role TEXT NOT NULL, created_by INTEGER NOT NULL, created_at INTEGER NOT NULL);
                 CREATE INDEX IF NOT EXISTS team_invite_book ON team_invites(book_id);
+                CREATE TABLE IF NOT EXISTS team_presence(
+                    book_id TEXT NOT NULL, user_id INTEGER NOT NULL, chapters TEXT NOT NULL DEFAULT '[]',
+                    seen_at INTEGER NOT NULL, PRIMARY KEY(book_id, user_id));
             ''')
 
     # ---- helpers -----------------------------------------------------------
@@ -93,11 +100,17 @@ class Team:
             raise AccountError(404, NOT_FOUND)         # not a member: the project does not exist for this person
         return member['role']
 
-    def _lock(self, db, row, user):
-        now = int(time.time())
-        active = bool(row['lock_user']) and now - (row['lock_at'] or 0) < LOCK_SECONDS
-        return dict(free=not active, mine=active and row['lock_user'] == user['id'],
-                    by=self._name(db, row['lock_user']) if active else '')
+    def _present(self, db, row):
+        """The members with the book open now: name, a colour number that stays theirs, and the chapters they are on."""
+        ids = [row['owner_id']] + [m['user_id'] for m in db.execute(
+            'SELECT user_id FROM team_members WHERE book_id=? ORDER BY added_at, user_id', (row['id'],)).fetchall()]
+        people = []
+        for item in db.execute('SELECT * FROM team_presence WHERE book_id=? AND seen_at>? ORDER BY user_id',
+                               (row['id'], int(time.time()) - PRESENT_SECONDS)).fetchall():
+            if item['user_id'] in ids:
+                people.append(dict(userId=item['user_id'], name=self._name(db, item['user_id']),
+                                   color=ids.index(item['user_id']), chapters=json.loads(item['chapters'])))
+        return people
 
     def _read(self, book_id):
         path = self._path(book_id)
@@ -137,8 +150,8 @@ class Team:
                 raise AccountError(402, 'Batas proyek tim paket ini sudah penuh. Hapus proyek lama atau upgrade paket.')
             book_id, now = secrets.token_hex(16), int(time.time())
             size = self._write(book_id, draft)
-            db.execute('INSERT INTO team_books(id, owner_id, title, version, size, created_at, updated_at, updated_by, lock_user, lock_at)'
-                       ' VALUES(?,?,?,?,?,?,?,?,?,?)', (book_id, user['id'], title, 1, size, now, now, user['id'], user['id'], now))
+            db.execute('INSERT INTO team_books(id, owner_id, title, version, size, created_at, updated_at, updated_by)'
+                       ' VALUES(?,?,?,?,?,?,?,?)', (book_id, user['id'], title, 1, size, now, now, user['id']))
         return dict(id=book_id, version=1, role='owner', title=title)
 
     def mine(self, user):
@@ -149,10 +162,10 @@ class Team:
                               (user['id'],) * 4).fetchall()
             out = []
             for row in rows:
-                lock = self._lock(db, row, user)
+                others = [p['name'] for p in self._present(db, row) if p['userId'] != user['id']]
                 out.append(dict(id=row['id'], title=row['title'], role=row['my_role'], version=row['version'],
                                 updatedAt=row['updated_at'], updatedBy=self._name(db, row['updated_by']),
-                                lockedBy='' if lock['free'] or lock['mine'] else lock['by']))
+                                openBy=', '.join(others)))
         return out
 
     def state(self, user, book_id):
@@ -160,7 +173,7 @@ class Team:
             row = self._book(db, book_id)
             role = self._role(db, user, row)
             return dict(id=row['id'], title=row['title'], role=role, version=row['version'], updatedAt=row['updated_at'],
-                        updatedBy=self._name(db, row['updated_by']), lock=self._lock(db, row, user),
+                        updatedBy=self._name(db, row['updated_by']),
                         owner=self._name(db, row['owner_id']))
 
     def get(self, user, book_id):
@@ -170,49 +183,45 @@ class Team:
 
     def save(self, user, book_id, draft, base_version):
         draft, title = self._clean(draft)
-        with self.store.connect() as db:
+        with self._turn, self.store.connect() as db:
             row = self._book(db, book_id)
-            role = self._role(db, user, row)
-            if role == 'viewer':
+            if self._role(db, user, row) == 'viewer':
                 raise AccountError(403, 'Kamu hanya bisa membaca proyek ini.')
-            lock = self._lock(db, row, user)
-            if not lock['mine']:
-                raise AccountError(409, 'Giliran mengedit sedang dipegang ' + (lock['by'] or 'orang lain') + '. Perubahanmu belum tersimpan ke tim.' if not lock['free']
-                                   else 'Kunci edit sudah lepas. Ambil giliran edit lagi sebelum menyimpan.')
             if int(base_version or 0) != row['version']:
-                raise AccountError(409, 'Ada versi yang lebih baru dari anggota lain. Muat ulang proyek ini.')
+                raise AccountError(409, 'Ada versi yang lebih baru dari anggota lain.')
             size = self._write(book_id, draft)
             now = int(time.time())
-            db.execute('UPDATE team_books SET title=?, version=version+1, size=?, updated_at=?, updated_by=?, lock_at=? WHERE id=?',
-                       (title, size, now, user['id'], now, book_id))
+            db.execute('UPDATE team_books SET title=?, version=version+1, size=?, updated_at=?, updated_by=? WHERE id=?',
+                       (title, size, now, user['id'], book_id))
         return dict(version=row['version'] + 1, title=title, updatedAt=now)
 
-    def lock(self, user, book_id, action):
-        now = int(time.time())
-        with self.store.connect() as db:
+    def here(self, user, book_id, chapters):
+        """This page reports where it is working; answers with the version and everyone present.
+        A chapter someone else is already on is not given: it comes back in `denied`."""
+        wanted = [str(c)[:100] for c in chapters if str(c).strip()][:30] if isinstance(chapters, list) else []
+        with self._turn, self.store.connect() as db:
             row = self._book(db, book_id)
             role = self._role(db, user, row)
-            if action == 'release':
-                db.execute('UPDATE team_books SET lock_user=NULL, lock_at=0 WHERE id=? AND lock_user=?', (book_id, user['id']))
-                return dict(ok=True)
-            if action not in ('acquire', 'heartbeat'):
-                raise AccountError(400, 'Permintaan tidak valid.')
             if role == 'viewer':
-                raise AccountError(403, 'Kamu hanya bisa membaca proyek ini.')
-            cursor = db.execute('UPDATE team_books SET lock_user=?, lock_at=? WHERE id=? AND '
-                                '(lock_user IS NULL OR lock_user=? OR lock_at<?)',
-                                (user['id'], now, book_id, user['id'], now - LOCK_SECONDS))
-            if cursor.rowcount != 1:
-                holder = self._name(db, self._book(db, book_id)['lock_user'])
-                raise AccountError(409, 'Sedang diedit oleh ' + (holder or 'anggota lain') + '.')
-            return dict(ok=True, version=row['version'])
+                wanted = []
+            taken = {c for p in self._present(db, row) if p['userId'] != user['id'] for c in p['chapters']}
+            db.execute('INSERT INTO team_presence(book_id, user_id, chapters, seen_at) VALUES(?,?,?,?) '
+                       'ON CONFLICT(book_id, user_id) DO UPDATE SET chapters=excluded.chapters, seen_at=excluded.seen_at',
+                       (book_id, user['id'], json.dumps([c for c in wanted if c not in taken], ensure_ascii=False), int(time.time())))
+            people = [dict(p, me=p.pop('userId') == user['id']) for p in self._present(db, row)]
+        return dict(role=role, version=row['version'], people=people, denied=[c for c in wanted if c in taken])
+
+    def leave(self, user, book_id):
+        with self.store.connect() as db:
+            db.execute('DELETE FROM team_presence WHERE book_id=? AND user_id=?', (book_id, user['id']))
+        return dict(ok=True)
 
     def delete(self, user, book_id):
         with self.store.connect() as db:
             row = self._book(db, book_id)
             if self._role(db, user, row) != 'owner':
                 raise AccountError(403, 'Hanya pemilik yang bisa menghapus proyek tim.')
-            for table in ('team_invites', 'team_members', 'team_books'):
+            for table in ('team_presence', 'team_invites', 'team_members', 'team_books'):
                 db.execute(f'DELETE FROM {table} WHERE ' + ('id' if table == 'team_books' else 'book_id') + '=?', (book_id,))
         try:
             self._path(book_id).unlink()
@@ -297,8 +306,6 @@ class Team:
             if self._role(db, user, row) != 'owner':
                 raise AccountError(403, 'Hanya pemilik yang bisa mengubah peran anggota.')
             db.execute('UPDATE team_members SET role=? WHERE book_id=? AND user_id=?', (role, book_id, member_id))
-            if role == 'viewer':
-                db.execute('UPDATE team_books SET lock_user=NULL, lock_at=0 WHERE id=? AND lock_user=?', (book_id, member_id))
 
     def remove_member(self, user, book_id, member_id):
         with self.store.connect() as db:
@@ -309,4 +316,3 @@ class Team:
             if member_id == row['owner_id']:
                 raise AccountError(400, 'Pemilik tidak bisa dikeluarkan. Hapus proyeknya bila tidak dipakai lagi.')
             db.execute('DELETE FROM team_members WHERE book_id=? AND user_id=?', (book_id, member_id))
-            db.execute('UPDATE team_books SET lock_user=NULL, lock_at=0 WHERE id=? AND lock_user=?', (book_id, member_id))
