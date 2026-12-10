@@ -503,6 +503,19 @@
   .book-mode #titles-collapse>summary{display:none}      /* "Judul" over the field "Judul" said it twice (owner, 10 Dec 2026) */
   .book-mode .book-tools #titles-collapse>.bt-body{padding-top:14px}
   .book-mode .f2-head:focus-visible{outline:3px solid #A3C98A;outline-offset:2px}
+  /* one page: a phase's heading stays at the top and its button at the bottom, only what is between them scrolls (owner, 10 Dec 2026).
+     The white shadows hide what slides under the gaps above and below; the offsets are where the right column starts and ends */
+  .book-mode .f1[open]>summary,.book-mode .f2:not(.folded)>.f2-head{position:sticky;top:14px;z-index:6;background:#fff;box-shadow:0 -18px 0 #fff,0 -32px 0 #fff,0 10px 0 #fff}
+  .book-mode .f2:not(.folded)>.f2-actions{position:sticky;bottom:12px;z-index:6;background:#fff;box-shadow:0 14px 0 #fff,0 -10px 0 #fff}
+  .book-mode .book-tools #book-outline.book-whole{position:sticky;bottom:12px;z-index:6}
+  /* the green buttons have box-shadow:none !important, so the white above and below Generate is its own */
+  .book-mode .book-tools #book-outline.book-whole:before,.book-mode .book-tools #book-outline.book-whole:after{content:'';position:absolute;left:0;right:0;height:10px;background:#fff;pointer-events:none}
+  .book-mode .book-tools #book-outline.book-whole:before{bottom:100%}
+  .book-mode .book-tools #book-outline.book-whole:after{top:100%;height:16px}
+  .book-mode .book-tools>.f2.folded{position:sticky;bottom:12px;z-index:6;box-shadow:0 14px 0 #fff}      /* Fase 1 open: the folded outline bar stays under Generate */
+  .book-mode .book-tools:has(>.f2.folded:not([hidden])) #book-outline.book-whole{bottom:77px}
+  @media(max-width:900px){.book-mode .viewer,.book-mode .viewer-body{overflow:clip}      /* a phone: the page scrolls, so they stick to the screen, under the site header */
+    .book-mode .f1[open]>summary,.book-mode .f2:not(.folded)>.f2-head{top:var(--cl-top,68px);box-shadow:0 10px 0 #fff}}
   .book-mode .f2.folded>*:not(.f2-head){display:none}
   .book-mode .f2.folded>.f2-head{padding:14px 16px;background:#F7F7F8}
   .book-mode .f2.folded>.f2-head h3{font-size:14px;font-weight:600}
@@ -1866,7 +1879,10 @@ window.addEventListener('DOMContentLoaded', () => {
     const head = document.querySelector('[data-site-header]');
     let box = item.parentElement; while (box && !(/auto|scroll/.test(getComputedStyle(box).overflowY) && box.clientHeight <= window.innerHeight)) box = box.parentElement;      // (on phones the work area grows with its content: the page scrolls)
     const under = head && /sticky|fixed/.test(getComputedStyle(head).position) ? head.offsetHeight : 0;
-    const start = box ? box.getBoundingClientRect().top : 0, top = Math.max(start, under), bottom = Math.min(box ? box.getBoundingClientRect().bottom : window.innerHeight, window.innerHeight);
+    // what the phase heading and "+ Add" cover while they stick to the edges
+    const pinned = (sel, side) => { const e = document.querySelector(sel), css = e && getComputedStyle(e); return css?.position === 'sticky' ? e.offsetHeight + parseFloat(css[side]) + (box ? parseFloat(getComputedStyle(box)['padding' + side[0].toUpperCase() + side.slice(1)]) : 0) : 0; };
+    const start = box ? box.getBoundingClientRect().top : 0, top = Math.max(start + pinned('#fase2 .f2-head', 'top'), under);
+    const bottom = Math.min(box ? box.getBoundingClientRect().bottom : window.innerHeight, window.innerHeight) - pinned('#fase2 .f2-actions', 'bottom');
     return {box, start, top, bottom};
   }
   function fitChapPanel() {
