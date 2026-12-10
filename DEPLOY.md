@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **5a3dd75 LIVE (10 Des 2026)**: Buat Buku: pas fase 1 (tema, judul, sumber) dibukak, outline per bab nglipat; klik judul outline mbukak maneh. Mung notebook.html (static, ora restart). Backup `/root/pdf_project-code-backup-20261210-114226.tgz`; verifikasi capabilities 200, notebook.html 200, /api/team 401, admin 200.
 - **a15c3e8 LIVE (10 Des 2026)**: Halaman buku: paragraf sing ganti halaman dipotong mung ing awal baris (ora ing njero kurung kutipan, ora siji baris thok), baris pungkasan rata kanan-kiri. Mung notebook.html (static, ora restart). Backup `/root/pdf_project-code-backup-20261210-112910.tgz`; verifikasi capabilities 200, notebook.html 200, /api/team 401, admin 200.
 - **205c174 LIVE (10 Des 2026)**: Buat Buku: loading nulis bab dadi bunderan muter, rampung dadi centang ijo; ringkesan ing kartu 10px. Mung notebook.html (static, ora restart). Backup `/root/pdf_project-code-backup-20261210-111305.tgz`; verifikasi capabilities 200, notebook.html 200, /api/team 401, admin 200.
 - **baeb7ad LIVE (10 Des 2026)**: Buat Buku: tandha `#` ilang saka judul sub bab (`server.py` `strip_marks`: biyen mbusak `##` thok, dadi `### 1.1` kari `# 1.1`; buku lawas diresiki pas dibukak); teks ing ngisor 1.1 / 1.1.1 rata karo huruf pisanan judule (halaman, PDF, Edit teks, Word). `myflipbook` direstart. Backup `/root/pdf_project-code-backup-20261210-110240.tgz`; verifikasi capabilities 200, notebook.html 200, /api/team 401, admin 200.
