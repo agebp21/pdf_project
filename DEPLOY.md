@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **7fa3c40 LIVE (10 Des 2026)**: Buat Buku: tombol AI "Generate", tombol tambah "Add", popup ditutup "Save" (tombol tulis ing popup dibuwang; Generate ing kartu nganggo isian popup), kabeh tombol ijo + oranye pas hover/klik, sudut kothak, sumber bacaan dadi tag + dropdown. Mung notebook.html (static, ora restart). Backup `/root/pdf_project-code-backup-20261210-085458.tgz`.
 - **52f9c9f LIVE (10 Des 2026)**: Buat Buku: kartu bab mung judul + edit/Tulis/hapus; popup bab (judul, yang dibahas, sub bab 1.1 lan pembahasan 1.1.1, halaman, sumber). `server.py`: `WRITE_MODEL` kanggo nulis; `.env` VPS `WRITE_MODEL` lan `ASK_MODEL` = gemini-4-hydrogen. `myflipbook` direstart. Backup `/root/pdf_project-code-backup-20261210-083107.tgz`.
 - **Setelan VPS (10 Des 2026)**: `.env` `ASK_MODEL` gemini-3.5-flash-lite -> gemini-4-hydrogen (nulis bab + tanya-jawab), `myflipbook` direstart. Ringkasan/terjemahan tetep 3.5 Flash-Lite. Backup `/root/pdf_project-env-backup-20261210-082508`. Paket bulanan/kredit arep diatur maneh (biaya luwih larang).
 - **4dc0fab LIVE (9 Des 2026)**: Buat Buku: klik area kartu bab (nomer, status, ringkasan, pinggir kartu) mbukak/nglipat rincian bab; kotak isian, tombol, pegangan seret lan isi panel tetep nganggo klik dhewe-dhewe. Instruksi sitasi nganggo judul bab siji baris. Mung notebook.html (static, ora restart). Backup VPS `/root/pdf_project-code-backup-202612092038.tgz`; verifikasi capabilities 200, notebook.html 200, /api/team 401, admin 200.
