@@ -495,6 +495,13 @@
   .f2-head h3{margin:0;font:700 17px 'Plus Jakarta Sans',sans-serif;color:#0D0D0D}
   .f2-head #f2-count{padding:3px 10px;border-radius:999px;background:#F4F4F4;font:600 12px 'Plus Jakarta Sans',sans-serif;color:#555}
   .f2-actions{display:flex;flex-wrap:wrap;gap:10px}
+  .book-mode .f2-head{cursor:pointer}
+  .book-mode .f2-head:before{content:'\25B8';font-size:12px;color:#78716C;transform:rotate(90deg);transition:transform .15s}
+  .book-mode .f2-head:focus-visible{outline:3px solid #A3C98A;outline-offset:2px}
+  .book-mode .f2.folded>*:not(.f2-head){display:none}
+  .book-mode .f2.folded>.f2-head{padding:14px 16px;background:#F7F7F8}
+  .book-mode .f2.folded>.f2-head:before{transform:none}
+  .book-mode .f2.folded>.f2-head h3{font-size:14px;font-weight:600}
   /* a chapter is one soft card; its details open in a popup (owner, 9-10 Dec 2026): title, what it covers, sub-chapters, pages, reading sources */
   .chap-item{display:grid;gap:6px;min-width:0}
   .chap-item .chap-sum{list-style:none;margin:0 0 2px;padding:0 0 0 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:0;font:500 10px/1.4 'Plus Jakarta Sans',sans-serif;color:#57534E;cursor:pointer}
@@ -1869,6 +1876,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   function fitChapPanel() {
     const panel = document.querySelector('#book-chapters .chap-panel'); if (!panel) { if (!chapterBusy.size) $('#fase2').style.paddingBottom = ''; return; }
+    if (!panel.offsetParent) return;      // the outline is folded
     const item = panel.closest('.chap-item'), {top, bottom} = chapView(item);
     const above = panel.getBoundingClientRect().top - item.getBoundingClientRect().top;      // the card's own head
     panel.style.maxHeight = Math.max(220, bottom - top - 8 - above - 22) + 'px';
@@ -2903,8 +2911,22 @@ window.addEventListener('DOMContentLoaded', () => {
     const d = currentDraft(), box = $('#fase1'); if (!d || !box) return;
     if (fresh) { const pref = f1Pref.get(d.id); box.open = pref !== undefined ? pref : !(d.bookChapters || []).length; }
     $('#f1-state').textContent = [d.title, d.cover?.sub].filter(t => t && !/^(Buku baru|E-book baru|New (book|e-book))$/i.test(t)).join(' · ');
+    paintFold();
   }
-  $('#fase1')?.addEventListener('toggle', e => { const d = currentDraft(); if (d) f1Pref.set(d.id, e.target.open); });
+  // Buat Buku: one phase at a time (owner, 10 Dec 2026): while Fase 1 is open the outline is folded to its heading, which swaps them
+  function paintFold() {
+    if (!window.MF_BOOK_MODE) return;
+    const box = $('#fase2'), head = box.querySelector('.f2-head'), folded = $('#fase1').open;
+    box.classList.toggle('folded', folded);
+    head.setAttribute('role', 'button'); head.tabIndex = 0; head.setAttribute('aria-expanded', String(!folded));
+    if (folded) box.style.paddingBottom = '';
+  }
+  { const swap = () => { const one = $('#fase1'); one.open = !one.open; paintFold(); }, head = $('#fase2 .f2-head');
+    if (window.MF_BOOK_MODE) {
+      head.addEventListener('click', swap);
+      head.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); swap(); } });
+    } }
+  $('#fase1')?.addEventListener('toggle', e => { const d = currentDraft(); if (d) f1Pref.set(d.id, e.target.open); paintFold(); });
   $('#draft-kind').addEventListener('change', e => {
     const d = currentDraft(); if (!d) return;
     const oldHeadings = (d.bookChapters || []).map((_, i) => chapterHeading(d, i));
