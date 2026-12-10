@@ -690,6 +690,7 @@
   .draft-text:focus{border-color:#FF5C28}
   /* Edit teks like a word processor (owner, 4 Dec 2026) */
   .draft-text p{margin:0 0 .9em}.draft-text h2{font-size:1.3em;font-weight:800;margin:1.3em 0 .55em;color:#1A3C34}.draft-text h2:first-child{margin-top:0}
+  .draft-text h3.sh{text-align:left;padding-left:2.36em;text-indent:-2.36em}.draft-text h3.sh>.sn{display:inline-block;width:2.36em;text-indent:0}.draft-text h4.sh{text-align:left;margin-left:2.6em;padding-left:3em;text-indent:-3em}.draft-text h4.sh>.sn{display:inline-block;width:3em;text-indent:0}.draft-text .in1{margin-left:2.6em}.draft-text .in2{margin-left:5.6em}
   .draft-text h3{font-size:1.1em;font-weight:800;margin:1.1em 0 .45em}.draft-text h4{font-size:1em;font-weight:800;margin:1em 0 .4em}.draft-text ul,.draft-text ol{margin:0 0 .9em;padding-left:1.6em}.draft-text li{margin:.15em 0}
   .draft-text blockquote{margin:0 0 .9em;padding:.1em 0 .1em 1em;border-left:3px solid #D6D3D1;color:#44403C;font-style:italic}
   .draft-text .ed-media{display:inline-block;margin:0 0 .9em;padding:6px 12px;border:1px dashed #A8A29E;border-radius:10px;background:#FAF7F0;color:#57534E;font-size:13px;user-select:none}
@@ -1563,7 +1564,25 @@ window.addEventListener('DOMContentLoaded', () => {
   // the AI's own first line is only the chapter's title again (also when it is the tail of it: "Judul" under "Prolog — Judul")
   const repeatsTitle = (line, title) => { const a = sameTitle(line), b = sameTitle(title); return !!a && (a === b || (a.length >= 8 && b.endsWith(' ' + a))); };
   // a book saved with the old one-line headings ("Bab 1: Title"): each becomes the two-line heading; a line that only repeats the title under it is dropped
+  // numbered sub-chapter headings put right, however they came ("# 1.1 X" or " 1.1.1 X" after the marks were stripped): "### 1.1 X",
+  // "#### 1.1.1 X", each on its own block (owner, 10 Dec 2026). A line without any mark counts only inside chapter 1.x when it is
+  // one of the chapter's own sub titles, or reads as a title (short, no closing punctuation; three numbers also a sentence).
+  function tidySubHeads(text, d, chapter = 0) {
+    const plain = t => String(t).toLowerCase().replace(/[\s.]+/g, ' ').trim();
+    const known = new Set(Object.values(d.chapterInfo || {}).flatMap(x => (x?.subs || []).flatMap(s => [s.t, ...(s.kids || [])])).map(plain));
+    let n = chapter, changed = false;
+    const out = String(text || '').split('\n').map(line => {
+      const head = line.match(/^(?:Bab|Chapter|Bagian|Section) (\d+)\s*$/); if (head) { n = +head[1]; return line; }
+      const m = line.match(/^[ \t]*(#{0,6})[ \t]*(\d+)((?:\.\d+){1,2})\.?[ \t]+(\S.{0,320})$/); if (!m) return line;
+      const [, marks, chap, rest, raw] = m, title = raw.replace(/\*\*/g, '').trim(), three = rest.split('.').length > 2;
+      if (!marks && !(+chap === n && (known.has(plain(title)) || three || (title.length <= 90 && !/[.!?,;:]$/.test(title))))) return line;
+      changed = true;
+      return `\n${three ? '####' : '###'} ${chap}${rest} ${title}\n`;
+    });
+    return changed ? out.join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+/, '') : String(text || '');
+  }
   function legacyHeadings(d) {
+    if (d.text) d.text = tidySubHeads(d.text, d);
     if (d.text && /(?:^|\n)(?:Bab|Chapter|Bagian|Section) \d+\n/.test(d.text)) {
       d.text = d.text.replace(/((?:^|\n)(?:Bab|Chapter|Bagian|Section) \d+\n([^\n]+))\n[ \t]*\n([^\n]{2,120})(?=\n[ \t]*\n|\s*$)/g, (all, head, title, line) => repeatsTitle(line, title) ? head : all);
     }
@@ -2613,6 +2632,7 @@ window.addEventListener('DOMContentLoaded', () => {
         .replace(/ ?\((?:di luar sumber|outside the sources?|di luar buku)\)/gi, '')      // a book does not mark general knowledge
         .replace(NEED_MARK, '')
         .trim()
+        .replace(/^[\s\S]*$/, all => tidySubHeads(all, d, i + 1).trim())
         .replace(/^(?:Bab|Chapter|Bagian|Section)\s+\d+[ \t]*\n+/i, '')
         // a first line that only repeats a section title (this one or another): dropped
         .replace(/^([^\n]{2,120})\n+/, (all, first) => !/^#{1,6}\s/.test(first) && d.bookChapters.some(t => repeatsTitle(first, t)) ? '' : all);      // (a "### " line is a sub-chapter heading: kept)
@@ -2976,16 +2996,24 @@ window.addEventListener('DOMContentLoaded', () => {
         if (at < x.length) out.push(new TextRun({text: x.slice(at), ...extra}));
         return out;
       };
+      let level = 0;      // as on the page: text under 1.1 / 1.1.1 is indented to the heading's title (twips)
+      const IN = [0, 680, 1474], indented = () => level ? {indent: {left: IN[level]}} : {};
+      const subHeading = (x, heading, lv) => {
+        const num = x.match(SUB_NUM); level = num ? lv : 0;
+        if (!num) return new Paragraph({heading, children: runs(x)});
+        const tab = window.docx.Tab ? new TextRun({children: [new window.docx.Tab()]}) : new TextRun({text: '\t'});
+        return new Paragraph({heading, indent: {left: IN[lv], hanging: IN[lv] - IN[lv - 1]}, children: [new TextRun({text: num[1]}), tab, ...runs(x.slice(num[0].length))]});
+      };
       const mdParagraph = x0 => {
         const al = (x0.match(ALIGN_MARK) || [])[1], alignment = al && AlignmentType ? {left: AlignmentType.LEFT, center: AlignmentType.CENTER, right: AlignmentType.RIGHT, justify: AlignmentType.JUSTIFIED}[al] : undefined;
         const x = x0.replace(ALIGN_MARK, '').replace(/\{\{(?:font|size):[^{}]*\}\}|\{\{\/\}\}/g, '');
-        if (alignment && !MD_H3.test(x) && !MD_H4.test(x) && !MD_LI.test(x) && !MD_QUOTE.test(x) && TextRun) return new Paragraph({alignment, children: runs(x)});
+        if (alignment && !MD_H3.test(x) && !MD_H4.test(x) && !MD_LI.test(x) && !MD_QUOTE.test(x) && TextRun) return new Paragraph({alignment, ...indented(), children: runs(x)});
         if (!TextRun) return new Paragraph({text: mdPlain(x)});
-        if (MD_H4.test(x)) return new Paragraph({heading: HeadingLevel.HEADING_3, children: runs(x.replace(MD_H4, ''))});
-        if (MD_H3.test(x)) return new Paragraph({heading: HeadingLevel.HEADING_2, children: runs(x.replace(MD_H3, ''))});
+        if (MD_H4.test(x)) return subHeading(x.replace(MD_H4, ''), HeadingLevel.HEADING_3, 2);
+        if (MD_H3.test(x)) return subHeading(x.replace(MD_H3, ''), HeadingLevel.HEADING_2, 1);
         if (MD_LI.test(x)) return new Paragraph({bullet: {level: 0}, children: runs(x.replace(MD_LI, ''))});
         if (MD_QUOTE.test(x)) return new Paragraph({indent: {left: 567}, children: runs(x.replace(MD_QUOTE, ''), {italics: true})});
-        return new Paragraph({children: runs(x)});
+        return new Paragraph({...indented(), children: runs(x)});
       };
       // a media line: its picture (a video's preview), then its caption / link
       const mediaParts = async x => {
@@ -3001,7 +3029,7 @@ window.addEventListener('DOMContentLoaded', () => {
       };
       const mediaMap = new Map();
       for (const x of lines) if (MEDIA_LINE.test(x) && !mediaMap.has(x)) mediaMap.set(x, await mediaParts(x).catch(() => null));
-      const children = [...coverPart, new Paragraph({text: d.title, heading: HeadingLevel.TITLE, pageBreakBefore: coverPart.length > 0}), ...lines.flatMap((x, li) => mediaMap.get(x) || [AR.test(x) && TextRun ? new Paragraph({bidirectional: true, alignment: AlignmentType?.RIGHT, children: [new TextRun({text: x, rightToLeft: true, bold: true, font: 'Traditional Arabic', size: 48})]}) : isSubTitle(x, true, lines[li + 1] || '') && TextRun && !/^(?:Bab|Chapter|Bagian|Section)\s+\d+:/i.test(x) ? new Paragraph({children: [new TextRun({text: x, bold: true, size: 26})]}) : LABEL.test(x) && TextRun ? new Paragraph({children: [new TextRun({text: x.match(LABEL)[0], bold: true}), new TextRun({text: x.slice(x.match(LABEL)[0].length)})]}) : CHAP_LABEL.test(x.trim()) || CHAP_LABEL.test((lines[li - 1] || '').trim()) || /^(?:Bab|Chapter|Bagian|Section)\s+\d+:|^(?:abstrak|pendahuluan|metode|hasil|pembahasan|kesimpulan|daftar pustaka|kata pengantar|daftar isi|preface|table of contents|references|latar belakang|tujuan|penutup)\b/i.test(x) && x.length < 100 ? new Paragraph({text: x, heading: HeadingLevel.HEADING_1}) : mdParagraph(x)])];
+      const children = [...coverPart, new Paragraph({text: d.title, heading: HeadingLevel.TITLE, pageBreakBefore: coverPart.length > 0}), ...lines.flatMap((x, li) => mediaMap.get(x) || [AR.test(x) && TextRun ? new Paragraph({bidirectional: true, alignment: AlignmentType?.RIGHT, children: [new TextRun({text: x, rightToLeft: true, bold: true, font: 'Traditional Arabic', size: 48})]}) : isSubTitle(x, true, lines[li + 1] || '') && TextRun && !/^(?:Bab|Chapter|Bagian|Section)\s+\d+:/i.test(x) ? new Paragraph({children: [new TextRun({text: x, bold: true, size: 26})]}) : LABEL.test(x) && TextRun ? new Paragraph({children: [new TextRun({text: x.match(LABEL)[0], bold: true}), new TextRun({text: x.slice(x.match(LABEL)[0].length)})]}) : CHAP_LABEL.test(x.trim()) || CHAP_LABEL.test((lines[li - 1] || '').trim()) || /^(?:Bab|Chapter|Bagian|Section)\s+\d+:|^(?:abstrak|pendahuluan|metode|hasil|pembahasan|kesimpulan|daftar pustaka|kata pengantar|daftar isi|preface|table of contents|references|latar belakang|tujuan|penutup)\b/i.test(x) && x.length < 100 ? (level = 0, new Paragraph({text: x, heading: HeadingLevel.HEADING_1})) : mdParagraph(x)])];
       children.push(...backPart);
       const blob = await Packer.toBlob(new Document({creator: 'MyFlipbook', title: d.title, sections: [{children}]}));
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = d.title.replace(/[\\/:*?"<>|]+/g, '-') + '.docx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
@@ -3036,6 +3064,10 @@ window.addEventListener('DOMContentLoaded', () => {
   const arHtml = text => String(text).split('\n').map((l, i, all) => MEDIA_LINE.test(l.trim()) ? mediaHtml(currentDraft() || {}, l, '') : AR.test(l) ? `<span class="ar" dir="rtl" lang="ar">${escHtml(l)}</span>` : lineHtml(l, i, all[i + 1]) + (i < all.length - 1 && !AR.test(all[i + 1]) ? '<br>' : '')).join('');
   // ---- light marks for formatting (owner, 4 Dec 2026): **tebal**, *miring*, __garis bawah__, ### / - / 1. / > lines ----
   const MD_H3 = /^###\s+/, MD_H4 = /^####\s+/, MD_LI = /^-\s+/, MD_OL = /^\d{1,3}[.)]\s+/, MD_QUOTE = /^>\s?/;
+  const SUB_NUM = /^(\d+(?:\.\d+){1,2})\.?\s+/;
+  // the text under a numbered heading starts where its title starts: level 1 under 1.1, level 2 under 1.1.1, 0 after any other heading
+  const levelOf = html => /^<h3 class="sh"/.test(html) ? 1 : /^<h4 class="sh"/.test(html) ? 2 : 0;
+  const inLevel = (html, level) => level ? html.replace(/^<(p|ul|ol|blockquote)(?![^>]*\bclass=)/, `<$1 class="in${level}"`) : html;
   const MD_HEAD = t => CHAP_HEAD.test(t) || /^(?:Kata Pengantar|Daftar Isi|Daftar Pustaka|Preface|Table of Contents|References)$/i.test(t);
   const everyLine = (b, re) => b.split('\n').every(l => re.test(l.trim()));
   // fonts the PDF server has (Liberation = Arial / Times / Courier metrics; DejaVu for Georgia / Verdana)
@@ -3056,19 +3088,23 @@ window.addEventListener('DOMContentLoaded', () => {
   const mdPlain = t => String(t).replace(ALIGN_MARK, '').replace(/\{\{(?:font|size):[^{}]*\}\}|\{\{\/\}\}/g, '').replace(/\*\*(?=\S)(.+?)\*\*/g, '$1').replace(/__(?=\S)(.+?)__/g, '$1').replace(/(^|[^*\w])\*(?=\S)([^*\n]*?\S)\*(?![*\w])/g, '$1$2');
   // a block of the book as HTML when it is a subheading, a list or a quote ('' otherwise)
   function mdBlock(t) {
-    if (MD_H4.test(t) && !t.includes('\n')) return `<h4>${mdInline(escHtml(t.replace(MD_H4, '')))}</h4>`;
-    if (MD_H3.test(t) && !t.includes('\n')) return `<h3>${mdInline(escHtml(t.replace(MD_H3, '')))}</h3>`;
+    for (const [re, tag] of [[MD_H4, 'h4'], [MD_H3, 'h3']]) if (re.test(t) && !t.includes('\n')) {
+      const body = t.replace(re, ''), num = body.match(SUB_NUM);
+      return num ? `<${tag} class="sh"><span class="sn">${num[1]} </span>${mdInline(escHtml(body.slice(num[0].length)))}</${tag}>` : `<${tag}>${mdInline(escHtml(body))}</${tag}>`;
+    }
     if (everyLine(t, MD_LI)) return '<ul>' + t.split('\n').map(l => `<li>${mdInline(escHtml(l.trim().replace(MD_LI, '')))}</li>`).join('') + '</ul>';
     if (everyLine(t, MD_OL)) return `<ol start="${parseInt(t, 10) || 1}">` + t.split('\n').map(l => `<li>${mdInline(escHtml(l.trim().replace(MD_OL, '')))}</li>`).join('') + '</ol>';
     if (everyLine(t, MD_QUOTE)) return '<blockquote>' + t.split('\n').map(l => mdInline(escHtml(l.trim().replace(MD_QUOTE, '')))).join('<br>') + '</blockquote>';
     return '';
   }
   const MD_CSS = 'h3{font-size:1.12em;font-weight:800;margin:1em 0 .45em;break-after:avoid}h4{font-size:1em;font-weight:800;margin:.9em 0 .4em;break-after:avoid}ul,ol{margin:0 0 1em;padding-left:1.6em}li{margin:.2em 0}'
+    + 'h3.sh{text-align:left;padding-left:2.32em;text-indent:-2.32em}h3.sh>.sn{display:inline-block;width:2.32em;text-indent:0}h4.sh{text-align:left;margin-left:2.6em;padding-left:3em;text-indent:-3em}h4.sh>.sn{display:inline-block;width:3em;text-indent:0}.in1{margin-left:2.6em}.in2{margin-left:5.6em}ul.in1,ol.in1{margin-left:2.6em}ul.in2,ol.in2{margin-left:5.6em}'
     + 'blockquote{margin:0 0 1em;padding:.15em 0 .15em 1em;border-left:3px solid #D6D3D1;color:#44403C;font-style:italic}';
   // ---- Edit teks: the text shown with its formatting, read back into marks ----
   const escAttr = t => escHtml(t).replace(/"/g, '&quot;');
   function editorHtml(text) {
     const d = currentDraft() || {};
+    let level = 0;
     return String(text || '').split(/\n[ \t]*\n/).map(b => b.replace(/^\n+|\n+$/g, '')).filter(b => b.trim()).map(b => {
       const t = b.trim();
       if (MEDIA_LINE.test(t)) {
@@ -3076,9 +3112,11 @@ window.addEventListener('DOMContentLoaded', () => {
         const label = !item ? t : item.type === 'image' ? '🖼 ' + (item.caption || L('Picture', 'Gambar')) : '▶ ' + (item.title || 'Video');
         return `<p class="ed-media" contenteditable="false" data-raw="${escAttr(t)}">${escHtml(label)}</p>`;
       }
-      if (MD_HEAD(t)) return `<h2>${escHtml(t).replace(/\n/g, '<br>')}</h2>`;
+      if (MD_HEAD(t)) { level = 0; return `<h2>${escHtml(t).replace(/\n/g, '<br>')}</h2>`; }
       const al = (t.match(ALIGN_MARK) || [])[1], body = al ? b.replace(/^\s*/, '').replace(ALIGN_MARK, '') : b;
-      return withAlign(mdBlock(body.trim()) || '<p>' + body.split('\n').map(l => mdInline(escHtml(l))).join('<br>') + '</p>', al);
+      const html = withAlign(mdBlock(body.trim()) || '<p>' + body.split('\n').map(l => mdInline(escHtml(l))).join('<br>') + '</p>', al);
+      if (/^<h/.test(html)) { level = levelOf(html); return html; }
+      return inLevel(html, level);
     }).join('') || '<p><br></p>';
   }
   function setEditor(text) { $('#draft-text').innerHTML = editorHtml(text); if (window.paintFind) paintFind(); }
@@ -3957,6 +3995,7 @@ window.addEventListener('DOMContentLoaded', () => {
       if (j >= 0 && !isHead(blocks[j]) && !MEDIA_LINE.test(blocks[j])) { blocks[j] += blocks[k]; blocks[k] = ''; }
     }
     const notes = footnoter(d);
+    let level = 0;      // under a numbered sub-chapter heading the text starts where the heading's title starts
     return blocks.map((part, i) => {
       if (!part) return '';
       if (MEDIA_LINE.test(part)) return mediaHtml(d, part, mediaMaxH(d));
@@ -3968,8 +4007,9 @@ window.addEventListener('DOMContentLoaded', () => {
       if (!isHead(part) && !bib) { part = part.replace(NEED_MARK, '').trim(); if (!part) return ''; }
       const al = !isHead(part) && (part.match(ALIGN_MARK) || [])[1]; if (al) part = part.replace(ALIGN_MARK, '');
       const md = !isHead(part) && !bib && mdBlock(part);
-      if (md) return notes.mark(withAlign(md, al));
-      return isHead(part) ? notes.flush() + `<h2>${esc(part).replace(/\n/g, '<br>')}</h2>` : `<p${alignAttr(al)}>${bib ? arHtml(part) : notes.mark(arHtml(part))}</p>`;
+      if (md) { if (/^<h/.test(md)) level = levelOf(md); return notes.mark(inLevel(withAlign(md, al), level)); }
+      if (isHead(part) || bib) level = 0;
+      return isHead(part) ? notes.flush() + `<h2>${esc(part).replace(/\n/g, '<br>')}</h2>` : inLevel(`<p${alignAttr(al)}>${bib ? arHtml(part) : notes.mark(arHtml(part))}</p>`, level);
     }).join('') + notes.flush();
   }
   async function draftPdfInBrowser(d) {

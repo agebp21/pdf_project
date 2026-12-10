@@ -983,6 +983,12 @@ ANSWER_DEPTH = ('Jawaban harus LENGKAP dan RINCI, bukan satu-dua kalimat: jelask
                 'jawaban singkat, ikuti; bila meminta bentuk tertentu (jurnal, tabel, daftar, bahasa lain), ikuti bentuk itu.')
 
 
+def strip_marks(reply):
+    """Markdown bold and headings the model added are dropped; the numbered sub-chapter headings a writer asked for
+    (### 1.1, #### 1.1.1) keep their marks, or the book shows "# 1.1" as text (owner, 10 Dec 2026)."""
+    return re.sub(r'(?m)^[ \t]*(?!#+[ \t]*\d+\.\d)#{2,6}[ \t]*', '', reply.replace('**', '')).strip()
+
+
 def ask_model(writing=False):
     """The model for /api/ask: writing a book uses WRITE_MODEL (.env), questions about a document
     ASK_MODEL (owner, 10 Dec 2026: the stronger model for writing books only)."""
@@ -1122,7 +1128,7 @@ def ask_document(title, text, question, history=(), work='', include_thoughts=Fa
     thoughts = ''
     if include_thoughts:
         reply, thoughts = reply
-    reply = strip_origin_phrases(reply.replace('**', '').replace('##', '').strip())
+    reply = strip_origin_phrases(strip_marks(reply))
     # the source's own "[Halaman N]" tags copied into the answer become "(hlm. N)" references
     reply = re.sub(r'\[\s*Halaman\s+(\d+)\s*\]', r'(hlm. \1)', reply)
     if not reply:
