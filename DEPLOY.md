@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **205c174 LIVE (10 Des 2026)**: Buat Buku: loading nulis bab dadi bunderan muter, rampung dadi centang ijo; ringkesan ing kartu 10px. Mung notebook.html (static, ora restart). Backup `/root/pdf_project-code-backup-20261210-111305.tgz`; verifikasi capabilities 200, notebook.html 200, /api/team 401, admin 200.
 - **baeb7ad LIVE (10 Des 2026)**: Buat Buku: tandha `#` ilang saka judul sub bab (`server.py` `strip_marks`: biyen mbusak `##` thok, dadi `### 1.1` kari `# 1.1`; buku lawas diresiki pas dibukak); teks ing ngisor 1.1 / 1.1.1 rata karo huruf pisanan judule (halaman, PDF, Edit teks, Word). `myflipbook` direstart. Backup `/root/pdf_project-code-backup-20261210-110240.tgz`; verifikasi capabilities 200, notebook.html 200, /api/team 401, admin 200.
 - **Setelan VPS (10 Des 2026)**: `.env` `PODCAST_MODEL` claude-sonnet-5 (liwat Sumopod) -> gemini-3.5-flash-lite, `myflipbook` direstart. Owner: Sumopod mung kanggo lokal, VPS kudu Gemini. Backup `/root/pdf_project-env-backup-20261210-104450`.
 - **b98bd9d LIVE (10 Des 2026)**: Buat Buku: Generate ing baris sub bab lan pembahasan (usulan AI); sumber bacaan mung dienggo/katon yen wis dipilih (bab tanpa pilihan ditulis tanpa sumber); ringkesan kartu 11px. Mung notebook.html (static, ora restart). Backup `/root/pdf_project-code-backup-20261210-103110.tgz`; verifikasi capabilities 200, notebook.html 200, /api/team 401, admin 200.
