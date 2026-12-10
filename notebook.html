@@ -298,7 +298,6 @@
   .draft-view button{border:1px solid #E4DED0;background:#fff;border-radius:999px;padding:6px 14px;font:700 12px 'Plus Jakarta Sans',sans-serif;cursor:pointer;color:#1C1917}
   .draft-view button[aria-pressed="true"]{background:#1E5A36;border-color:#1E5A36;color:#fff}
   .draft-view .dv-note{font-size:12px;color:#78716C;flex-basis:100%}
-  .draft-view .dv-add{border-style:dashed}
   .draft-preview-box iframe{display:block;width:100%;height:calc(100dvh - 210px);min-height:60vh;border:1px solid #E4DED0;border-radius:12px;background:#fff}
   .draft-preview-box .status{margin:6px 0}
   .cited-back{position:fixed;inset:0;z-index:1000;background:rgba(28,25,23,.45);display:grid;place-items:center;padding:16px}
@@ -352,8 +351,8 @@
   html.book-mode .book-parts #bp-thanks-open:not(#_){display:grid;place-items:center;width:38px;height:38px;padding:0}
   .book-parts .bp-panel{display:grid;gap:8px;justify-items:start;padding:0 0 12px}
   .book-parts .bp-panel[hidden]{display:none}
-  .book-parts .bp-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
-  .book-parts .bp-panel-head label{font-size:13px;cursor:text}
+  .book-parts .bp-panel>label{font-size:13px;cursor:text}
+  .book-parts .bp-panel>.bp-acts{display:flex;gap:8px}
   .book-mode .book-tools .book-parts textarea.field{width:100%;box-sizing:border-box;height:auto;min-height:96px;font-weight:500;line-height:1.5;resize:vertical}
   .book-parts .bp-paper select{margin-left:auto;max-width:300px}
   .book-parts .bp-state{font-size:12px;font-weight:700;color:#C2410C}
@@ -555,7 +554,7 @@
   @media(max-width:900px){.book-mode .book-tools>.f1:not([open])~.f2.folded{top:calc(var(--cl-top,68px) + 62px)}
     .book-mode .book-tools>.f1:not([open])~.f3:not(.folded)>.f3-head{top:calc(var(--cl-top,68px) + 124px)}}
   .f3-body{display:grid;gap:10px;align-content:start}
-  .book-mode #f3-save{justify-self:start}
+  .book-mode :is(#f3-save,#f4-save){justify-self:start}
   /* Fase 4, after Fase 3's Save: printing, the publisher, publishing (owner, 10 Dec 2026); the three bars before it stay at the top */
   .f4{display:none}
   .book-mode .f4{display:grid;gap:14px}
@@ -564,6 +563,7 @@
   .book-mode .book-tools>.f4:not(.folded)>.f3-head{position:sticky;top:200px;z-index:6;background:#fff;box-shadow:0 10px 0 #fff}
   @media(max-width:900px){.book-mode .book-tools:has(>.f4:not(.folded):not([hidden]))>.f3.folded{top:calc(var(--cl-top,68px) + 124px)}
     .book-mode .book-tools>.f4:not(.folded)>.f3-head{top:calc(var(--cl-top,68px) + 186px)}}
+  .book-mode .book-tools:has(>.f3.folded):has(>.f4.folded:not([hidden]))>:is(.f2,.f3).folded{position:static;box-shadow:none}      /* every phase folded: plain rows, none slides under another */
   .book-parts .pub-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding-bottom:10px}
   .book-parts label.pub-field{display:grid;gap:5px;font-size:13px;cursor:text}
   .book-mode .book-tools .book-parts input.field{width:100%;box-sizing:border-box;background:#fff}
@@ -696,7 +696,6 @@
   .book-mode .draft-view button:hover:not(:disabled),.book-mode .draft-actions button:hover:not(:disabled){background:#0D0D0D;color:#fff}
   .book-mode .draft-view button[aria-pressed="true"]{background:#0D0D0D;color:#fff}
   .book-mode .draft-actions button:disabled{opacity:.45;cursor:default}
-  .book-mode .draft-view .dv-add{border-style:none}
   .book-mode .ed-bar{border:0;background:#F7F7F8;border-radius:14px}
   .book-mode .book-split .book-actions{box-shadow:none}
   /* Bagikan proyek: the team bar above the form, the read-only look, and the share dialog (clean, like the rest of Buat Buku) */
@@ -1162,6 +1161,26 @@
   .sources .create-menu-items{position:static;box-shadow:none;border:0;background:transparent;padding:2px 0 4px 12px;min-width:0}
   .sources .create-menu-items button{display:flex;align-items:center;min-height:34px;padding:6px 12px;background:transparent;box-shadow:none;border:0;border-radius:10px;color:#1C1917;font:500 13.5px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}
   .sources .create-menu-items button:hover,.sources .create-menu-items button:focus-visible{background:#FF5C28;color:#fff}
+  /* Edit teks of a book: sheets set like Halaman's pages (owner, 10 Dec 2026) */
+  html #draft-text.ed-paged{position:relative;box-sizing:border-box;flex:0 0 auto;align-self:center;width:var(--w);min-height:var(--h);zoom:var(--k);margin:18px auto;padding:var(--m) var(--m) var(--pb);border:0;border-radius:0;background:#fff;box-shadow:0 0 0 18px #F4F4F4;overflow:visible;font:var(--pt)/1.65 Arial,Helvetica,'Amiri','Noto Naskh Arabic',sans-serif;color:#1C1917;overflow-wrap:anywhere}
+  html #draft-text.ed-paged h2{font-size:16pt;font-weight:800;margin:0 0 .8em;color:#1C1917}
+  html #draft-text.ed-paged p{margin:0 0 1em}
+  html #draft-text.ed-paged h3{font-size:1.12em;margin:1em 0 .45em}
+  html #draft-text.ed-paged h4{font-size:1em;margin:.9em 0 .4em}
+  html #draft-text.ed-paged h3.sh{padding-left:2.32em;text-indent:-2.32em}
+  html #draft-text.ed-paged h3.sh>.sn{width:2.32em}
+  html #draft-text.ed-paged :is(ul,ol,blockquote){margin-top:0;margin-bottom:1em}
+  html #draft-text.ed-paged li{margin:.2em 0}
+  html #draft-text .ed-fig{display:block;margin:0;padding:0;border:0;background:none;font-size:inherit;color:inherit}
+  .ed-fig .mf-fig{margin:.6em 0 1.1em;text-align:center}.ed-fig img{max-width:100%;max-height:var(--fig,60vh);height:auto;border-radius:4px}.ed-fig figcaption{font-size:.85em;color:#57534E;margin-top:.35em}.ed-fig a{color:#1E5A36;text-decoration:none;pointer-events:none}
+  html #draft-text .ed-brk{display:block;position:relative;width:var(--w);margin:0;padding:0;text-indent:0;user-select:none;pointer-events:none;background:linear-gradient(#F4F4F4,#F4F4F4) left 0 bottom var(--m)/100% var(--gap) no-repeat}
+  html #draft-text.ed-paged .ed-brk::before,html #draft-text.ed-paged::after{position:absolute;left:0;right:0;text-align:center;text-indent:0;font:400 9pt/1 Arial,sans-serif;color:#78716C}
+  html #draft-text.ed-paged .ed-brk::before{content:attr(data-no);bottom:calc(var(--m) + var(--gap) + var(--no))}
+  html #draft-text.ed-paged::after{content:attr(data-last);bottom:var(--no)}
+  html #draft-text.ed-paged.ed-flow{width:auto;min-height:0;zoom:1;align-self:stretch;margin:0;padding:18px 18px 34px;box-shadow:none;font-size:15px}
+  html #draft-text.ed-flow .ed-brk{width:auto;margin:0 -18px 18px;height:46px;background-position:left bottom;background-size:100% 14px}
+  html #draft-text.ed-paged.ed-flow .ed-brk::before{bottom:22px}
+  html #draft-text.ed-paged.ed-flow::after{bottom:12px}
 </style>
 <script src="assets/chat-layout.js?v=1" defer></script>
 </head>
@@ -1287,8 +1306,8 @@
 <p id="refs-loading" class="refs-loading" role="status" hidden></p><ol class="refs-list" id="refs-list"></ol><p class="refs-empty" id="refs-empty" data-en="No references yet.">Belum ada referensi.</p>
 <div class="refs-actions"><button type="button" id="refs-pdf" data-en="+ Upload reference PDF">+ Unggah PDF referensi</button><input type="file" id="refs-file" accept=".pdf" multiple hidden><button type="button" id="refs-find" data-en="+ Find literature">+ Cari literatur</button><button type="button" id="refs-biblio" data-en="Add" title="Sisipkan Daftar Pustaka (APA 7)">Add</button></div>
 <div class="refs-search" id="refs-search" hidden><form id="refs-form"><input id="refs-q" type="search" maxlength="200" placeholder="Kata kunci, mis. teori belajar konstruktivisme" data-en-ph="Keywords, e.g. constructivist learning theory"><button type="submit" data-en="Search">Cari</button></form><p class="refs-empty" id="refs-search-status" role="status"></p><div class="refs-results" id="refs-results"></div><button type="button" id="refs-fold" class="refs-fold" hidden data-en="▴ Fold the search">▴ Lipat pencarian</button></div>
-</div></details><div id="book-options" class="book-options" hidden><label hidden><span data-en="Book length">Panjang buku</span><select id="book-length" class="field"><option value="short" data-en="Short">Pendek</option><option value="medium" selected data-en="Medium">Sedang</option><option value="long" data-en="Long">Panjang</option></select></label><label><span data-en="Writing style">Gaya penulisan</span><select id="book-style" class="field"><option value="popular" data-en="Popular nonfiction">Populer, mudah dipahami</option><option value="academic" data-en="Academic">Akademik, analitis</option><option value="narrative" data-en="Narrative">Naratif, bercerita</option><option value="educational" data-en="Educational">Edukatif, bertahap</option><option value="formal" data-en="Formal">Formal, profesional</option></select></label><label><span data-en="Chapters">Jumlah bab</span><input id="book-chapters-n" class="field" type="number" min="3" max="30" placeholder="otomatis" data-en-ph="auto"></label><label hidden><span data-en="Target pages">Target halaman</span><input id="book-pages" class="field" type="number" min="5" max="600" placeholder="mis. 175" data-en-ph="e.g. 175"></label><label class="book-source-choice"><input id="book-use-sources" type="checkbox"><span data-en="Use active notebook sources for this book">Gunakan sumber aktif notebook untuk buku ini</span></label></div><button id="book-outline" type="button" class="book-whole" data-en="Generate" title="Generate outline">Generate</button></div></details><div class="book-parts" id="book-parts"><div class="bp-row"><label><input type="checkbox" id="bp-pengantar"> <span data-en="Preface">Kata Pengantar</span></label><span class="bp-state" id="bp-pengantar-state" role="status"></span><span class="bp-acts"><button type="button" id="bp-thanks-open" aria-expanded="false" aria-controls="bp-thanks-panel" title="Ucapan terima kasih" aria-label="Isi ucapan terima kasih"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M13.6 3.4a1.9 1.9 0 0 1 2.7 2.7l-8.7 8.7-3.6.9.9-3.6 8.7-8.7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button><button type="button" id="bp-pengantar-ai" data-en="Generate" title="Generate Kata Pengantar">Generate</button></span></div><div class="bp-panel" id="bp-thanks-panel" hidden><div class="bp-panel-head"><label for="bp-thanks" data-en="Thanks to">Ucapan terima kasih kepada</label><button type="button" id="bp-thanks-ai" data-en="Generate" title="Generate daftar ucapan terima kasih">Generate</button></div><textarea id="bp-thanks" class="field" rows="4" maxlength="1500" placeholder="mis. orang tua, Bu Rina (pembimbing), teman-teman kelas XI" data-en-ph="e.g. my parents, my supervisor, my classmates"></textarea><button type="button" id="bp-thanks-save">Save</button></div><div class="bp-row"><label><input type="checkbox" id="bp-toc"> <span data-en="Contents (automatic)">Daftar Isi (otomatis)</span></label></div><div class="bp-row" id="bp-biblio"><span data-en="References">Daftar Pustaka</span><span class="bp-note" id="bp-biblio-state"></span></div><label class="bp-row bp-paper"><span class="bp-label" data-en="Paper size">Ukuran kertas</span><select id="bp-paper" class="field"></select></label></div><div class="row" hidden><label for="book-template" data-en="Content template">Template karya</label><select id="book-template" class="field"><option value="nonfiksi" data-en="Nonfiction book">Buku nonfiksi</option><option value="modul" data-en="Learning module">Modul pembelajaran</option><option value="panduan" data-en="Practical guide">Panduan praktis</option><option value="artikel" data-en="Informative article">Artikel informatif</option><option value="opini" data-en="Opinion article">Artikel opini</option><option value="jurnal" data-en="Research journal">Jurnal penelitian</option><option value="tinjauan" data-en="Literature review">Tinjauan pustaka</option><option value="ajar" data-en="Textbook">Buku ajar / buku teks</option><option value="skripsi" data-en="Thesis / research report">Skripsi / laporan penelitian</option><option value="proposal" data-en="Proposal">Proposal kegiatan</option><option value="doa" data-en="Prayer collection (Arabic + Latin)">Kumpulan doa (Arab + Latin)</option></select><button id="book-apply" type="button" data-en="Use template">Pakai template</button></div><section id="fase2" class="f2" hidden><div class="f2-head"><h3 data-en="Outline per chapter">Outline per bab</h3><span id="f2-count"></span></div><div id="book-chapters" class="book-chapters"></div><div class="f2-actions"><button id="book-add-chapter" type="button" data-en="+ Add" title="Tambah bab">+ Add</button><button id="book-write-all" type="button" data-en="Generate" title="Generate semua bab">Generate</button></div></section><section id="fase3" class="f3"><div class="f3-head"><h3 data-en="Cover and book parts">Sampul dan kelengkapan</h3></div><div class="f3-body" id="f3-body"><div class="wrap-cover"><div class="spread"><canvas id="spine-preview" aria-label="Sampul belakang, sisi buku, dan sampul depan"></canvas><button type="button" class="slot" data-slot="back" title="Pilih gambar sampul belakang" aria-label="Pilih gambar sampul belakang"></button><button type="button" class="slot-x" data-unslot="back" title="Hapus sampul belakang" aria-label="Hapus sampul belakang" hidden>&times;</button><button type="button" class="slot" data-slot="cover" title="Pilih gambar sampul depan" aria-label="Pilih gambar sampul depan"></button><button type="button" class="slot-x" data-unslot="cover" title="Hapus sampul depan" aria-label="Hapus sampul depan" hidden>&times;</button></div><div class="spread-names"><span data-en="Back cover">Sampul belakang</span><span data-en="Front cover">Sampul depan</span></div><label class="spread-stock"><span data-en="Inside paper">Kertas isi</span><select id="spine-paper" class="field"><option value="hvs70">HVS 70 gsm</option><option value="hvs80">HVS 80 gsm</option><option value="book">Bookpaper</option></select><span id="spine-state" class="bp-note"></span></label><label class="spine-line"><span data-en="Spine text">Tulisan sisi buku</span><input id="spine-text" class="field" type="text" maxlength="160"></label><div class="spine-align" role="group" aria-label="Posisi tulisan sisi buku"><button type="button" data-spine-align="top" aria-pressed="true" data-en="Top">Atas</button><button type="button" data-spine-align="center" aria-pressed="false" data-en="Middle">Tengah</button><button type="button" data-spine-align="bottom" aria-pressed="false" data-en="Bottom">Bawah</button></div></div><button type="button" id="f3-save">Save</button></div></section><section id="fase4" class="f4" hidden><div class="f3-head"><h3 data-en="Print and publisher">Cetak buku dan publisher</h3></div><div class="f3-body"><div class="book-parts"><div class="bp-row"><b data-en="Print">Cetak buku</b><span class="bp-note" id="print-spec"></span></div><div class="bp-row"><button type="button" id="print-inside" data-en="Inside pages (PDF)">PDF isi buku</button><button type="button" id="spine-pdf" data-en="Cover (PDF)">PDF sampul cetak</button><span class="bp-state" id="print-state" role="status"></span></div></div><div class="book-parts"><div class="bp-row"><b data-en="Publisher details">Data penerbit</b><span class="bp-note" data-en="They make the copyright page">Jadi halaman hak cipta di buku</span></div><div class="pub-fields"><label class="pub-field"><span data-en="Author">Penulis</span><input id="pub-author" class="field" type="text" maxlength="120"></label><label class="pub-field"><span data-en="Publisher">Nama penerbit</span><input id="pub-name" class="field" type="text" maxlength="120"></label><label class="pub-field"><span data-en="City">Kota</span><input id="pub-city" class="field" type="text" maxlength="80"></label><label class="pub-field"><span data-en="Year">Tahun</span><input id="pub-year" class="field" type="text" maxlength="10"></label><label class="pub-field"><span data-en="ISBN">ISBN</span><input id="pub-isbn" class="field" type="text" maxlength="30"></label></div></div><div class="book-parts"><div class="bp-row"><b data-en="Send to a publisher">Kirim ke penerbit</b></div><label class="pub-field"><span data-en="Publisher's WhatsApp or email">WhatsApp atau email penerbit</span><input id="pub-contact" class="field" type="text" maxlength="120" placeholder="mis. 0812… atau naskah@penerbit.id"></label><div class="bp-row"><button type="button" id="pub-send" data-en="Send">Kirim</button><span class="bp-note" id="pub-note" role="status" data-en="Attach both PDFs to the message">Lampirkan kedua PDF di pesan</span></div></div><div class="book-parts"><div class="bp-row"><b data-en="Publish online">Terbitkan online</b></div><div class="bp-row" id="f4-publish"></div></div></div></section></div>
-          <p id="draft-status" class="status" role="status"></p><div class="draft-view" id="draft-view" role="group" aria-label="Tampilan" data-en-aria="View"><button type="button" data-draft-view="pages" aria-pressed="true" data-en="Pages">Halaman</button><button type="button" data-draft-view="text" aria-pressed="false" data-en="Edit text">Edit teks</button><button type="button" id="media-image" class="dv-add" data-en="+ Picture">+ Gambar</button><button type="button" id="media-video" class="dv-add" data-en="+ Video">+ Video</button><button type="button" data-draft-view="preview" aria-pressed="false" data-en="Preview">Pratinjau</button><input type="file" id="media-file" accept="image/png,image/jpeg,image/webp" hidden><span class="dv-note" id="draft-pages-note"></span></div><div id="draft-pages" class="draft-pages" hidden></div><div id="draft-preview-box" class="draft-preview-box" hidden><p id="draft-preview-status" class="status" role="status"></p><iframe id="draft-preview-frame" title="Pratinjau PDF" data-en-title="PDF preview" hidden></iframe></div><div class="ed-bar" id="ed-bar" role="toolbar" aria-label="Format teks" data-en-aria="Text format" hidden><button type="button" data-ed="undo" title="Urungkan (Ctrl+Z)" data-en-title="Undo (Ctrl+Z)" aria-label="Urungkan" data-en-aria="Undo">↶</button><button type="button" data-ed="redo" title="Ulangi (Ctrl+Y)" data-en-title="Redo (Ctrl+Y)" aria-label="Ulangi" data-en-aria="Redo">↷</button><span class="ed-sep"></span><select id="ed-font" class="ed-sel" title="Jenis huruf" data-en-title="Font" aria-label="Jenis huruf" data-en-aria="Font"><option value="Arial" style="font-family:Arial">Arial</option><option value="Times New Roman" style="font-family:Times New Roman">Times New Roman</option><option value="Georgia" style="font-family:Georgia">Georgia</option><option value="Verdana" style="font-family:Verdana">Verdana</option><option value="Courier New" style="font-family:Courier New">Courier New</option></select><select id="ed-size" class="ed-sel ed-size" title="Ukuran huruf (pt)" data-en-title="Font size (pt)" aria-label="Ukuran huruf" data-en-aria="Font size"><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12" selected>12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="20">20</option><option value="24">24</option><option value="28">28</option><option value="32">32</option><option value="36">36</option></select><span class="ed-sep"></span><button type="button" data-ed="bold" title="Tebal (Ctrl+B)" data-en-title="Bold (Ctrl+B)" aria-label="Tebal" data-en-aria="Bold"><b>B</b></button><button type="button" data-ed="italic" title="Miring (Ctrl+I)" data-en-title="Italic (Ctrl+I)" aria-label="Miring" data-en-aria="Italic"><i>I</i></button><button type="button" data-ed="underline" title="Garis bawah (Ctrl+U)" data-en-title="Underline (Ctrl+U)" aria-label="Garis bawah" data-en-aria="Underline"><u>U</u></button><span class="ed-sep"></span><button type="button" data-ed="justifyLeft" title="Rata kiri" data-en-title="Align left" aria-label="Rata kiri" data-en-aria="Align left"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2" y="3" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="6.5" width="8" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="10" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="13.5" width="7" height="1.6" rx=".8" fill="currentColor"/></svg></button><button type="button" data-ed="justifyCenter" title="Rata tengah" data-en-title="Center" aria-label="Rata tengah" data-en-aria="Center"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2" y="3" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="4" y="6.5" width="8" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="10" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="4.5" y="13.5" width="7" height="1.6" rx=".8" fill="currentColor"/></svg></button><button type="button" data-ed="justifyRight" title="Rata kanan" data-en-title="Align right" aria-label="Rata kanan" data-en-aria="Align right"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2" y="3" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="6" y="6.5" width="8" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="10" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="7" y="13.5" width="7" height="1.6" rx=".8" fill="currentColor"/></svg></button><button type="button" data-ed="justifyFull" title="Rata kanan-kiri" data-en-title="Justify" aria-label="Rata kanan-kiri" data-en-aria="Justify"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2" y="3" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="6.5" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="10" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="13.5" width="12" height="1.6" rx=".8" fill="currentColor"/></svg></button><span class="ed-sep"></span><button type="button" data-ed="insertUnorderedList" title="Daftar berbutir" data-en-title="Bulleted list" aria-label="Daftar berbutir" data-en-aria="Bulleted list">• ≡</button><button type="button" data-ed="insertOrderedList" title="Daftar bernomor" data-en-title="Numbered list" aria-label="Daftar bernomor" data-en-aria="Numbered list">1. ≡</button><button type="button" data-ed="quote" title="Kutipan" data-en-title="Quote" aria-label="Kutipan" data-en-aria="Quote">❝</button><button type="button" data-ed="clear" title="Hapus format" data-en-title="Clear formatting" aria-label="Hapus format" data-en-aria="Clear formatting">T̸</button><span class="ed-grow"></span><button type="button" data-ed="find" title="Cari &amp; Ganti (Ctrl+F / Ctrl+H)" data-en-title="Find &amp; Replace (Ctrl+F / Ctrl+H)" data-en="🔍 Find">🔍 Cari</button></div><div class="ed-find" id="ed-find" hidden><input id="ed-q" class="field" type="search" placeholder="Cari…" data-en-ph="Find…" aria-label="Cari" data-en-aria="Find"><input id="ed-r" class="field" type="text" placeholder="Ganti dengan…" data-en-ph="Replace with…" aria-label="Ganti dengan" data-en-aria="Replace with"><span id="ed-count" class="ed-count" role="status"></span><button type="button" id="ed-prev" title="Sebelumnya (Shift+Enter)" data-en-title="Previous (Shift+Enter)" aria-label="Sebelumnya" data-en-aria="Previous">↑</button><button type="button" id="ed-next" title="Berikutnya (Enter)" data-en-title="Next (Enter)" aria-label="Berikutnya" data-en-aria="Next">↓</button><button type="button" id="ed-one" data-en="Replace">Ganti</button><button type="button" id="ed-all" data-en="Replace all">Ganti semua</button><button type="button" id="ed-close" aria-label="Tutup" data-en-aria="Close">×</button></div><div id="draft-text" class="draft-text" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Isi dokumen" data-en-aria="Document content"></div>
+</div></details><div id="book-options" class="book-options" hidden><label hidden><span data-en="Book length">Panjang buku</span><select id="book-length" class="field"><option value="short" data-en="Short">Pendek</option><option value="medium" selected data-en="Medium">Sedang</option><option value="long" data-en="Long">Panjang</option></select></label><label><span data-en="Writing style">Gaya penulisan</span><select id="book-style" class="field"><option value="popular" data-en="Popular nonfiction">Populer, mudah dipahami</option><option value="academic" data-en="Academic">Akademik, analitis</option><option value="narrative" data-en="Narrative">Naratif, bercerita</option><option value="educational" data-en="Educational">Edukatif, bertahap</option><option value="formal" data-en="Formal">Formal, profesional</option></select></label><label><span data-en="Chapters">Jumlah bab</span><input id="book-chapters-n" class="field" type="number" min="3" max="30" placeholder="otomatis" data-en-ph="auto"></label><label hidden><span data-en="Target pages">Target halaman</span><input id="book-pages" class="field" type="number" min="5" max="600" placeholder="mis. 175" data-en-ph="e.g. 175"></label><label class="book-source-choice"><input id="book-use-sources" type="checkbox"><span data-en="Use active notebook sources for this book">Gunakan sumber aktif notebook untuk buku ini</span></label></div><button id="book-outline" type="button" class="book-whole" data-en="Generate" title="Generate outline">Generate</button></div></details><div class="book-parts" id="book-parts"><div class="bp-row"><label><input type="checkbox" id="bp-pengantar"> <span data-en="Preface">Kata Pengantar</span></label><span class="bp-state" id="bp-pengantar-state" role="status"></span><span class="bp-acts"><button type="button" id="bp-thanks-open" aria-expanded="false" aria-controls="bp-thanks-panel" title="Ucapan terima kasih" aria-label="Isi ucapan terima kasih"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M13.6 3.4a1.9 1.9 0 0 1 2.7 2.7l-8.7 8.7-3.6.9.9-3.6 8.7-8.7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button><button type="button" id="bp-pengantar-ai" data-en="Generate" title="Generate Kata Pengantar">Generate</button></span></div><div class="bp-panel" id="bp-thanks-panel" hidden><label for="bp-thanks" data-en="Description">Deskripsi</label><textarea id="bp-thanks" class="field" rows="4" maxlength="1500" placeholder="mis. orang tua, Bu Rina (pembimbing), teman-teman kelas XI" data-en-ph="e.g. my parents, my supervisor, my classmates"></textarea><div class="bp-acts"><button type="button" id="bp-thanks-ai" data-en="Generate" title="Generate daftar ucapan terima kasih">Generate</button><button type="button" id="bp-thanks-save">Save</button></div></div><div class="bp-row"><label><input type="checkbox" id="bp-toc"> <span data-en="Contents (automatic)">Daftar Isi (otomatis)</span></label></div><div class="bp-row" id="bp-biblio"><span data-en="References">Daftar Pustaka</span><span class="bp-note" id="bp-biblio-state"></span></div><label class="bp-row bp-paper"><span class="bp-label" data-en="Paper size">Ukuran kertas</span><select id="bp-paper" class="field"></select></label></div><div class="row" hidden><label for="book-template" data-en="Content template">Template karya</label><select id="book-template" class="field"><option value="nonfiksi" data-en="Nonfiction book">Buku nonfiksi</option><option value="modul" data-en="Learning module">Modul pembelajaran</option><option value="panduan" data-en="Practical guide">Panduan praktis</option><option value="artikel" data-en="Informative article">Artikel informatif</option><option value="opini" data-en="Opinion article">Artikel opini</option><option value="jurnal" data-en="Research journal">Jurnal penelitian</option><option value="tinjauan" data-en="Literature review">Tinjauan pustaka</option><option value="ajar" data-en="Textbook">Buku ajar / buku teks</option><option value="skripsi" data-en="Thesis / research report">Skripsi / laporan penelitian</option><option value="proposal" data-en="Proposal">Proposal kegiatan</option><option value="doa" data-en="Prayer collection (Arabic + Latin)">Kumpulan doa (Arab + Latin)</option></select><button id="book-apply" type="button" data-en="Use template">Pakai template</button></div><section id="fase2" class="f2" hidden><div class="f2-head"><h3 data-en="Outline per chapter">Outline per bab</h3><span id="f2-count"></span></div><div id="book-chapters" class="book-chapters"></div><div class="f2-actions"><button id="book-add-chapter" type="button" data-en="+ Add" title="Tambah bab">+ Add</button><button id="book-write-all" type="button" data-en="Generate" title="Generate semua bab">Generate</button></div></section><section id="fase3" class="f3"><div class="f3-head"><h3 data-en="Cover and book parts">Sampul dan kelengkapan</h3></div><div class="f3-body" id="f3-body"><div class="wrap-cover"><div class="spread"><canvas id="spine-preview" aria-label="Sampul belakang, sisi buku, dan sampul depan"></canvas><button type="button" class="slot" data-slot="back" title="Pilih gambar sampul belakang" aria-label="Pilih gambar sampul belakang"></button><button type="button" class="slot-x" data-unslot="back" title="Hapus sampul belakang" aria-label="Hapus sampul belakang" hidden>&times;</button><button type="button" class="slot" data-slot="cover" title="Pilih gambar sampul depan" aria-label="Pilih gambar sampul depan"></button><button type="button" class="slot-x" data-unslot="cover" title="Hapus sampul depan" aria-label="Hapus sampul depan" hidden>&times;</button></div><div class="spread-names"><span data-en="Back cover">Sampul belakang</span><span data-en="Front cover">Sampul depan</span></div><label class="spread-stock"><span data-en="Inside paper">Kertas isi</span><select id="spine-paper" class="field"><option value="hvs70">HVS 70 gsm</option><option value="hvs80">HVS 80 gsm</option><option value="book">Bookpaper</option></select><span id="spine-state" class="bp-note"></span></label><label class="spine-line"><span data-en="Spine text">Tulisan sisi buku</span><input id="spine-text" class="field" type="text" maxlength="160"></label><div class="spine-align" role="group" aria-label="Posisi tulisan sisi buku"><button type="button" data-spine-align="top" aria-pressed="true" data-en="Top">Atas</button><button type="button" data-spine-align="center" aria-pressed="false" data-en="Middle">Tengah</button><button type="button" data-spine-align="bottom" aria-pressed="false" data-en="Bottom">Bawah</button></div></div><button type="button" id="f3-save">Save</button></div></section><section id="fase4" class="f4" hidden><div class="f3-head"><h3 data-en="Print and publisher">Cetak buku dan publisher</h3></div><div class="f3-body"><div class="book-parts"><div class="bp-row"><b data-en="Print">Cetak buku</b><span class="bp-note" id="print-spec"></span></div><div class="bp-row"><button type="button" id="print-inside" data-en="Inside pages (PDF)">PDF isi buku</button><button type="button" id="spine-pdf" data-en="Cover (PDF)">PDF sampul cetak</button><span class="bp-state" id="print-state" role="status"></span></div></div><div class="book-parts"><div class="bp-row"><b data-en="Publisher details">Data penerbit</b><span class="bp-note" data-en="They make the copyright page">Jadi halaman hak cipta di buku</span></div><div class="pub-fields"><label class="pub-field"><span data-en="Author">Penulis</span><input id="pub-author" class="field" type="text" maxlength="120"></label><label class="pub-field"><span data-en="Publisher">Nama penerbit</span><input id="pub-name" class="field" type="text" maxlength="120"></label><label class="pub-field"><span data-en="City">Kota</span><input id="pub-city" class="field" type="text" maxlength="80"></label><label class="pub-field"><span data-en="Year">Tahun</span><input id="pub-year" class="field" type="text" maxlength="10"></label><label class="pub-field"><span data-en="ISBN">ISBN</span><input id="pub-isbn" class="field" type="text" maxlength="30"></label></div></div><div class="book-parts"><div class="bp-row"><b data-en="Send to a publisher">Kirim ke penerbit</b></div><label class="pub-field"><span data-en="Publisher's WhatsApp or email">WhatsApp atau email penerbit</span><input id="pub-contact" class="field" type="text" maxlength="120" placeholder="mis. 0812… atau naskah@penerbit.id"></label><div class="bp-row"><button type="button" id="pub-send" data-en="Send">Kirim</button><span class="bp-note" id="pub-note" role="status" data-en="Attach both PDFs to the message">Lampirkan kedua PDF di pesan</span></div></div><div class="book-parts"><div class="bp-row"><b data-en="Publish online">Terbitkan online</b></div><div class="bp-row" id="f4-publish"></div></div><button type="button" id="f4-save" data-en="Save">Save</button></div></section></div>
+          <p id="draft-status" class="status" role="status"></p><div class="draft-view" id="draft-view" role="group" aria-label="Tampilan" data-en-aria="View"><button type="button" data-draft-view="pages" aria-pressed="true" data-en="Pages">Halaman</button><button type="button" data-draft-view="text" aria-pressed="false" data-en="Edit text">Edit teks</button><button type="button" data-draft-view="preview" aria-pressed="false" data-en="Preview">Pratinjau</button><input type="file" id="media-file" accept="image/png,image/jpeg,image/webp" hidden><span class="dv-note" id="draft-pages-note"></span></div><div id="draft-pages" class="draft-pages" hidden></div><div id="draft-preview-box" class="draft-preview-box" hidden><p id="draft-preview-status" class="status" role="status"></p><iframe id="draft-preview-frame" title="Pratinjau PDF" data-en-title="PDF preview" hidden></iframe></div><div class="ed-bar" id="ed-bar" role="toolbar" aria-label="Format teks" data-en-aria="Text format" hidden><button type="button" data-ed="undo" title="Urungkan (Ctrl+Z)" data-en-title="Undo (Ctrl+Z)" aria-label="Urungkan" data-en-aria="Undo">↶</button><button type="button" data-ed="redo" title="Ulangi (Ctrl+Y)" data-en-title="Redo (Ctrl+Y)" aria-label="Ulangi" data-en-aria="Redo">↷</button><span class="ed-sep"></span><select id="ed-font" class="ed-sel" title="Jenis huruf" data-en-title="Font" aria-label="Jenis huruf" data-en-aria="Font"><option value="Arial" style="font-family:Arial">Arial</option><option value="Times New Roman" style="font-family:Times New Roman">Times New Roman</option><option value="Georgia" style="font-family:Georgia">Georgia</option><option value="Verdana" style="font-family:Verdana">Verdana</option><option value="Courier New" style="font-family:Courier New">Courier New</option></select><select id="ed-size" class="ed-sel ed-size" title="Ukuran huruf (pt)" data-en-title="Font size (pt)" aria-label="Ukuran huruf" data-en-aria="Font size"><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12" selected>12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="20">20</option><option value="24">24</option><option value="28">28</option><option value="32">32</option><option value="36">36</option></select><span class="ed-sep"></span><button type="button" data-ed="bold" title="Tebal (Ctrl+B)" data-en-title="Bold (Ctrl+B)" aria-label="Tebal" data-en-aria="Bold"><b>B</b></button><button type="button" data-ed="italic" title="Miring (Ctrl+I)" data-en-title="Italic (Ctrl+I)" aria-label="Miring" data-en-aria="Italic"><i>I</i></button><button type="button" data-ed="underline" title="Garis bawah (Ctrl+U)" data-en-title="Underline (Ctrl+U)" aria-label="Garis bawah" data-en-aria="Underline"><u>U</u></button><span class="ed-sep"></span><button type="button" data-ed="justifyLeft" title="Rata kiri" data-en-title="Align left" aria-label="Rata kiri" data-en-aria="Align left"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2" y="3" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="6.5" width="8" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="10" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="13.5" width="7" height="1.6" rx=".8" fill="currentColor"/></svg></button><button type="button" data-ed="justifyCenter" title="Rata tengah" data-en-title="Center" aria-label="Rata tengah" data-en-aria="Center"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2" y="3" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="4" y="6.5" width="8" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="10" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="4.5" y="13.5" width="7" height="1.6" rx=".8" fill="currentColor"/></svg></button><button type="button" data-ed="justifyRight" title="Rata kanan" data-en-title="Align right" aria-label="Rata kanan" data-en-aria="Align right"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2" y="3" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="6" y="6.5" width="8" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="10" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="7" y="13.5" width="7" height="1.6" rx=".8" fill="currentColor"/></svg></button><button type="button" data-ed="justifyFull" title="Rata kanan-kiri" data-en-title="Justify" aria-label="Rata kanan-kiri" data-en-aria="Justify"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2" y="3" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="6.5" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="10" width="12" height="1.6" rx=".8" fill="currentColor"/><rect x="2" y="13.5" width="12" height="1.6" rx=".8" fill="currentColor"/></svg></button><span class="ed-sep"></span><button type="button" data-ed="insertUnorderedList" title="Daftar berbutir" data-en-title="Bulleted list" aria-label="Daftar berbutir" data-en-aria="Bulleted list">• ≡</button><button type="button" data-ed="insertOrderedList" title="Daftar bernomor" data-en-title="Numbered list" aria-label="Daftar bernomor" data-en-aria="Numbered list">1. ≡</button><button type="button" data-ed="quote" title="Kutipan" data-en-title="Quote" aria-label="Kutipan" data-en-aria="Quote">❝</button><button type="button" data-ed="image" title="Sisipkan gambar" data-en-title="Insert picture" aria-label="Sisipkan gambar" data-en-aria="Insert picture"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.6"/><circle cx="5.6" cy="6.2" r="1.1"/><path d="m2.5 12 3.6-3.4 2.4 2.2 2.2-2 3 2.8"/></svg></button><button type="button" data-ed="clear" title="Hapus format" data-en-title="Clear formatting" aria-label="Hapus format" data-en-aria="Clear formatting">T̸</button><span class="ed-grow"></span><button type="button" data-ed="find" title="Cari &amp; Ganti (Ctrl+F / Ctrl+H)" data-en-title="Find &amp; Replace (Ctrl+F / Ctrl+H)" data-en="🔍 Find">🔍 Cari</button></div><div class="ed-find" id="ed-find" hidden><input id="ed-q" class="field" type="search" placeholder="Cari…" data-en-ph="Find…" aria-label="Cari" data-en-aria="Find"><input id="ed-r" class="field" type="text" placeholder="Ganti dengan…" data-en-ph="Replace with…" aria-label="Ganti dengan" data-en-aria="Replace with"><span id="ed-count" class="ed-count" role="status"></span><button type="button" id="ed-prev" title="Sebelumnya (Shift+Enter)" data-en-title="Previous (Shift+Enter)" aria-label="Sebelumnya" data-en-aria="Previous">↑</button><button type="button" id="ed-next" title="Berikutnya (Enter)" data-en-title="Next (Enter)" aria-label="Berikutnya" data-en-aria="Next">↓</button><button type="button" id="ed-one" data-en="Replace">Ganti</button><button type="button" id="ed-all" data-en="Replace all">Ganti semua</button><button type="button" id="ed-close" aria-label="Tutup" data-en-aria="Close">×</button></div><div id="draft-text" class="draft-text" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Isi dokumen" data-en-aria="Document content"></div>
           <div class="draft-actions draft-actions-bottom"><button id="draft-generate" class="primary" type="button" data-en="Generate" title="Generate draf">Generate</button><button id="draft-insert" type="button" data-en="Add last chat answer">Tambah jawaban Chat</button><button id="draft-preview" type="button" data-en="Preview">Pratinjau</button><button id="draft-docx" type="button">DOCX</button><button id="draft-pdf" type="button">PDF</button><button id="draft-to-flipbook" type="button" data-ico="book" data-en="Make this document a flipbook">Jadikan Flipbook</button><button id="draft-library" type="button" data-en="Save to My Library">Simpan ke My Library</button><button id="team-share" type="button" hidden data-en="👥 Share">👥 Bagikan</button></div>
         </div>
         <div class="vpanel sheet" data-panel="translate" hidden><div id="translate-pager" class="pager" hidden><button id="tr-prev" type="button" aria-label="Halaman sebelumnya" data-en-aria="Previous page">←</button><span id="tr-page"></span><button id="tr-next" type="button" aria-label="Halaman berikutnya" data-en-aria="Next page">→</button></div><div id="translate-out" class="result" hidden title="Klik untuk mengedit" data-en-title="Click to edit" contenteditable="true" spellcheck="false" aria-label="Terjemahan (bisa diedit)" data-en-aria="Translation (editable)"></div><div id="translate-tools" class="mini" hidden><button id="translate-save" type="button" data-ico="download">.txt</button></div></div>
@@ -3049,7 +3068,7 @@ window.addEventListener('DOMContentLoaded', () => {
   function renderDraftsTitle() { const d = currentDraft(); if (d) $('#draft-list').selectedOptions[0].textContent = d.title || L('New document', 'Dokumen baru'); renderBookList(); paintF1(); }
   // Fase 1 (theme, title, sources) is open for a new book and folds up once the outline exists; the writer's own open/close is remembered per book
   const f1Pref = new Map();
-  let late = 0;      // 3: Fase 3 (cover, spine, book parts) is open; 4: printing and the publisher
+  let late = 0;      // 3: Fase 3 (cover, spine, book parts) is open; 4: printing and the publisher; 5: the last one folded, all are
   if (window.MF_BOOK_MODE) { $('#f3-save').before($('#book-parts')); }
   function paintF1(fresh) {
     const d = currentDraft(), box = $('#fase1'); if (!d || !box) return;
@@ -3075,8 +3094,9 @@ window.addEventListener('DOMContentLoaded', () => {
   function phaseTop() { const {box} = chapView($('#fase2')); if (box) box.scrollTop = 0; else $('#fase1').parentElement.scrollIntoView({block: 'start'}); }      // (the whole column: a pinned bar cannot be scrolled to)
   { const swap = () => { const one = $('#fase1'); if (late) late = 0; else one.open = !one.open; paintFold(); phaseTop(); };
     const go = n => { late = n; $('#fase1').open = false; paintFold(); phaseTop(); };
-    const third = () => go(late === 3 ? 0 : 3), fourth = () => go(late === 4 ? 3 : 4);
+    const third = () => go(late === 3 ? 0 : 3), fourth = () => go(late === 4 ? 5 : 4);      // the last phase only folds: nothing above opens
     $('#f3-save').addEventListener('click', () => { const d = currentDraft(); if (!d) return; d.fase4 = true; remember(); go(4); });
+    $('#f4-save').addEventListener('click', () => { if (!currentDraft()) return; remember(); go(5); });      // the last Save: everything folds
     if (window.MF_BOOK_MODE) {
       [[$('#fase2 .f2-head'), swap], [$('#fase3 .f3-head'), third], [$('#fase4 .f3-head'), fourth]].forEach(([head, act]) => {
         head.addEventListener('click', act);
@@ -3289,6 +3309,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const t = b.trim();
       if (MEDIA_LINE.test(t)) {
         const item = mediaOf(d)[t.match(MEDIA_LINE)[2]];
+        if (item && window.MF_BOOK_MODE) return `<div class="ed-media ed-fig" contenteditable="false" data-raw="${escAttr(t)}">${mediaHtml(d, t, mediaMaxH(d))}</div>`;
         const label = !item ? t : item.type === 'image' ? '🖼 ' + (item.caption || L('Picture', 'Gambar')) : '▶ ' + (item.title || 'Video');
         return `<p class="ed-media" contenteditable="false" data-raw="${escAttr(t)}">${escHtml(label)}</p>`;
       }
@@ -3299,7 +3320,7 @@ window.addEventListener('DOMContentLoaded', () => {
       return inLevel(html, level);
     }).join('') || '<p><br></p>';
   }
-  function setEditor(text) { $('#draft-text').innerHTML = editorHtml(text); if (window.paintFind) paintFind(); }
+  function setEditor(text) { $('#draft-text').innerHTML = editorHtml(text); if (window.paintFind) paintFind(); scheduleEdPages(0); }
   function editorText(box = $('#draft-text')) {
     const BLOCK = /^(P|DIV|LI|H[1-6]|BLOCKQUOTE|UL|OL)$/;
     const wrap = (inner, mark) => inner.split('\n').map(line => { const m = line.match(/^(\s*)(.*?)(\s*)$/); return m[2] ? m[1] + mark + m[2] + mark + m[3] : line; }).join('\n');
@@ -3309,6 +3330,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (c.nodeType === 3) { out += c.nodeValue; return; }
         if (c.nodeType !== 1) return;
         if (c.tagName === 'BR') { out += '\n'; return; }
+        if (c.classList.contains('ed-brk')) return;      // a sheet break: only drawn
         if (c.classList.contains('ed-media')) { out += '\n' + c.dataset.raw + '\n'; return; }
         let inner = inline(c);
         const st = c.style || {};
@@ -3354,6 +3376,7 @@ window.addEventListener('DOMContentLoaded', () => {
     // loose lines straight in the editor (text and <br> with no paragraph around them): one paragraph until the next block
     let loose = null;
     [...box.childNodes].forEach(n => {
+      if (n.classList?.contains('ed-brk')) return;
       if (n.nodeType === 3 || (n.nodeType === 1 && !BLOCKS.test(n.tagName) && !n.classList.contains('ed-media'))) { (loose = loose || document.createElement('p')).append(n.cloneNode(true)); return; }
       if (loose) { push(loose); loose = null; }
       push(n);
@@ -3937,7 +3960,7 @@ window.addEventListener('DOMContentLoaded', () => {
   // which chapter each block of the editor belongs to (-1: before the chapters, or the references)
   function editorChapters() {
     let at = -1;
-    return [...$('#draft-text').childNodes].map(el => {
+    return [...$('#draft-text').childNodes].filter(el => !el.classList?.contains('ed-brk')).map(el => {
       if (el.nodeName === 'H2') { const m = el.textContent.match(/^\s*(?:Bab|Chapter|Bagian|Section)\s+(\d+)/); at = m ? +m[1] - 1 : -1; }
       return [el, at];
     });
@@ -4624,30 +4647,6 @@ window.addEventListener('DOMContentLoaded', () => {
     return out;
   };
   const mediaOf = d => (d.media = d.media && typeof d.media === 'object' ? d.media : {});
-  const youtubeId = url => (String(url).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/) || [])[1] || '';
-  // a video's preview picture: the YouTube thumbnail when it can be read, else a drawn card; with a ▶ on top
-  async function videoThumb(url, title) {
-    const c = document.createElement('canvas'); c.width = 1280; c.height = 720;
-    const ctx = c.getContext('2d');
-    let drawn = false;
-    const id = youtubeId(url);
-    if (id) {
-      try {
-        const r = await fetch(`https://i.ytimg.com/vi/${id}/hqdefault.jpg`, {mode: 'cors'});
-        if (r.ok) { const bmp = await createImageBitmap(await r.blob()); const k = Math.max(1280 / bmp.width, 720 / bmp.height); ctx.drawImage(bmp, (1280 - bmp.width * k) / 2, (720 - bmp.height * k) / 2, bmp.width * k, bmp.height * k); drawn = true; }
-      } catch (e) {}
-    }
-    if (!drawn) {
-      const g = ctx.createLinearGradient(0, 0, 1280, 720); g.addColorStop(0, '#1E5A36'); g.addColorStop(1, '#0F2E1D');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, 1280, 720);
-      ctx.fillStyle = '#fff'; ctx.font = '600 44px "Plus Jakarta Sans", Arial, sans-serif'; ctx.textAlign = 'center';
-      coverLines(ctx, title || url, 1100).slice(0, 2).forEach((l, i) => ctx.fillText(l, 640, 560 + i * 56));
-    }
-    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, 0, 1280, 720);
-    ctx.beginPath(); ctx.arc(640, 340, 92, 0, Math.PI * 2); ctx.fillStyle = 'rgba(220,38,38,.92)'; ctx.fill();
-    ctx.beginPath(); ctx.moveTo(612, 290); ctx.lineTo(612, 390); ctx.lineTo(700, 340); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill();
-    return c.toDataURL('image/jpeg', 0.82);
-  }
   const MEDIA_CSS = '.mf-fig{margin:.6em 0 1.1em;text-align:center;break-inside:avoid}.mf-fig img{max-width:100%;height:auto;border-radius:4px}.mf-fig figcaption{font-size:.85em;color:#57534E;margin-top:.35em}.mf-fig a{color:#1E5A36;text-decoration:none}';
   // the HTML of one media line ('' when it is not one)
   function mediaHtml(d, line, maxH) {
@@ -4678,7 +4677,6 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     lastDraftRange = null; remember(); schedulePages(0);
   }
-  $('#media-image').addEventListener('click', () => $('#media-file').click());
   $('#media-file').addEventListener('change', async () => {
     const file = $('#media-file').files[0], d = currentDraft(); $('#media-file').value = '';
     if (!file || !d) return;
@@ -4691,19 +4689,6 @@ window.addEventListener('DOMContentLoaded', () => {
       insertMediaLine(d, `[gambar:${id}]`);
       status('#draft-status', L('Picture inserted.', 'Gambar disisipkan.'));
     } catch (e) { status('#draft-status', e.message, true); }
-  });
-  $('#media-video').addEventListener('click', async () => {
-    const d = currentDraft(); if (!d) return;
-    const url = await MFDialog.prompt({title: L('Video link', 'Tautan video'), message: L('A YouTube (or other) video link. In the PDF and flipbook it shows as a preview that opens the video.', 'Tautan video YouTube (atau lainnya). Di PDF dan flipbook tampil sebagai gambar yang membuka videonya.'), placeholder: 'https://youtu.be/…', maxLength: 500, ok: L('Next', 'Lanjut'), cancel: L('Cancel', 'Batal')});
-    if (!url) return;
-    if (!/^https?:\/\/\S+$/i.test(url.trim())) { status('#draft-status', L('That is not a link (https://…).', 'Itu bukan tautan (https://…).'), true); return; }
-    const title = await MFDialog.prompt({title: L('Video title', 'Judul video'), message: L('Shown under the preview.', 'Tampil di bawah gambar video.'), value: L('Watch the video', 'Tonton video'), maxLength: 200, ok: L('Insert', 'Sisipkan'), cancel: L('Cancel', 'Batal')});
-    if (title == null) return;
-    status('#draft-status', L('Preparing the video preview…', 'Menyiapkan gambar video…'));
-    const id = 'm' + Date.now().toString(36);
-    mediaOf(d)[id] = {type: 'video', url: url.trim(), title, thumb: await videoThumb(url.trim(), title)};
-    insertMediaLine(d, `[video:${id}]`);
-    status('#draft-status', L('Video inserted.', 'Video disisipkan.'));
   });
 
   // ---- the draft as pages: the same HTML as the PDF, poured into paper-sized pages ----
@@ -4761,6 +4746,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const b = e.target.closest('[data-ed]'); if (!b) return;
     const cmd = b.dataset.ed, box = $('#draft-text');
     if (cmd === 'find') { openFind(); return; }
+    if (cmd === 'image') { $('#media-file').click(); return; }      // the picture goes after the paragraph the cursor was in
     if (document.activeElement !== box && !box.contains(getSelection().anchorNode)) box.focus();
     const block = edBlock();
     if (block?.tagName === 'H2' && cmd !== 'undo' && cmd !== 'redo') { status('#draft-status', L('Chapter headings are set in the outline on the left.', 'Judul bab diatur di daftar bab sebelah kiri.'), true); return; }
@@ -4896,10 +4882,10 @@ window.addEventListener('DOMContentLoaded', () => {
     $('#ed-bar').hidden = $('#draft-text').hidden; if ($('#draft-text').hidden) closeFind();
     if (pv) { $('#draft-pages-note').textContent = ''; makePreview(); return; }
     $('#draft-pages-note').textContent = pages ? L('Click "Edit text" to change the text.', 'Klik "Edit teks" untuk mengubah tulisan.') : '';
-    if (pages) schedulePages(0);
+    if (pages) schedulePages(0); else scheduleEdPages(0);
   }
   document.querySelectorAll('[data-draft-view]').forEach(b => b.addEventListener('click', () => { draftView = b.dataset.draftView; paintDraftView(); }));
-  addEventListener('resize', () => { if (draftView === 'pages' && !$('#draft-pages').hidden) schedulePages(300); });
+  addEventListener('resize', () => { if (draftView === 'pages' && !$('#draft-pages').hidden) schedulePages(300); else if (draftView === 'text') scheduleEdPages(300); });
   // the cited page of a reference, over the page (closes with ×, Esc or a click outside)
   function openCited(data) {
     const d = currentDraft();
@@ -5124,6 +5110,125 @@ window.addEventListener('DOMContentLoaded', () => {
     teamPaintPages();
     $('#draft-pages-note').textContent = L(`${list.length} pages · ${paperOf(d)[1]} · Click "Edit text" to change the text.`, `${list.length} halaman · ${paperOf(d)[0]} · Klik "Edit teks" untuk mengubah tulisan.`);
   }
+  // ---- Edit teks in sheets, cut where Halaman's pages are cut (owner, 10 Dec 2026) ----
+  // A break is an empty element put into the editor; editorText() skips it, so the book's text is never touched.
+  var edTimer = 0, edRun = 0, edComposing = false;
+  function scheduleEdPages(delay) {      // a thick book takes about half a second to cut: wait for a longer pause in the typing
+    clearTimeout(edTimer); edTimer = setTimeout(paintEdPages, delay ?? (currentDraft()?.text.length > 150000 ? 4000 : 1500));
+  }
+  function stripEdPages() {
+    $('#draft-text').querySelectorAll('.ed-brk').forEach(m => { const host = m.parentNode; m.remove(); if (host.id !== 'draft-text') host.normalize(); });
+  }
+  const edLetters = t => t.replace(/[^\p{L}]+/gu, '').toLowerCase();
+  // where each text page of the book begins: [{no, head, fig, key, length}]
+  function edPageStarts(d, cover) {
+    const box = Object.assign(document.createElement('div'), {style: 'position:fixed;left:-20000px;top:0;visibility:hidden;pointer-events:none'});
+    document.body.append(box);
+    try {
+      let figures = 0;
+      return paginate(d, box.attachShadow({mode: 'open'}), cover, 1, false).flatMap((page, i) => {
+        const first = page.main.firstElementChild, mine = page.main.querySelectorAll('figure').length, fig = figures;
+        figures += mine;
+        if (page.kind !== 'text' || !first) return [];
+        const copy = page.main.cloneNode(true); copy.querySelectorAll('.fn-ref,figure').forEach(e => e.remove());
+        const key = edLetters(copy.textContent);
+        return [{no: i + 1, head: first.tagName === 'H2', fig: first.tagName === 'FIGURE' ? fig : -1, key, length: key.length}];
+      });
+    } finally { box.remove(); }
+  }
+  // those beginnings in the editor: [{no, block, node, offset}], in order
+  function edFind(starts) {
+    const box = $('#draft-text'), letters = [], at = [];      // every letter of the text and where it stands (notes and pictures left out)
+    const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, {acceptNode: n => n.parentElement.closest('.ed-media') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+    let inNote = false;
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) for (let i = 0; i < n.length; i++) {
+      const c = n.nodeValue[i];
+      if (c === '[' && n.nodeValue[i + 1] === '^') inNote = true;
+      if (inNote) { if (c === ']') inNote = false; continue; }
+      if (/\p{L}/u.test(c)) { letters.push(c.toLowerCase()); at.push([n, i]); }
+    }
+    const text = letters.join(''), top = el => { while (el.parentNode !== box) el = el.parentNode; return el; };
+    const pictures = [...box.querySelectorAll(':scope > .ed-media')];
+    let from = 0;
+    return starts.flatMap(s => {
+      if (s.fig >= 0) { const block = pictures[s.fig]; return block ? [{no: s.no, block}] : []; }
+      if (!s.key) return [];
+      let found = -1;
+      for (const size of [28, 12]) {
+        const key = s.key.slice(0, size);
+        for (let i = text.indexOf(key, from); i >= 0 && found < 0; i = text.indexOf(key, i + 1)) {
+          if (!s.head || top(at[i][0]).tagName === 'H2') found = i;
+        }
+        if (found >= 0) break;
+      }
+      if (found < 0) return [];
+      from = found + Math.max(1, s.length - 40);      // the next page begins after (nearly) all of this one
+      let [node, offset] = at[found];
+      while (offset > 0 && !/\s/.test(node.nodeValue[offset - 1])) offset--;      // the whole word, its bracket or quote with it
+      return [{no: s.no, block: top(node), node, offset}];
+    });
+  }
+  async function paintEdPages() {
+    const box = $('#draft-text'), d = currentDraft(), run = ++edRun;
+    const on = !!window.MF_BOOK_MODE && !!d && bookKind(d);
+    if (!on) { stripEdPages(); box.classList.remove('ed-paged', 'ed-flow'); return; }
+    if (box.hidden || !box.offsetParent) return;
+    const cover = await coverJpegUrl(d).catch(() => '');
+    if (run !== edRun || currentDraft() !== d || box.hidden) return;
+    if (edComposing) return scheduleEdPages();
+    const [, , pw, ph, pm, pt] = paperOf(d), MM = 96 / 25.4, W = pw * MM, H = ph * MM, M = pm * MM, foot = M + 6 * MM;
+    const room = box.parentElement.clientWidth - 36, k = Math.min(1, room / W), flow = k < 0.5, gap = flow ? 0 : 16 / k;      // a phone: the same breaks, in readable type
+    const scrollers = [document.scrollingElement, document.querySelector('.viewer-body'), document.querySelector('.split-right')].filter(Boolean).map(e => [e, e.scrollTop]);
+    stripEdPages();
+    box.classList.add('ed-paged'); box.classList.toggle('ed-flow', flow);
+    for (const [name, value] of [['--w', W + 'px'], ['--h', H + 'px'], ['--m', M + 'px'], ['--pt', pt + 'pt'], ['--k', k], ['--gap', gap + 'px'], ['--pb', foot + 'px'], ['--no', Math.max(6, pm / 2) * MM + 'px'], ['--fig', (ph - 2 * pm - 30) * MM + 'px']]) box.style.setProperty(name, value);
+    const before = editorText(), found = edFind(edPageStarts(d, cover));
+    const atStart = x => { if (!x.node) return x.block === box.firstElementChild; const r = document.createRange(); r.setStart(x.block, 0); r.setEnd(x.node, x.offset); return !r.toString().trim(); };
+    let sheet = '';
+    const cuts = [];
+    found.forEach(x => {
+      x.whole = atStart(x);
+      if (!(x.whole && x.block === box.firstElementChild)) cuts.push({...x, closes: sheet});
+      sheet = x.no;
+    });
+    const marks = cuts.map(() => Object.assign(document.createElement('span'), {className: 'ed-brk', contentEditable: 'false'}));
+    for (let i = cuts.length - 1; i >= 0; i--) {      // from the end, so the places before stay where they are
+      const x = cuts[i], mark = marks[i];
+      mark.dataset.no = x.closes;
+      if (x.whole) box.insertBefore(mark, x.block);
+      else { const r = document.createRange(); r.setStart(x.node, x.offset); r.collapse(true); r.insertNode(mark); }
+    }
+    box.dataset.last = sheet;
+    if (editorText() !== before) { stripEdPages(); return; }      // never at the cost of the text
+    if (!flow) {      // each sheet filled out to the paper's height
+      const places = marks.map(m => [m.offsetTop, m.offsetLeft]), last = box.lastElementChild;
+      let top = M;
+      marks.forEach((m, i) => {
+        m.style.height = Math.max(0, H - M - foot - (places[i][0] - top)) + foot + gap + M + 'px';
+        m.style.marginLeft = -places[i][1] + 'px';
+        top = places[i][0];
+      });
+      const end = last ? last.offsetTop + last.offsetHeight : M, lastTop = marks.length ? marks.at(-1).offsetTop + marks.at(-1).offsetHeight : M;
+      box.style.setProperty('--pb', Math.max(0, H - M - foot - (end - lastTop)) + foot + 'px');
+    }
+    scrollers.forEach(([e, y]) => { e.scrollTop = y; });
+  }
+  $('#draft-text').addEventListener('compositionstart', () => { edComposing = true; });
+  $('#draft-text').addEventListener('compositionend', () => { edComposing = false; });
+  // Backspace / Delete next to a break takes the letter beyond it, not the break
+  $('#draft-text').addEventListener('keydown', e => {
+    const back = e.key === 'Backspace', sel = getSelection();
+    if ((!back && e.key !== 'Delete') || !sel.rangeCount || !sel.isCollapsed) return;
+    const caret = sel.getRangeAt(0);
+    $('#draft-text').querySelectorAll('.ed-brk').forEach(m => {
+      const host = m.parentNode, i = [...host.childNodes].indexOf(m) + (back ? 1 : 0), side = caret.comparePoint(host, i);
+      if (back ? side > 0 : side < 0) return;
+      const between = document.createRange();
+      if (back) { between.setStart(host, i); between.setEnd(caret.startContainer, caret.startOffset); }
+      else { between.setStart(caret.startContainer, caret.startOffset); between.setEnd(host, i); }
+      if (!between.toString()) { m.remove(); if (host.id !== 'draft-text') host.normalize(); }
+    });
+  });
   // the same pages, printed one per sheet: the PDF is what the Halaman view shows
   async function pagesHtml(d) {
     const [cover, back] = await Promise.all([coverJpegUrl(d).catch(() => ''), backJpegUrl(d).catch(() => '')]);
@@ -6773,7 +6878,7 @@ window.addEventListener('DOMContentLoaded', () => {
     } finally { db.close(); }
   }
   let saveTimer = 0;
-  function remember() { if (!teamQuiet) teamQueue(); clearTimeout(saveTimer); saveTimer = setTimeout(saveSession, 600); if (draftView === 'pages' && !$('#draft-pages').hidden) schedulePages(); }
+  function remember() { if (!teamQuiet) teamQueue(); clearTimeout(saveTimer); saveTimer = setTimeout(saveSession, 600); if (draftView === 'pages' && !$('#draft-pages').hidden) schedulePages(); else if (draftView === 'text') scheduleEdPages(); }
   const bookKey = id => `book:${sessionOwner}:${id}`;
   function renderNotebookList() {
     const select = $('#notebook-switch');

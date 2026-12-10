@@ -296,12 +296,12 @@
         ['pen', 'Kata Pengantar', 'Preface', 'Tulis Kata Pengantar dengan AI.', 'Write the preface with AI.']]) + footBook],
     // 8 step 05: Edit teks, then Halaman
     ['gd-s5', head('08', 1) + step('05', 'Langkah kelima', 'Step five', 'Periksa dan rapikan', 'Check and polish',
-      'Ubah tulisan langsung di Edit teks, lalu lihat tata letaknya di Halaman. Tambahkan gambar atau video bila perlu.',
-      'Change the text right in Edit text, then see the layout in Pages. Add pictures or videos if you like.')
+      'Ubah tulisan langsung di Edit teks, lalu lihat tata letaknya di Halaman. Tambahkan gambar bila perlu.',
+      'Change the text right in Edit text, then see the layout in Pages. Add pictures if you like.')
       + bk(['book-ed-a', 'book-ed-b'], [{i: [8.8, 7.2, 1.8, 4.3, 16.2, 7.7], e: [7.3, 7.2, 1.8, 4.3, 13.2, 7.7]}])
       + trio([['pen', 'Edit teks', 'Edit text', 'Tebal, miring, daftar, rata teks.', 'Bold, italic, lists, alignment.'],
         ['layout', 'Halaman', 'Pages', 'Halaman A4 seperti buku jadinya.', 'The A4 pages as the finished book.'],
-        ['photo', 'Gambar &amp; video', 'Pictures, videos', 'Sisipkan lewat + Gambar dan + Video.', 'Insert them with + Picture and + Video.']]) + footBook],
+        ['photo', 'Gambar', 'Pictures', 'Sisipkan lewat ikon gambar di Edit teks.', 'Insert them with the picture icon in Edit text.']]) + footBook],
     // 9 step 06: Jadikan Flipbook, the book in the reader
     ['gd-s6', head('09', 1) + step('06', 'Langkah keenam', 'Step six', 'Jadikan flipbook', 'Make it a flipbook',
       'Tekan Jadikan Flipbook: bukunya terbuka dan siap dibalik. Simpan ke My Library atau bagikan tautannya.',
