@@ -4513,8 +4513,15 @@ window.addEventListener('DOMContentLoaded', () => {
           let lo = 0, hi = pieces.length;
           const take = n => { shell.innerHTML = pieces.slice(0, n).join(''); };
           while (lo < hi) { const mid = Math.ceil((lo + hi) / 2); take(mid); if (fits()) lo = mid; else hi = mid - 1; }
+          // the page ends with a whole line, never inside "(Author, 2000)", and no single line is left behind or carried over
+          let full = false;
+          if (lo > 0 && lo < pieces.length) {
+            const cut = lineCut(shell, pieces, lo, busy);
+            if (cut !== null) { full = cut > 0 && pieces[cut - 1] !== '<br>'; lo = cut; }
+          }
           if (lo === 0 && busy) { shell.remove(); syncNotes(page); page = newPage(); queue.unshift(node); continue; }
           lo = Math.max(1, lo); take(lo); syncNotes(page);
+          if (full && getComputedStyle(shell).textAlign === 'justify') shell.style.textAlignLast = 'justify';      // it goes on over the page: the last line is as wide as the others
           const restHtml = pieces.slice(lo).join('');
           if (restHtml.replace(/<[^>]+>/g, '').trim()) { const rest = node.cloneNode(false); rest.innerHTML = restHtml.replace(/^(\s|<br>)+/, ''); page = newPage(); queue.unshift(rest); }
         }
@@ -4534,6 +4541,23 @@ window.addEventListener('DOMContentLoaded', () => {
       if (numbers.some(Boolean)) list = layout(numbers);
     }
     return list;
+  }
+  // where to cut a paragraph that goes over the page (owner, 10 Dec 2026): the start of one of its lines, at most `fit` pieces in
+  // and outside any brackets. 0: the whole paragraph moves on (only its first line would stay); null: no such place, cut at `fit`.
+  function lineCut(shell, pieces, fit, busy) {
+    shell.innerHTML = pieces.map((x, k) => x === '<br>' ? x : `<span data-p="${k}">${x}</span>`).join('');
+    const starts = []; let top = null, open = 0, at = 0;
+    shell.querySelectorAll(':scope > [data-p]').forEach(el => {
+      const k = +el.dataset.p;
+      if (top === null || el.offsetTop > top + 4) starts.push({k, inside: open > 0});
+      top = el.offsetTop;
+      const text = el.textContent; open = Math.max(0, open + (text.match(/\(/g) || []).length - (text.match(/\)/g) || []).length);
+    });
+    for (let line = starts.length - 1; line > 0; line--) {
+      if (starts[line].k > fit || starts[line].inside || starts.length - line < 2) continue;      // too far, in brackets, or one line carried over
+      return line < 2 && busy ? 0 : starts[line].k;
+    }
+    return starts.length > 1 && busy ? 0 : null;
   }
   // a paragraph's HTML cut into words, each piece carrying the open tags around it (so a split keeps bold, notes, links)
   function paraPieces(node) {
