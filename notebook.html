@@ -298,6 +298,7 @@
   .draft-view button{border:1px solid #E4DED0;background:#fff;border-radius:999px;padding:6px 14px;font:700 12px 'Plus Jakarta Sans',sans-serif;cursor:pointer;color:#1C1917}
   .draft-view button[aria-pressed="true"]{background:#1E5A36;border-color:#1E5A36;color:#fff}
   .draft-view .dv-note{font-size:12px;color:#78716C;flex-basis:100%}
+  .draft-view #team-share{margin-left:auto}
   .draft-preview-box iframe{display:block;width:100%;height:calc(100dvh - 210px);min-height:60vh;border:1px solid #E4DED0;border-radius:12px;background:#fff}
   .draft-preview-box .status{margin:6px 0}
   .cited-back{position:fixed;inset:0;z-index:1000;background:rgba(28,25,23,.45);display:grid;place-items:center;padding:16px}
@@ -573,6 +574,8 @@
   .book-parts .pub-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding-bottom:10px}
   .book-parts label.pub-field{display:grid;gap:5px;font-size:13px;cursor:text}
   .book-mode .book-tools .book-parts input.field{width:100%;box-sizing:border-box;background:#fff}
+  .book-parts #f4-publish{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .book-mode .book-tools #f4-publish button{padding-left:10px;padding-right:10px}
   .book-parts #f4-publish:empty{display:none}
   /* the covers are one sheet, back · spine · front; the sides are buttons over the picture (owner, 10 Dec 2026) */
   .wrap-cover{display:grid;gap:10px;justify-items:start}
@@ -701,9 +704,11 @@
   .book-mode .draft-view button,.book-mode .draft-actions button{border:0;background:#EDEDED;color:#0D0D0D;padding:8px 15px;font:600 13px 'Plus Jakarta Sans',sans-serif;transition:background .12s,color .12s}
   .book-mode .draft-view button:hover:not(:disabled),.book-mode .draft-actions button:hover:not(:disabled){background:#0D0D0D;color:#fff}
   .book-mode .draft-view button[aria-pressed="true"]{background:#0D0D0D;color:#fff}
+  @media(max-width:430px){.book-mode .draft-view{gap:4px}.book-mode .draft-view button{padding:8px 9px;font-size:12px}}      /* a phone: Bagikan stays on the tabs' row */
   .book-mode .draft-actions button:disabled{opacity:.45;cursor:default}
   .book-mode .ed-bar{border:0;background:#F7F7F8;border-radius:14px}
   .book-mode .book-split .book-actions{box-shadow:none}
+  .book-mode .book-split .book-actions:not(:has(>#draft-docx)){display:none}      /* its buttons are up in Fase 4: no empty strip */
   /* Bagikan proyek: the team bar above the form, the read-only look, and the share dialog (clean, like the rest of Buat Buku) */
   .team-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;border-radius:14px;background:#F4F4F4;font:600 13px 'Plus Jakarta Sans',sans-serif;color:#0D0D0D}
   .team-bar[hidden]{display:none}
@@ -2237,11 +2242,13 @@ window.addEventListener('DOMContentLoaded', () => {
     } catch (e) { failed('#draft-status', e); }
     finally { button.disabled = false; button.classList.remove('working'); }
   }
-  // Buat Buku: "Jadikan Flipbook" and "Simpan ke My Library" are Fase 4's "Terbitkan online"; a text without an outline keeps them below
+  // Buat Buku: Flipbook, My Library, DOCX and PDF are Fase 4's "Terbitkan online" (owner, 11 Dec 2026); a text without an outline
+  // keeps them below, and a reader of a team book, whose form is switched off, keeps DOCX and PDF there
   function placePublish() {
     if (!window.MF_BOOK_MODE) return;
-    const flip = $('#draft-to-flipbook'), keep = $('#draft-library');
-    if ($('#fase2').hidden) $('#team-share').before(flip, keep); else $('#f4-publish').append(flip, keep);
+    const low = $('#fase2').hidden, put = (down, ...els) => { const to = down ? $('.draft-actions-bottom') : $('#f4-publish'); for (const e of els) if (e.parentNode !== to) to.append(e); };      // moved only when it has to: this runs on every team update
+    put(low, $('#draft-to-flipbook'), $('#draft-library'));
+    put(low || $('#book-tools').inert, $('#draft-docx'), $('#draft-pdf'));
   }
   function renderBookChapters() {
     { const d = currentDraft(); if (d) { syncFront(d); paintBookParts(); } }
@@ -4143,6 +4150,7 @@ window.addEventListener('DOMContentLoaded', () => {
     $('#team-bar').hidden = !team;
     document.documentElement.classList.toggle('team-ro', team && s.ro);
     for (const sel of ['#book-tools', '#ed-bar', '#ed-find', '#draft-text']) { const e = $(sel); if (e) e.inert = team && s.ro; }
+    placePublish();
     if (!team) return;
     const msg = $('#team-msg'), others = s.people.filter(p => !p.me);
     msg.replaceChildren('👥 ' + (s.why ? s.why : s.ro ? L('You are a reader of this project.', 'Kamu Pembaca di proyek ini.')
@@ -4758,6 +4766,7 @@ window.addEventListener('DOMContentLoaded', () => {
       // the view tabs float at the top, the actions (DOCX, PDF, Flipbook, My Library) at the bottom (owner, 4 Dec 2026)
       const dock = document.createElement('div'); dock.className = 'book-dock';
       dock.append($('#draft-view'));
+      dock.querySelector('#draft-pages-note').before($('#team-share'));      // Bagikan: the far end of the tabs' row (owner, 11 Dec 2026)
       right.append(dock, $('#draft-pages'), $('#ed-bar'), $('#ed-find'), $('#draft-text'), $('#draft-preview-box'));
       if (actions) { actions.classList.add('book-actions'); right.append(actions); }
       // the format bar sticks just under it
