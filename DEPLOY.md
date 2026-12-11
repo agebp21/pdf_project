@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **8758e13 LIVE (11 Des 2026)**: Buat Buku: Bagikan ing pojok kanan ndhuwur (sebaris tab); DOCX lan PDF pindhah menyang Fase 4 'Terbitkan online' (Pembaca tim lan teks tanpa outline tetep ing ngisor kolom kanan). Mung notebook.html, tanpa restart.
 - **9f5e192 LIVE (11 Des 2026)**: Buat Buku: garis antarane kolom iso digeret (klik loro = asline); bar tim ora ketutupan judul fase sing nempel; pangaman tata letak sawise nampa owahan kanca (bug '+ Add' ngambang durung iso ditirokne). Mung notebook.html, tanpa restart.
 - **e2caa5e LIVE (10 Des 2026)**: Buat Buku Edit teks: alat letak gambar katon yen teks ana gambare (pudar + 'Klik gambar:' nganti diklik); gambar sing dipilih ora ucul pas owahan kanca mlebu. Mung notebook.html, ora restart. Backup `/root/pdf_project-code-backup-20261210-225201.tgz`; verifikasi capabilities/notebook/admin 200, team 401. Isih ditunggu: laporan tampilan rusak pas bareng tim (durung bisa ditirukake).
 - **971da94 LIVE (10 Des 2026)**: Buat Buku Edit teks: letak gambar (kiri/kanan teks mengalir, tengah, selebar halaman, ukuran, naik/turun), disimpan di baris gambar `[gambar:id:kiri:45]`; benakan lembaran mandheg yen kaca diwiwiti gambar. Mung notebook.html, ora restart. Backup `/root/pdf_project-code-backup-20261210-214757.tgz`; verifikasi capabilities/notebook/admin 200, team 401.
