@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **ee26fce LIVE (11 Des 2026)**: Buat Buku tim: bunderan anggota ing bar ndhuwur tema (ngganti jeneng); diklik mbukak daftar anggota lan tombol hapus. Mung notebook.html, tanpa restart.
 - **1ca9ddb LIVE (11 Des 2026)**: Buat Buku tim: anggota sing dibusak ora iso mlebu maneh lewat tautan lawas (kabeh tautan undangan dicabut, digawe anyar), ana konfirmasi sadurunge mbusak. team_books.py + notebook.html, restart myflipbook.
 - **4a9658f LIVE (11 Des 2026)**: Buat Buku tim: sing mbukak buku katon dadi bunderan (huruf ngarep) jejer Bagikan; bar ndhuwur mung metu kanggo Pembaca utawa proyek wis ora ana. Mung notebook.html, tanpa restart.
 - **8758e13 LIVE (11 Des 2026)**: Buat Buku: Bagikan ing pojok kanan ndhuwur (sebaris tab); DOCX lan PDF pindhah menyang Fase 4 'Terbitkan online' (Pembaca tim lan teks tanpa outline tetep ing ngisor kolom kanan). Mung notebook.html, tanpa restart.
