@@ -318,7 +318,13 @@
   .refs-list .ref-cite.readable:hover{color:#1E5A36}
   .refs-list .ref-cite.readable:focus-visible{outline:3px solid #A3C98A;outline-offset:2px}
   /* Split with the e-book, book mode (owner, 3 Dec 2026): the form on the left, the pages / text on the right */
-  .book-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+  .book-split{display:grid;grid-template-columns:minmax(0,var(--split-l,1fr)) 20px minmax(0,var(--split-r,1.05fr));row-gap:20px;align-items:start}
+  .book-split>.split-left{grid-column:1}.book-split>.split-grip{grid-column:2}.book-split>.split-right{grid-column:3}
+  /* the line between the columns, dragged to give one side more room (owner, 10 Dec 2026) */
+  .split-grip{position:sticky;top:14px;height:calc(100dvh - var(--cl-top, 68px) - 44px);display:flex;align-items:center;justify-content:center;cursor:col-resize;touch-action:none;outline:none}
+  .split-grip:before{content:'';width:4px;height:56px;border-radius:2px;background:#D6D3D1}
+  .split-grip:is(:hover,:focus-visible,.on):before{background:#1E5A36;height:100%}
+  html:not(.split-on) .split-grip{display:none}
   .book-split>div{min-width:0}
   /* the pages column reaches down to 12px above the screen's bottom on every monitor (owner, 5 Dec 2026): it sits where it starts
      (18px scroller padding, inside which sticky counts, + 14px sheet padding under the header, whose real height is --cl-top);
@@ -339,7 +345,7 @@
   .book-split>.split-right .draft-pages,.book-split>.split-right .draft-text{min-height:60vh}
   .book-split>.split-right .draft-text{background:#fff}
   .book-mode.split-on .viewer-main{max-width:1440px}
-  @media (max-width:1100px){.book-split{grid-template-columns:minmax(0,1fr)}.book-split>.split-right{position:static;max-height:none;overflow:visible}.book-dock{top:68px}}
+  @media (max-width:1100px){.book-split{grid-template-columns:minmax(0,1fr)}.book-split>:is(.split-left,.split-right){grid-column:1}.book-split>.split-grip{display:none}.book-split>.split-right{position:static;max-height:none;overflow:visible}.book-dock{top:68px}}
   .draft-pages{background:#ECE7DE;border-radius:12px;padding:18px 0;min-height:42vh}
   /* A book's parts: preface, contents, references (owner, 3 Dec 2026) */
   .book-parts{display:grid;gap:4px;padding:8px 16px;border-radius:18px;background:#F7F7F8;font:600 14px 'Plus Jakarta Sans',sans-serif;color:#0D0D0D}
@@ -701,6 +707,7 @@
   /* Bagikan proyek: the team bar above the form, the read-only look, and the share dialog (clean, like the rest of Buat Buku) */
   .team-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;border-radius:14px;background:#F4F4F4;font:600 13px 'Plus Jakarta Sans',sans-serif;color:#0D0D0D}
   .team-bar[hidden]{display:none}
+  .book-mode .team-bar{margin-bottom:32px}      /* a phase's pinned heading paints 32px of white above itself; any closer and it covers this bar */
   .team-bar #team-msg{flex:1 1 220px;min-width:0}
   .team-bar button{border:0;border-radius:999px;padding:8px 14px;background:#EDEDED;color:#0D0D0D;font:600 13px 'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:background .12s,color .12s}
   .team-bar button:hover{background:#0D0D0D;color:#fff}
@@ -1161,6 +1168,7 @@
   .sources .create-menu-items{position:static;box-shadow:none;border:0;background:transparent;padding:2px 0 4px 12px;min-width:0}
   .sources .create-menu-items button{display:flex;align-items:center;min-height:34px;padding:6px 12px;background:transparent;box-shadow:none;border:0;border-radius:10px;color:#1C1917;font:500 13.5px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}
   .sources .create-menu-items button:hover,.sources .create-menu-items button:focus-visible{background:#FF5C28;color:#fff}
+  .book-mode .viewer{overflow:clip}      /* never scrolled by code: it could not be scrolled back by hand */
   /* Edit teks of a book: sheets set like Halaman's pages (owner, 10 Dec 2026) */
   html #draft-text.ed-paged{position:relative;box-sizing:border-box;flex:0 0 auto;align-self:center;width:var(--w);min-height:var(--h);zoom:var(--k);margin:18px auto;padding:var(--m) var(--m) var(--pb);border:0;border-radius:0;background:#fff;box-shadow:0 0 0 18px #F4F4F4;overflow:visible;font:var(--pt)/1.65 Arial,Helvetica,'Amiri','Noto Naskh Arabic',sans-serif;color:#1C1917;overflow-wrap:anywhere}
   html #draft-text.ed-paged h2{font-size:16pt;font-weight:800;margin:0 0 .8em;color:#1C1917}
@@ -4041,6 +4049,8 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     for (const [e, top] of hold.tops) if (e) e.scrollTop = top;
     teamPaint();
+    // pinned bars could be left where they stood before the rebuild until a reload (owner, 10 Dec 2026): lay the work area out again
+    const split = document.querySelector('.book-split'); if (split) { split.style.paddingBottom = '1px'; requestAnimationFrame(() => { split.style.paddingBottom = ''; }); }
   }
   // a newer version on the server: taken as it is, or joined with what is not saved yet
   async function teamSyncDown(d) {
@@ -4714,6 +4724,28 @@ window.addEventListener('DOMContentLoaded', () => {
   const pageHost = () => $('#draft-pages').shadowRoot || $('#draft-pages').attachShadow({mode: 'open'});
   function schedulePages(delay = 500) { clearTimeout(pagesTimer); pagesTimer = setTimeout(renderDraftPages, delay); }
   let splitBox = null;
+  function splitGrip(split) {
+    const grip = Object.assign(document.createElement('div'), {className: 'split-grip', tabIndex: 0, title: L('Drag to widen a side; double-click: as before', 'Geret untuk melebarkan; klik dua kali: seperti semula')});
+    grip.setAttribute('role', 'separator'); grip.setAttribute('aria-orientation', 'vertical'); grip.setAttribute('aria-label', L('Column width', 'Lebar kolom'));
+    let share = 0;      // of the width, the left column's; 0: the usual
+    const set = v => {
+      const w = split.clientWidth - 20;
+      share = v && w > 700 ? Math.min(1 - 320 / w, Math.max(380 / w, v)) : v;      // neither side too narrow to use
+      split.style.setProperty('--split-l', share ? share + 'fr' : ''); split.style.setProperty('--split-r', share ? (1 - share) + 'fr' : '');
+    };
+    const now = () => split.firstElementChild.offsetWidth / (split.clientWidth - 20);
+    const keep = () => { try { share ? localStorage.setItem('mf-book-split', share.toFixed(3)) : localStorage.removeItem('mf-book-split'); } catch (e) {} dispatchEvent(new Event('resize')); };      // the pages are drawn to the new width
+    try { set(+localStorage.getItem('mf-book-split') || 0); } catch (e) {}
+    grip.addEventListener('pointerdown', e => { e.preventDefault(); grip.setPointerCapture(e.pointerId); grip.classList.add('on'); });
+    grip.addEventListener('pointermove', e => { if (grip.classList.contains('on')) set((e.clientX - split.getBoundingClientRect().left - 10) / (split.clientWidth - 20)); });
+    grip.addEventListener('lostpointercapture', () => { grip.classList.remove('on'); keep(); });
+    grip.addEventListener('dblclick', () => { set(0); keep(); });
+    grip.addEventListener('keydown', e => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home'].includes(e.key)) return;
+      e.preventDefault(); set(e.key === 'Home' ? 0 : now() + (e.key === 'ArrowLeft' ? -.03 : .03)); keep();
+    });
+    return grip;
+  }
   function splitOn() {
     const d = currentDraft(), on = !!window.MF_BOOK_MODE && bookKind(d);
     if (on && !splitBox) {
@@ -4730,7 +4762,7 @@ window.addEventListener('DOMContentLoaded', () => {
       if (actions) { actions.classList.add('book-actions'); right.append(actions); }
       // the format bar sticks just under it
       if (window.ResizeObserver) new ResizeObserver(() => right.style.setProperty('--dock-h', dock.offsetHeight + 'px')).observe(dock);
-      sheet.append(splitBox); splitBox.append(left, right);
+      sheet.append(splitBox); splitBox.append(left, splitGrip(splitBox), right);
     }
     document.documentElement.classList.toggle('split-on', on);
     return on;
