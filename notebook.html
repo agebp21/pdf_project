@@ -4162,7 +4162,8 @@ window.addEventListener('DOMContentLoaded', () => {
     paintTeamFaces(d, team ? s.people : []);
     // faces instead of names; words only for a reader or a project that is gone (owner, 11 Dec 2026)
     $('#team-bar').hidden = !(team && (s.why || s.ro || s.people.length));
-    $('#team-msg').textContent = s.why || (s.ro ? L('You are a reader of this project.', 'Kamu Pembaca di proyek ini.') : '');
+    $('#team-msg').textContent = s.why || (s.ro ? L('You are a reader of this project.', 'Kamu Pembaca di proyek ini.')
+      : s.people.every(p => p.me) ? L('Only you have this book open', 'Baru kamu yang membuka buku ini') : L('Have this book open', 'Sedang membuka buku ini'));
   }
   // who has the book open: a round face each, mine first; the name, the chapter and the last save show on hover
   function paintTeamFaces(d, people) {
