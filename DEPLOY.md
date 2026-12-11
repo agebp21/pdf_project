@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **e471a68 LIVE (11 Des 2026)**: Buat Buku: bar kemajuan 4 fase (Tema, Bab n/total, Sampul, Cetak) ing ndhuwur kolom kiwa, nempel pas digulung, ruase iso dipencet. Mung notebook.html, tanpa restart.
 - **f9dc653 LIVE (11 Des 2026)**: Buat Buku tim: bar bunderan anggota diwenehi tulisan ("Baru kamu yang membuka buku ini" / "Sedang membuka buku ini"). Mung notebook.html, tanpa restart.
 - **f753dd5 LIVE (11 Des 2026)**: Buat Buku tim: tautan undangan disimpen sedino ing browser (mf-team-join), dadi ora ilang nek sing diundang kudu daftar utawa masuk disik. Mung notebook.html, tanpa restart.
 - **bab93f3 LIVE (11 Des 2026)**: Buat Buku: buku anyar tanpa judul bawaan (kolom Judul kosong, dudu "E-book baru"; buku lawas melu dikosongi; ing daftar "Tanpa judul"). notebook.html + team_books.py, restart myflipbook.
