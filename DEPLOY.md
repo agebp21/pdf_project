@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **f753dd5 LIVE (11 Des 2026)**: Buat Buku tim: tautan undangan disimpen sedino ing browser (mf-team-join), dadi ora ilang nek sing diundang kudu daftar utawa masuk disik. Mung notebook.html, tanpa restart.
 - **bab93f3 LIVE (11 Des 2026)**: Buat Buku: buku anyar tanpa judul bawaan (kolom Judul kosong, dudu "E-book baru"; buku lawas melu dikosongi; ing daftar "Tanpa judul"). notebook.html + team_books.py, restart myflipbook.
 - **ee26fce LIVE (11 Des 2026)**: Buat Buku tim: bunderan anggota ing bar ndhuwur tema (ngganti jeneng); diklik mbukak daftar anggota lan tombol hapus. Mung notebook.html, tanpa restart.
 - **1ca9ddb LIVE (11 Des 2026)**: Buat Buku tim: anggota sing dibusak ora iso mlebu maneh lewat tautan lawas (kabeh tautan undangan dicabut, digawe anyar), ana konfirmasi sadurunge mbusak. team_books.py + notebook.html, restart myflipbook.
