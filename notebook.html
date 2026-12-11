@@ -4271,6 +4271,10 @@ window.addEventListener('DOMContentLoaded', () => {
       li.append(btn); return li;
     }));
   }
+  // the invite is held in this browser until it is used: a new member may first have to register and confirm the e-mail,
+  // and comes back without the link (a day at most)
+  const JOIN_KEY = 'mf-team-join';
+  const joinDone = () => { try { localStorage.removeItem(JOIN_KEY); } catch (e) {} };
   async function teamJoin(token) {
     let user = null;
     try { user = (await (await fetch('/api/auth/me', {credentials: 'same-origin', cache: 'no-store'})).json()).user; } catch (e) {}
@@ -4279,16 +4283,23 @@ window.addEventListener('DOMContentLoaded', () => {
       if (window.MFAuth?.loginPopup) MFAuth.loginPopup(() => teamJoin(token));
       return;
     }
+    const u = new URL(location.href);
+    if (u.searchParams.has('join')) { u.searchParams.delete('join'); u.searchParams.delete('judul'); history.replaceState(null, '', u); }
     try {
       const r = await teamFetch('POST', '/api/team/join', {token});
+      joinDone();
       await teamOpen(r.id);
       status('#draft-status', L('You joined the team project as ', 'Kamu bergabung ke proyek tim sebagai ') + teamRoleName(r.role) + '.');
-    } catch (e) { status('#draft-status', e.message, true); }
+    } catch (e) { if (e.status >= 400 && e.status < 500) joinDone(); status('#draft-status', e.message, true); }
   }
   function teamBoot() {
     if (!window.MF_BOOK_MODE) return;
-    const u = new URL(location.href), token = u.searchParams.get('join');
-    if (token) { u.searchParams.delete('join'); u.searchParams.delete('judul'); history.replaceState(null, '', u); teamJoin(token); }
+    let token = new URL(location.href).searchParams.get('join');
+    try {
+      if (token) localStorage.setItem(JOIN_KEY, JSON.stringify({token, at: Date.now()}));
+      else { const held = JSON.parse(localStorage.getItem(JOIN_KEY)); if (held && Date.now() - held.at < 864e5) token = held.token; }
+    } catch (e) {}
+    if (token) teamJoin(token);
     teamRefreshList();
   }
   // Bagikan: the dialog
