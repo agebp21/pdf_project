@@ -525,9 +525,20 @@
   .book-mode #titles-collapse>summary{display:none}      /* "Judul" over the field "Judul" said it twice (owner, 10 Dec 2026) */
   .book-mode .book-tools #titles-collapse>.bt-body{padding-top:14px}
   .book-mode .f2-head:focus-visible{outline:3px solid #A3C98A;outline-offset:2px}
+  /* the four phases as one bar above their headings (owner, 11 Dec 2026): it stays at the very top, the headings under it */
+  .phase-bar{display:none}
+  .book-mode .phase-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;position:sticky;top:14px;z-index:8;background:#fff;box-shadow:0 -18px 0 #fff,0 -32px 0 #fff,0 14px 0 #fff}
+  .book-mode .book-tools{--pg:46px}
+  html.book-mode .phase-bar .phase-step{display:grid;gap:6px;min-width:0;padding:0;border:0;background:none!important;box-shadow:none!important;color:#57534E;font:600 12px/16px 'Plus Jakarta Sans',sans-serif;text-align:left;white-space:nowrap;cursor:pointer}
+  .phase-step:before{content:'';height:8px;border-radius:2px;background:linear-gradient(#1E5A36,#1E5A36) 0 0/var(--done,0%) 100% no-repeat #E7E5E4}
+  html.book-mode .phase-bar .phase-step[aria-current]{color:#0D0D0D;font-weight:800}
+  html.book-mode .phase-bar .phase-step:hover:not(:disabled){color:#C2410C}
+  html.book-mode .phase-bar .phase-step:disabled{color:#A8A29E;cursor:default}
+  .phase-step:focus-visible{outline:3px solid #A3C98A;outline-offset:2px}
+  @media(max-width:900px){.book-mode .phase-bar{top:var(--cl-top,68px)}}
   /* one page: a phase's heading stays at the top and its button at the bottom, only what is between them scrolls (owner, 10 Dec 2026).
      The white shadows hide what slides under the gaps above and below; the offsets are where the right column starts and ends */
-  .book-mode .f1[open]>summary,.book-mode .f2:not(.folded)>.f2-head{position:sticky;top:14px;z-index:6;background:#fff;box-shadow:0 -18px 0 #fff,0 -32px 0 #fff,0 10px 0 #fff}
+  .book-mode .f1[open]>summary,.book-mode .f2:not(.folded)>.f2-head{position:sticky;top:calc(14px + var(--pg,0px));z-index:6;background:#fff;box-shadow:0 -18px 0 #fff,0 -32px 0 #fff,0 10px 0 #fff}
   .book-mode .f2:not(.folded)>.f2-actions{position:sticky;bottom:12px;z-index:6;background:#fff;box-shadow:0 14px 0 #fff,0 -10px 0 #fff}
   .book-mode .book-tools #book-outline.book-whole{position:sticky;bottom:12px;z-index:6}
   /* the green buttons have box-shadow:none !important, so the white above and below Generate is its own */
@@ -537,14 +548,14 @@
   .book-mode .book-tools>.f1[open]~.f2.folded{position:sticky;bottom:12px;z-index:6;box-shadow:0 14px 0 #fff}      /* Fase 1 open: the folded outline bar stays under Generate */
   .book-mode .book-tools:has(>.f2.folded:not([hidden])) #book-outline.book-whole{bottom:77px}
   @media(max-width:900px){.book-mode .viewer,.book-mode .viewer-body{overflow:clip}      /* a phone: the page scrolls, so they stick to the screen, under the site header */
-    .book-mode .f1[open]>summary,.book-mode .f2:not(.folded)>.f2-head{top:var(--cl-top,68px);box-shadow:0 10px 0 #fff}}
+    .book-mode .f1[open]>summary,.book-mode .f2:not(.folded)>.f2-head{top:calc(var(--cl-top,68px) + var(--pg,0px));box-shadow:0 10px 0 #fff}}
   /* the phases stay in order: with the outline open, the folded "Tema, judul, dan sumber" bar is pinned at the very top and the
      outline's heading right under it (owner, 10 Dec 2026) */
   .book-mode .book-tools{scroll-margin-top:84px}
-  .book-mode .book-tools:has(>.f2:not([hidden]))>.f1:not([open]){position:sticky;top:14px;z-index:7;background:#fff;box-shadow:0 -18px 0 #fff,0 -32px 0 #fff,0 16px 0 #fff}
-  .book-mode .book-tools:has(>.f1:not([open]))>.f2:not(.folded)>.f2-head{top:76px}
-  @media(max-width:900px){.book-mode .book-tools:has(>.f2:not([hidden]))>.f1:not([open]){top:var(--cl-top,68px)}
-    .book-mode .book-tools:has(>.f1:not([open]))>.f2:not(.folded)>.f2-head{top:calc(var(--cl-top,68px) + 62px)}}
+  .book-mode .book-tools:has(>.f2:not([hidden]))>.f1:not([open]){position:sticky;top:calc(14px + var(--pg,0px));z-index:7;background:#fff;box-shadow:0 -18px 0 #fff,0 -32px 0 #fff,0 16px 0 #fff}
+  .book-mode .book-tools:has(>.f1:not([open]))>.f2:not(.folded)>.f2-head{top:calc(76px + var(--pg,0px))}
+  @media(max-width:900px){.book-mode .book-tools:has(>.f2:not([hidden]))>.f1:not([open]){top:calc(var(--cl-top,68px) + var(--pg,0px))}
+    .book-mode .book-tools:has(>.f1:not([open]))>.f2:not(.folded)>.f2-head{top:calc(var(--cl-top,68px) + 62px + var(--pg,0px))}}
   /* Fase 3: cover, spine and the book's parts, after the outline (owner, 10 Dec 2026). With the outline open its bar waits
      under "+ Add"; open, the two bars before it stay at the top */
   .f3{display:none}
@@ -561,20 +572,20 @@
   /* a chapter being edited has the screen to itself: the bar goes back to the end of the list, so Save is never covered */
   .book-mode .book-tools:has(.chap-panel)>.f1:not([open])~.f3.folded{position:static;box-shadow:none}
   .book-mode .book-tools:has(.chap-panel):has(>.f3.folded)>.f1:not([open])~.f2:not(.folded)>.f2-actions{bottom:12px}
-  .book-mode .book-tools>.f1:not([open])~.f2.folded{position:sticky;top:76px;z-index:6;background:#fff;box-shadow:0 16px 0 #fff}
-  .book-mode .book-tools>.f1:not([open])~.f3:not(.folded)>.f3-head{position:sticky;top:138px;z-index:6;background:#fff;box-shadow:0 10px 0 #fff}
-  @media(max-width:900px){.book-mode .book-tools>.f1:not([open])~.f2.folded{top:calc(var(--cl-top,68px) + 62px)}
-    .book-mode .book-tools>.f1:not([open])~.f3:not(.folded)>.f3-head{top:calc(var(--cl-top,68px) + 124px)}}
+  .book-mode .book-tools>.f1:not([open])~.f2.folded{position:sticky;top:calc(76px + var(--pg,0px));z-index:6;background:#fff;box-shadow:0 16px 0 #fff}
+  .book-mode .book-tools>.f1:not([open])~.f3:not(.folded)>.f3-head{position:sticky;top:calc(138px + var(--pg,0px));z-index:6;background:#fff;box-shadow:0 10px 0 #fff}
+  @media(max-width:900px){.book-mode .book-tools>.f1:not([open])~.f2.folded{top:calc(var(--cl-top,68px) + 62px + var(--pg,0px))}
+    .book-mode .book-tools>.f1:not([open])~.f3:not(.folded)>.f3-head{top:calc(var(--cl-top,68px) + 124px + var(--pg,0px))}}
   .f3-body{display:grid;gap:10px;align-content:start}
   .book-mode :is(#f3-save,#f4-save){justify-self:start}
   /* Fase 4, after Fase 3's Save: printing, the publisher, publishing (owner, 10 Dec 2026); the three bars before it stay at the top */
   .f4{display:none}
   .book-mode .f4{display:grid;gap:14px}
   .book-mode .f4[hidden],.book-mode .f2[hidden]~.f4,.book-mode .f1[open]~.f4{display:none}
-  .book-mode .book-tools:has(>.f4:not(.folded):not([hidden]))>.f3.folded{position:sticky;top:138px;bottom:auto;box-shadow:0 16px 0 #fff}
-  .book-mode .book-tools>.f4:not(.folded)>.f3-head{position:sticky;top:200px;z-index:6;background:#fff;box-shadow:0 10px 0 #fff}
-  @media(max-width:900px){.book-mode .book-tools:has(>.f4:not(.folded):not([hidden]))>.f3.folded{top:calc(var(--cl-top,68px) + 124px)}
-    .book-mode .book-tools>.f4:not(.folded)>.f3-head{top:calc(var(--cl-top,68px) + 186px)}}
+  .book-mode .book-tools:has(>.f4:not(.folded):not([hidden]))>.f3.folded{position:sticky;top:calc(138px + var(--pg,0px));bottom:auto;box-shadow:0 16px 0 #fff}
+  .book-mode .book-tools>.f4:not(.folded)>.f3-head{position:sticky;top:calc(200px + var(--pg,0px));z-index:6;background:#fff;box-shadow:0 10px 0 #fff}
+  @media(max-width:900px){.book-mode .book-tools:has(>.f4:not(.folded):not([hidden]))>.f3.folded{top:calc(var(--cl-top,68px) + 124px + var(--pg,0px))}
+    .book-mode .book-tools>.f4:not(.folded)>.f3-head{top:calc(var(--cl-top,68px) + 186px + var(--pg,0px))}}
   .book-mode .book-tools:has(>.f3.folded):has(>.f4.folded:not([hidden]))>:is(.f2,.f3).folded{position:static;box-shadow:none}      /* every phase folded: plain rows, none slides under another */
   .book-parts .pub-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding-bottom:10px}
   .book-parts label.pub-field{display:grid;gap:5px;font-size:13px;cursor:text}
@@ -692,8 +703,8 @@
   .book-mode .workspace *:not([class*="avatar"]),.book-mode .mfd-card,.book-mode .mfd-btn{border-radius:4px!important}
   /* every button in Buat Buku is MyFlipbook green; orange while hovered or pressed, then green again (owner, 10 Dec 2026). :not(#_) only lifts the weight over the older rules.
      Not a button to look at: a book's name in the list, the account row, the text editor's format bar (its pressed state must show). */
-  html.book-mode :is(.workspace,.mfd-card,.team-dlg) button:not(#_):not(.book-open):not(.side-acct-row):not(.ed-bar button),html.book-mode .chap-panel select.cm-pick:not(#_){background:#1E5A36!important;border-color:#1E5A36!important;color:#fff!important;box-shadow:none!important}
-  html.book-mode :is(.workspace,.mfd-card,.team-dlg) button:not(#_):not(.book-open):not(.side-acct-row):not(.ed-bar button):is(:hover,:active):not(:disabled),html.book-mode .chap-panel select.cm-pick:not(#_):is(:hover,:active){background:#FF5C28!important;border-color:#FF5C28!important;color:#fff!important}
+  html.book-mode :is(.workspace,.mfd-card,.team-dlg) button:not(#_):not(.book-open):not(.side-acct-row):not(.phase-step):not(.ed-bar button),html.book-mode .chap-panel select.cm-pick:not(#_){background:#1E5A36!important;border-color:#1E5A36!important;color:#fff!important;box-shadow:none!important}
+  html.book-mode :is(.workspace,.mfd-card,.team-dlg) button:not(#_):not(.book-open):not(.side-acct-row):not(.phase-step):not(.ed-bar button):is(:hover,:active):not(:disabled),html.book-mode .chap-panel select.cm-pick:not(#_):is(:hover,:active){background:#FF5C28!important;border-color:#FF5C28!important;color:#fff!important}
   html.book-mode .workspace .draft-view button:not(#_)[aria-pressed="true"]:not(:hover):not(:active){background:#fff!important;color:#1E5A36!important;box-shadow:inset 0 0 0 2px #1E5A36!important}      /* the open tab */
   .book-mode .chap-panel select.cm-pick option{background:#fff;color:#0D0D0D}
   .book-mode .book-tools .f2-actions #book-write-all{padding:13px 24px;font:600 14px 'Plus Jakarta Sans',sans-serif}
@@ -1330,7 +1341,7 @@
               </div></div>
           </details>
           <div id="team-bar" class="team-bar" hidden role="status"><span id="team-faces" class="team-faces" role="button" tabindex="0" aria-label="Anggota tim" data-en-aria="Team members"></span><span id="team-msg"></span></div>
-          <div id="book-tools" class="book-tools" hidden><details id="fase1" class="f1" open><summary><span data-en="Theme, title, and sources">Tema, judul, dan sumber</span><span id="f1-state"></span></summary><div class="f1-body"><div class="book-prompt"><label for="book-prompt" data-en="Write the book theme">Tulis tema bukunya</label><textarea id="book-prompt" class="field" placeholder="Contoh: Buatkan buku tentang sejarah Kerajaan Majapahit, 10 bab, 120 halaman" data-en-ph="Example: Write a book about the history of the Majapahit Kingdom, 10 chapters, 120 pages"></textarea></div><details id="titles-collapse" class="refs-collapse" open><summary><span data-en="Title">Judul</span></summary><div class="bt-body"><div class="book-titles" id="book-titles"><div class="bt-fields"><div class="bt-field"><span id="bt-title-label"></span><span id="bt-title-input"></span></div><div class="bt-field"><label for="book-subtitle" data-en="Subtitle">Subjudul</label><input id="book-subtitle" class="field" type="text" maxlength="160" placeholder="Subjudul buku" data-en-ph="Book subtitle"></div></div><button type="button" id="book-title-gen" data-en="Generate" title="Generate judul dan subjudul">Generate</button></div></div></details><details id="refs-collapse" class="refs-collapse"><summary><span data-en="Reading sources / theory / literature">Sumber bacaan / teori / literatur</span> <span id="refs-count" class="cv-state"></span></summary><div class="refs-box" id="refs-box"><div class="refs-head"><b data-en="Reading sources / theory / literature">Sumber bacaan / teori / literatur</b></div>
+          <div id="book-tools" class="book-tools" hidden><div id="phase-bar" class="phase-bar" role="group" aria-label="Tahap buku" data-en-aria="Book steps"><button type="button" class="phase-step" data-phase="1"></button><button type="button" class="phase-step" data-phase="2"></button><button type="button" class="phase-step" data-phase="3"></button><button type="button" class="phase-step" data-phase="4"></button></div><details id="fase1" class="f1" open><summary><span data-en="Theme, title, and sources">Tema, judul, dan sumber</span><span id="f1-state"></span></summary><div class="f1-body"><div class="book-prompt"><label for="book-prompt" data-en="Write the book theme">Tulis tema bukunya</label><textarea id="book-prompt" class="field" placeholder="Contoh: Buatkan buku tentang sejarah Kerajaan Majapahit, 10 bab, 120 halaman" data-en-ph="Example: Write a book about the history of the Majapahit Kingdom, 10 chapters, 120 pages"></textarea></div><details id="titles-collapse" class="refs-collapse" open><summary><span data-en="Title">Judul</span></summary><div class="bt-body"><div class="book-titles" id="book-titles"><div class="bt-fields"><div class="bt-field"><span id="bt-title-label"></span><span id="bt-title-input"></span></div><div class="bt-field"><label for="book-subtitle" data-en="Subtitle">Subjudul</label><input id="book-subtitle" class="field" type="text" maxlength="160" placeholder="Subjudul buku" data-en-ph="Book subtitle"></div></div><button type="button" id="book-title-gen" data-en="Generate" title="Generate judul dan subjudul">Generate</button></div></div></details><details id="refs-collapse" class="refs-collapse"><summary><span data-en="Reading sources / theory / literature">Sumber bacaan / teori / literatur</span> <span id="refs-count" class="cv-state"></span></summary><div class="refs-box" id="refs-box"><div class="refs-head"><b data-en="Reading sources / theory / literature">Sumber bacaan / teori / literatur</b></div>
 <p id="refs-loading" class="refs-loading" role="status" hidden></p><ol class="refs-list" id="refs-list"></ol><p class="refs-empty" id="refs-empty" data-en="No references yet.">Belum ada referensi.</p>
 <div class="refs-actions"><button type="button" id="refs-pdf" data-en="+ Upload reference PDF">+ Unggah PDF referensi</button><input type="file" id="refs-file" accept=".pdf" multiple hidden><button type="button" id="refs-find" data-en="+ Find literature">+ Cari literatur</button><button type="button" id="refs-biblio" data-en="Add" title="Sisipkan Daftar Pustaka (APA 7)">Add</button></div>
 <div class="refs-search" id="refs-search" hidden><form id="refs-form"><input id="refs-q" type="search" maxlength="200" placeholder="Kata kunci, mis. teori belajar konstruktivisme" data-en-ph="Keywords, e.g. constructivist learning theory"><button type="submit" data-en="Search">Cari</button></form><p class="refs-empty" id="refs-search-status" role="status"></p><div class="refs-results" id="refs-results"></div><button type="button" id="refs-fold" class="refs-fold" hidden data-en="▴ Fold the search">▴ Lipat pencarian</button></div>
@@ -2897,6 +2908,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const gen = row._gen || row.querySelector('.chap-gen'); if (gen) gen.disabled = busy;
       if (window.MF_BOOK_MODE) paintChapterWriting(d, i, row.closest('.chap-item'), busy);
     });
+    paintPhases();
   }
   // while a chapter is written its card lists its sub-chapters and points, each with a turning ring that becomes a green tick once
   // its text has arrived (owner, 10 Dec 2026). The AI answers a part at a time, so only headings that have arrived are ticked.
@@ -3123,6 +3135,19 @@ window.addEventListener('DOMContentLoaded', () => {
     });
     if (late === 3) paintSpine();
     if (late === 4) paintPrint();
+    paintPhases();
+  }
+  // each part of the bar: how far its phase is, and whether it can be opened yet
+  function paintPhases() {
+    const d = currentDraft(); if (!d || !window.MF_BOOK_MODE) return;
+    const n = (d.bookChapters || []).length, written = (d.bookChapters || []).filter((_, i) => chapterHasText(d, i)).length;
+    const now = $('#fase1').open ? 1 : !late ? 2 : late;
+    [[L('Theme', 'Tema'), n ? 1 : 0, true], [L('Chapters', 'Bab') + (n ? ` ${written}/${n}` : ''), n ? written / n : 0, !!n],
+      [L('Cover', 'Sampul'), d.fase4 ? 1 : 0, !!n], [L('Print', 'Cetak'), d.printSaved ? 1 : 0, !!(n && d.fase4)]].forEach(([text, part, can], i) => {
+      const step = $('#phase-bar').children[i];
+      step.textContent = text; step.disabled = !can; step.style.setProperty('--done', Math.round(part * 100) + '%');
+      if (now === i + 1) step.setAttribute('aria-current', 'step'); else step.removeAttribute('aria-current');
+    });
   }
   // the phase just opened is read from its start
   function phaseTop() { const {box} = chapView($('#fase2')); if (box) box.scrollTop = 0; else $('#fase1').parentElement.scrollIntoView({block: 'start'}); }      // (the whole column: a pinned bar cannot be scrolled to)
@@ -3130,7 +3155,11 @@ window.addEventListener('DOMContentLoaded', () => {
     const go = n => { late = n; $('#fase1').open = false; paintFold(); phaseTop(); };
     const third = () => go(late === 3 ? 0 : 3), fourth = () => go(late === 4 ? 5 : 4);      // the last phase only folds: nothing above opens
     $('#f3-save').addEventListener('click', () => { const d = currentDraft(); if (!d) return; d.fase4 = true; remember(); go(4); });
-    $('#f4-save').addEventListener('click', () => { if (!currentDraft()) return; remember(); go(5); });      // the last Save: everything folds
+    $('#f4-save').addEventListener('click', () => { const d = currentDraft(); if (!d) return; d.printSaved = true; remember(); go(5); });      // the last Save: everything folds
+    $('#phase-bar').addEventListener('click', e => {
+      const step = e.target.closest('.phase-step'); if (!step || step.disabled) return;
+      const n = +step.dataset.phase; late = n > 2 ? n : 0; $('#fase1').open = n === 1; paintFold(); phaseTop();
+    });
     if (window.MF_BOOK_MODE) {
       [[$('#fase2 .f2-head'), swap], [$('#fase3 .f3-head'), third], [$('#fase4 .f3-head'), fourth]].forEach(([head, act]) => {
         head.addEventListener('click', act);
@@ -3150,7 +3179,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!d.bookFront && d.kind === 'buku') d.bookFront = {pengantar: true, toc: true};
     renderDrafts(); remember();
   });
-  $('#draft-text').addEventListener('input', () => { const d = currentDraft(); if (d) { d.text = editorText().slice(0, 3000000); remember(); } });      // a whole book fits (was 100.000 characters)
+  $('#draft-text').addEventListener('input', () => { const d = currentDraft(); if (d) { d.text = editorText().slice(0, 3000000); remember(); paintPhases(); } });      // a whole book fits (was 100.000 characters)
   // the theme box grows with a long theme (up to half the screen, then it scrolls); browsers without field-sizing do it here
   function growPrompt(el) { if (window.MF_BOOK_MODE || window.CSS && CSS.supports('field-sizing', 'content')) return; el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight + 2, innerHeight * .5) + 'px'; }
   $('#book-prompt').addEventListener('input', e => { growPrompt(e.target); const d = currentDraft(); if (d) { d.prompt = e.target.value.slice(0, 20000); readTargets(d, true); remember(); } });
@@ -3443,7 +3472,7 @@ window.addEventListener('DOMContentLoaded', () => {
   // the back cover (owner, 5 Dec 2026): theme '' = the front cover's colour
   // one book as the browser keeps it: every field checked (the saved session, and a book that comes from the team server)
   function cleanDraft(d) {
-    return legacyHeadings({id:d.id, title:String(d.title || '').slice(0,150), kind:d.kind, text:String(d.text || '').slice(0,3000000), prompt:String(d.prompt || '').slice(0,20000), scope:String(d.scope || ''), bookTemplate:BOOK_TEMPLATES[d.bookTemplate] ? d.bookTemplate : 'nonfiksi', bookLength:BOOK_LENGTHS[d.bookLength] ? d.bookLength : 'medium', bookStyle:BOOK_STYLES[d.bookStyle] ? d.bookStyle : 'popular', useSources:d.useSources === true, bookLanguage:d.bookLanguage === 'en' ? 'en' : 'id', bookChapters:Array.isArray(d.bookChapters) ? d.bookChapters.filter(x => typeof x === 'string').slice(0,24).map(x => x.slice(0,100)) : [], cover:cleanCover(d.cover), backCover:cleanBack(d.backCover), refs:cleanRefs(d.refs), paper:['a4','a5','b5','unesco','letter'].includes(d.paper) ? d.paper : 'a4', stock:['hvs70','hvs80','book'].includes(d.stock) ? d.stock : 'hvs70', thanks:cleanText(d.thanks, 1500), publisher:cleanPublisher(d.publisher), fase4:d.fase4 === true, spineText:cleanText(d.spineText, 160), spineAlign:['center','bottom'].includes(d.spineAlign) ? d.spineAlign : 'top', targetPages:Math.min(600, Math.max(0, +d.targetPages || 0)), targetChapters:Math.min(30, Math.max(0, +d.targetChapters || 0)), media:cleanMedia(d.media), chapterLit:cleanChapterLit(d.chapterLit), chapterInfo:cleanChapterInfo(d.chapterInfo), bookFront:d.bookFront && typeof d.bookFront === 'object' ? {pengantar:d.bookFront.pengantar === true, toc:d.bookFront.toc === true} : null, teamId:/^[0-9a-f]{32}$/.test(String(d.teamId || '')) ? d.teamId : '', teamVersion:Math.max(0, +d.teamVersion || 0), teamRole:['owner','editor','viewer'].includes(d.teamRole) ? d.teamRole : '', teamSig:typeof d.teamSig === 'string' ? d.teamSig.slice(0, 40) : ''});
+    return legacyHeadings({id:d.id, title:String(d.title || '').slice(0,150), kind:d.kind, text:String(d.text || '').slice(0,3000000), prompt:String(d.prompt || '').slice(0,20000), scope:String(d.scope || ''), bookTemplate:BOOK_TEMPLATES[d.bookTemplate] ? d.bookTemplate : 'nonfiksi', bookLength:BOOK_LENGTHS[d.bookLength] ? d.bookLength : 'medium', bookStyle:BOOK_STYLES[d.bookStyle] ? d.bookStyle : 'popular', useSources:d.useSources === true, bookLanguage:d.bookLanguage === 'en' ? 'en' : 'id', bookChapters:Array.isArray(d.bookChapters) ? d.bookChapters.filter(x => typeof x === 'string').slice(0,24).map(x => x.slice(0,100)) : [], cover:cleanCover(d.cover), backCover:cleanBack(d.backCover), refs:cleanRefs(d.refs), paper:['a4','a5','b5','unesco','letter'].includes(d.paper) ? d.paper : 'a4', stock:['hvs70','hvs80','book'].includes(d.stock) ? d.stock : 'hvs70', thanks:cleanText(d.thanks, 1500), publisher:cleanPublisher(d.publisher), fase4:d.fase4 === true, printSaved:d.printSaved === true, spineText:cleanText(d.spineText, 160), spineAlign:['center','bottom'].includes(d.spineAlign) ? d.spineAlign : 'top', targetPages:Math.min(600, Math.max(0, +d.targetPages || 0)), targetChapters:Math.min(30, Math.max(0, +d.targetChapters || 0)), media:cleanMedia(d.media), chapterLit:cleanChapterLit(d.chapterLit), chapterInfo:cleanChapterInfo(d.chapterInfo), bookFront:d.bookFront && typeof d.bookFront === 'object' ? {pengantar:d.bookFront.pengantar === true, toc:d.bookFront.toc === true} : null, teamId:/^[0-9a-f]{32}$/.test(String(d.teamId || '')) ? d.teamId : '', teamVersion:Math.max(0, +d.teamVersion || 0), teamRole:['owner','editor','viewer'].includes(d.teamRole) ? d.teamRole : '', teamSig:typeof d.teamSig === 'string' ? d.teamSig.slice(0, 40) : ''});
   }
   function cleanBack(c) {
     if (!c || typeof c !== 'object') return null;
