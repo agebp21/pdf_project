@@ -127,6 +127,22 @@ class TeamBooks(unittest.TestCase):
         with self.assertRaises(accounts.AccountError):                   # the owner cannot be removed
             self.team.remove_member(owner, book_id, owner['id'])
 
+    def test_a_removed_member_cannot_come_back_by_the_old_link(self):
+        owner = self.member('owner@example.com', 'pro')
+        gone, stays = self.member('gone@example.com'), self.member('stays@example.com')
+        book_id = self.team.create(owner, self.draft())['id']
+        link = self.team.invite(owner, book_id, 'editor')['token']
+        self.team.join(gone, link)
+        self.team.join(stays, link)
+        self.team.remove_member(owner, book_id, gone['id'])
+        with self.assertRaises(accounts.AccountError) as raised:
+            self.team.join(gone, link)
+        self.assertEqual(raised.exception.status, 404)
+        self.assertEqual(self.team.get(stays, book_id)['role'], 'editor')      # the others stay in
+        fresh = self.team.invite(owner, book_id, 'editor')['token']
+        self.team.remove_member(stays, book_id, stays['id'])                  # leaving on one's own keeps the link
+        self.assertEqual(self.team.join(stays, fresh)['role'], 'editor')
+
     def test_revoked_link_and_delete(self):
         owner = self.member('owner@example.com', 'pro')
         late = self.member('late@example.com')

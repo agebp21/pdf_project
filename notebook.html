@@ -738,7 +738,7 @@
   .team-dlg button{border:0;border-radius:999px;padding:10px 16px;background:#EDEDED;color:#0D0D0D;font:600 13px 'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:background .12s,color .12s}
   .team-dlg button:hover:not(:disabled){background:#0D0D0D;color:#fff}
   .team-dlg button:disabled{opacity:.5;cursor:default}
-  .team-dlg .td-danger{background:transparent;color:#B42318;padding-left:0}
+  .team-dlg .td-danger{background:transparent;color:#B42318}
   .team-dlg .td-danger:hover:not(:disabled){background:transparent;color:#7F1D1D}
   .team-dlg select,.team-dlg input{height:40px;padding:0 12px;border:0;border-radius:12px;background:#F4F4F4;font:500 13px 'Plus Jakarta Sans',sans-serif;color:#0D0D0D;min-width:0}
   .team-dlg .td-members{list-style:none;margin:0;padding:0;display:grid;gap:8px}
@@ -4340,7 +4340,13 @@ window.addEventListener('DOMContentLoaded', () => {
             const sel = tel('select'); for (const r of ['editor', 'viewer']) sel.append(Object.assign(tel('option', '', teamRoleName(r)), {value: r, selected: m.role === r}));
             sel.onchange = async () => { try { await teamFetch('POST', '/api/team/' + d.teamId + '/members/role', {userId: m.userId, role: sel.value}); } catch (e) { fail(e); } };
             const out = tel('button', 'td-x', '×'); out.type = 'button'; out.title = L('Remove access', 'Cabut akses');
-            out.onclick = async () => { try { await teamFetch('POST', '/api/team/' + d.teamId + '/members/remove', {userId: m.userId}); await paint(); } catch (e) { fail(e); } };
+            out.onclick = async () => {
+              dlg.close();
+              const ok = await MFDialog.confirm({title: L('Remove ' + m.name + '?', 'Hapus ' + m.name + ' dari tim?'), icon: '👋', ok: L('Remove', 'Hapus'), cancel: L('Cancel', 'Batal'),
+                message: L('They can no longer open this book. The old link stops working; a new one is made for you.', 'Dia tidak bisa membuka buku ini lagi. Tautan lama mati; tautan baru dibuatkan.')});
+              if (ok) try { await teamFetch('POST', '/api/team/' + d.teamId + '/members/remove', {userId: m.userId}); } catch (e) { status('#draft-status', e.message, true); }
+              teamDialog();
+            };
             li.append(sel, out);
           } else li.append(tel('span', 'td-role', teamRoleName(m.role)));
           list.append(li);

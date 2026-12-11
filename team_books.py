@@ -316,3 +316,5 @@ class Team:
             if member_id == row['owner_id']:
                 raise AccountError(400, 'Pemilik tidak bisa dikeluarkan. Hapus proyeknya bila tidak dipakai lagi.')
             db.execute('DELETE FROM team_members WHERE book_id=? AND user_id=?', (book_id, member_id))
+            if member_id != user['id']:        # removed by the owner: the links they may still hold stop letting anyone in
+                db.execute('DELETE FROM team_invites WHERE book_id=?', (book_id,))
