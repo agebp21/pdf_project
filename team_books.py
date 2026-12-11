@@ -134,9 +134,9 @@ class Team:
         if not isinstance(draft, dict) or not isinstance(draft.get('text', ''), str):
             raise AccountError(400, 'Data buku tidak valid.')
         draft = {key: value for key, value in draft.items() if not str(key).startswith('team')}      # the server owns these
-        title = re.sub(r'\s+', ' ', str(draft.get('title') or '')).strip()[:150] or 'Buku tanpa judul'
-        draft['title'] = title
-        return draft, title
+        title = re.sub(r'\s+', ' ', str(draft.get('title') or '')).strip()[:150]
+        draft['title'] = title      # the book may have no title yet; the list of books still needs a name
+        return draft, title or 'Buku tanpa judul'
 
     # ---- projects ----------------------------------------------------------
     def create(self, user, draft):

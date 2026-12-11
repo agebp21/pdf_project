@@ -1906,6 +1906,9 @@ window.addEventListener('DOMContentLoaded', () => {
     return String(answer || '').split(/\r?\n/).map(line => line.replace(/^\s*(?:[-*•]|(?:Bab|Chapter|Bagian|Section)?\s*\d+[.)：:]?)\s*/i, '').trim().slice(0, 100))
       .filter(line => line.length >= 3).slice(0, want ? Math.min(30, want) : 10);
   }
+  // a new book has no title yet: the old stand-ins are cleared from saved books too (owner, 11 Dec 2026)
+  const DEFAULT_TITLE = /^(Buku baru|E-book baru|Artikel baru|Jurnal baru|Proposal baru|New (book|e-book|article|journal|proposal)|Buku tanpa judul)$/i;
+  const noTitle = () => window.MF_BOOK_MODE ? L('Untitled', 'Tanpa judul') : L('New document', 'Dokumen baru');
   async function makeOutline(auto = false) {
     const d = currentDraft(), prompt = $('#book-prompt').value.trim();
     if (!bookKind(d) || prompt.length < 8) { status('#draft-status', L('Describe your book, article, or proposal first.', 'Tulis topik buku, artikel, atau proposal terlebih dahulu.'), true); return; }
@@ -1916,7 +1919,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const given = themeChapters(prompt);
       if (given) {          // the theme already lists the chapters: use them, no AI request
         d.prompt = prompt; d.bookChapters = given; d.targetChapters = given.length; readTargets(d, false);
-        if (/^(Buku baru|E-book baru|Artikel baru|Jurnal baru|Proposal baru|New (book|e-book|article|journal|proposal))$/i.test(d.title)) {
+        if (!d.title || DEFAULT_TITLE.test(d.title)) {
           const topic = prompt.match(/\b(?:tentang|about)\s+(.+)/i)?.[1];
           if (topic) d.title = topic.slice(0, 150).replace(/[.!?]+$/, '');
         }
@@ -1934,7 +1937,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const titles = outlineTitles(r.answer, d.targetChapters);
       if (titles.length < 3) throw Error(L('AI outline needs another try.', 'Kerangka AI belum lengkap. Coba lagi.'));
       d.prompt = prompt; d.bookChapters = titles;
-      if (/^(Buku baru|E-book baru|Artikel baru|Jurnal baru|Proposal baru|New (book|e-book|article|journal|proposal))$/i.test(d.title)) {
+      if (!d.title || DEFAULT_TITLE.test(d.title)) {
         const topic = prompt.match(/\b(?:tentang|about)\s+(.+)/i)?.[1];
         if (topic) d.title = topic.slice(0, 150).replace(/[.!?]+$/, '');
       }
@@ -3003,7 +3006,7 @@ window.addEventListener('DOMContentLoaded', () => {
     list.replaceChildren(...mine.slice().reverse().map(d => {
       const li = document.createElement('li'), b = document.createElement('button'), t = document.createElement('span'), k = document.createElement('small');
       b.type = 'button'; b.className = 'book-open'; b.setAttribute('aria-current', String(d.id === currentDraftId));
-      t.textContent = d.title || L('New document', 'Dokumen baru');
+      t.textContent = d.title || noTitle();
       const n = Array.isArray(d.bookChapters) ? d.bookChapters.length : 0;
       k.textContent = L(KIND_NAME[d.kind]?.[0] || 'Document', KIND_NAME[d.kind]?.[1] || 'Dokumen') + (n ? L(` · ${n} chapters`, ` · ${n} bab`) : '') + (d.teamId ? ' · 👥 ' + teamRoleName(d.teamRole) : '');
       b.append(t, k);
@@ -3018,6 +3021,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   function renderDrafts() {
     const select = $('#draft-list');
+    if (window.MF_BOOK_MODE) for (const x of drafts) if (inMode(x) && DEFAULT_TITLE.test(x.title)) x.title = '';
     if (currentDraftId && !inMode(drafts.find(x => x.id === currentDraftId))) currentDraftId = drafts.find(inMode)?.id || null;
     renderBookList();
     select.replaceChildren(...drafts.filter(inMode).map((d, i) => Object.assign(document.createElement('option'), {value: d.id, textContent: d.title || L(`Document ${i + 1}`, `Dokumen ${i + 1}`)})));
@@ -3039,7 +3043,7 @@ window.addEventListener('DOMContentLoaded', () => {
     $('#draft-generate').hidden = bookKind(d);
     $('#draft-insert').hidden = bookKind(d);
     if (bookKind(d)) renderBookChapters();
-    $('#draft-tab').textContent = d.title || L('New document', 'Dokumen baru');
+    $('#draft-tab').textContent = d.title || noTitle();
     paintCover();
     paintRefs();
     paintF1(true);
@@ -3054,7 +3058,7 @@ window.addEventListener('DOMContentLoaded', () => {
   });
   function newStructuredDraft(kind, key, english, indonesian) {
     $('#create-menu').open = false;
-    const d = {id: crypto.randomUUID(), title: L(english, indonesian), kind, text: '', prompt: '', bookTemplate: key, bookLength:'medium', bookStyle:'popular', useSources:false, bookLanguage: window.I18N?.get() === 'en' ? 'en' : 'id', bookChapters: [], scope: sourceKey()};
+    const d = {id: crypto.randomUUID(), title: window.MF_BOOK_MODE ? '' : L(english, indonesian), kind, text: '', prompt: '', bookTemplate: key, bookLength:'medium', bookStyle:'popular', useSources:false, bookLanguage: window.I18N?.get() === 'en' ? 'en' : 'id', bookChapters: [], scope: sourceKey()};
     d.bookFront = {pengantar: bookLike(d), toc: bookLike(d)};      // no template list: the AI outline makes the chapters
     drafts.push(d); currentDraftId = d.id; renderDrafts(); viewer.show('draft');
     if (window.MF_BOOK_MODE) $('#book-prompt').focus({preventScroll: true}); else { $('#draft-title').focus({preventScroll: true}); $('#draft-title').select(); }
@@ -3093,8 +3097,8 @@ window.addEventListener('DOMContentLoaded', () => {
     setEditor(d.text); renderBookChapters(); remember();
   });
   $('#draft-list').addEventListener('change', e => { currentDraftId = e.target.value; renderDrafts(); viewer.show('draft'); remember(); });
-  if (window.MF_BOOK_MODE) { $('#bt-title-label').replaceWith($('.draft-title-label')); $('#bt-title-input').replaceWith($('#draft-title')); }
-  $('#draft-title').addEventListener('input', e => { const d = currentDraft(); if (!d) return; d.title = e.target.value.slice(0, 150); $('#draft-tab').textContent = d.title || L('New document', 'Dokumen baru'); renderDraftsTitle(); remember(); });
+  if (window.MF_BOOK_MODE) { $('#bt-title-label').replaceWith($('.draft-title-label')); $('#bt-title-input').replaceWith($('#draft-title')); $('#draft-title').placeholder = L('Book title', 'Judul buku'); $('#draft-title').dataset.enPh = 'Book title'; }
+  $('#draft-title').addEventListener('input', e => { const d = currentDraft(); if (!d) return; d.title = e.target.value.slice(0, 150); $('#draft-tab').textContent = d.title || noTitle(); renderDraftsTitle(); remember(); });
   function renderDraftsTitle() { const d = currentDraft(); if (d) $('#draft-list').selectedOptions[0].textContent = d.title || L('New document', 'Dokumen baru'); renderBookList(); paintF1(); }
   // Fase 1 (theme, title, sources) is open for a new book and folds up once the outline exists; the writer's own open/close is remembered per book
   const f1Pref = new Map();
@@ -3104,7 +3108,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const d = currentDraft(), box = $('#fase1'); if (!d || !box) return;
     if (fresh) late = 0;
     if (fresh) { const pref = f1Pref.get(d.id); box.open = pref !== undefined ? pref : !(d.bookChapters || []).length; }
-    $('#f1-state').textContent = [d.title, d.cover?.sub].filter(t => t && !/^(Buku baru|E-book baru|New (book|e-book))$/i.test(t)).join(' · ');
+    $('#f1-state').textContent = [d.title, d.cover?.sub].filter(t => t && !DEFAULT_TITLE.test(t)).join(' · ');
     paintFold();
   }
   // Buat Buku: one phase at a time (owner, 10 Dec 2026): the others are folded to their headings, which swap them
@@ -3263,7 +3267,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const children = [...coverPart, new Paragraph({text: d.title, heading: HeadingLevel.TITLE, pageBreakBefore: coverPart.length > 0}), ...lines.flatMap((x, li) => mediaMap.get(x) || [AR.test(x) && TextRun ? new Paragraph({bidirectional: true, alignment: AlignmentType?.RIGHT, children: [new TextRun({text: x, rightToLeft: true, bold: true, font: 'Traditional Arabic', size: 48})]}) : isSubTitle(x, true, lines[li + 1] || '') && TextRun && !/^(?:Bab|Chapter|Bagian|Section)\s+\d+:/i.test(x) ? new Paragraph({children: [new TextRun({text: x, bold: true, size: 26})]}) : LABEL.test(x) && TextRun ? new Paragraph({children: [new TextRun({text: x.match(LABEL)[0], bold: true}), new TextRun({text: x.slice(x.match(LABEL)[0].length)})]}) : CHAP_LABEL.test(x.trim()) || CHAP_LABEL.test((lines[li - 1] || '').trim()) || /^(?:Bab|Chapter|Bagian|Section)\s+\d+:|^(?:abstrak|pendahuluan|metode|hasil|pembahasan|kesimpulan|daftar pustaka|kata pengantar|daftar isi|preface|table of contents|references|latar belakang|tujuan|penutup)\b/i.test(x) && x.length < 100 ? (level = 0, new Paragraph({text: x, heading: HeadingLevel.HEADING_1})) : mdParagraph(x)])];
       children.push(...backPart);
       const blob = await Packer.toBlob(new Document({creator: 'MyFlipbook', title: d.title, sections: [{children}]}));
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = d.title.replace(/[\\/:*?"<>|]+/g, '-') + '.docx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (d.title || 'Buku').replace(/[\\/:*?"<>|]+/g, '-') + '.docx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     } catch (e) { status('#draft-status', L('Could not make the Word file.', 'Gagal membuat file Word.'), true); }
   });
   $('#draft-pdf').addEventListener('click', async () => {
@@ -3504,7 +3508,7 @@ window.addEventListener('DOMContentLoaded', () => {
       y += 10;
     }
     ctx.globalAlpha = 0.5; ctx.fillRect(W / 2 - 60, Math.max(y + 30, 560), 120, 6); ctx.globalAlpha = 1;
-    const title = (c.title.trim() || d.title || L('New document', 'Dokumen baru')).trim();
+    const title = (c.title.trim() || d.title || (window.MF_BOOK_MODE ? '' : noTitle())).trim();
     let size = 96; ctx.font = `800 ${size}px "Plus Jakarta Sans", Arial, sans-serif`;
     let lines = coverLines(ctx, title, W - 200);
     while (lines.length > 4 && size > 56) { size -= 8; ctx.font = `800 ${size}px "Plus Jakarta Sans", Arial, sans-serif`; lines = coverLines(ctx, title, W - 200); }
@@ -3794,9 +3798,9 @@ window.addEventListener('DOMContentLoaded', () => {
       $('#pub-note').textContent = L("Write the publisher's WhatsApp number or e-mail first", 'Isi dulu nomor WhatsApp atau email penerbit'); $('#pub-note').classList.add('bad'); $('#pub-contact').focus(); return;
     }
     const x = bookSpec(d), author = coverOf(d).author.trim();
-    const text = [`Halo, saya ingin mencetak dan menerbitkan buku "${d.title}"${author ? ` karya ${author}` : ''}.`, `Ukuran: ${x.paper}`, `Jumlah halaman isi: ${x.pages}`,
+    const text = [`Halo, saya ingin mencetak dan menerbitkan buku${d.title ? ` "${d.title}"` : ''}${author ? ` karya ${author}` : ''}.`, `Ukuran: ${x.paper}`, `Jumlah halaman isi: ${x.pages}`,
       `Kertas isi: ${x.stock}`, `Tebal sisi buku: ${x.mm} mm`, 'PDF isi dan PDF sampul saya lampirkan.'].join('\n');
-    if (mail) location.href = `mailto:${to}?subject=${encodeURIComponent('Cetak buku: ' + d.title)}&body=${encodeURIComponent(text)}`;
+    if (mail) location.href = `mailto:${to}?subject=${encodeURIComponent('Cetak buku: ' + (d.title || 'Tanpa judul'))}&body=${encodeURIComponent(text)}`;
     else window.open(`https://wa.me/${number}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   });
   // back · spine · front, `scale` times the size the covers are drawn at
@@ -3978,7 +3982,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   // unsaved changes of this browser are never thrown away: they are kept as a separate book
   function teamKeepCopy(d, where = []) {
-    const c = teamPayload(d); c.id = crypto.randomUUID(); c.title = (c.title + ' ' + L('(my copy)', '(salinanku)')).slice(0, 150);
+    const c = teamPayload(d); c.id = crypto.randomUUID(); c.title = (c.title + ' ' + L('(my copy)', '(salinanku)')).trim().slice(0, 150);
     drafts.push(cleanDraft(c)); renderBookList();
     status('#draft-status', (where.length ? L('A teammate changed the same part: ', 'Anggota lain mengubah bagian yang sama: ') + where.join(', ') + '. ' : L('A teammate saved a newer version. ', 'Anggota lain menyimpan versi yang lebih baru. '))
       + L('Your version is kept in a copy.', 'Versimu disimpan di salinan.'), true);
@@ -4045,7 +4049,7 @@ window.addEventListener('DOMContentLoaded', () => {
     renderBookList();
     if (currentDraftId !== d.id) return;
     for (const [sel, value] of [['#draft-title', d.title], ['#book-prompt', d.prompt || '']]) if (hold.active !== $(sel)) $(sel).value = value;
-    $('#draft-tab').textContent = d.title || L('New document', 'Dokumen baru'); renderDraftsTitle();
+    $('#draft-tab').textContent = d.title || noTitle(); renderDraftsTitle();
     setEditor(d.text);
     renderBookChapters();
     paintCover(); paintRefs();
@@ -5091,7 +5095,7 @@ window.addEventListener('DOMContentLoaded', () => {
       };
       if (cover) { const c = newPage('cover'); c.body.style.inset = '0'; c.main.append(Object.assign(document.createElement('img'), {className: 'cover', src: cover, alt: ''})); }
       let page = newPage(book ? 'title' : 'text');
-      const heading = Object.assign(document.createElement('h1'), {textContent: d.title || L('New document', 'Dokumen baru'), className: book ? 'alone' : ''});
+      const heading = Object.assign(document.createElement('h1'), {textContent: d.title || (window.MF_BOOK_MODE ? '' : noTitle()), className: book ? 'alone' : ''});
       page.main.append(heading);
       // the subtitle (Fase 1: it is made with the title, from the theme) sits under the title
       if (book && d.cover?.sub) { heading.style.marginBottom = '6mm'; page.main.append(Object.assign(document.createElement('p'), {textContent: d.cover.sub, style: 'text-align:center;font-size:13pt;color:#57534E;margin:0 0 22mm'})); }
