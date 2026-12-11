@@ -530,7 +530,7 @@
   .book-mode .phase-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;position:sticky;top:14px;z-index:8;background:#fff;box-shadow:0 -18px 0 #fff,0 -32px 0 #fff,0 14px 0 #fff}
   .book-mode .book-tools{--pg:46px}
   html.book-mode .phase-bar .phase-step{display:grid;gap:6px;min-width:0;padding:0;border:0;background:none!important;box-shadow:none!important;color:#57534E;font:600 12px/16px 'Plus Jakarta Sans',sans-serif;text-align:left;white-space:nowrap;cursor:pointer}
-  .phase-step:before{content:'';height:8px;border-radius:2px;background:linear-gradient(#1E5A36,#1E5A36) 0 0/var(--done,0%) 100% no-repeat #E7E5E4}
+  .phase-step:before{content:'';height:3px;border-radius:2px;background:linear-gradient(#1E5A36,#1E5A36) 0 0/var(--done,0%) 100% no-repeat #E7E5E4}
   html.book-mode .phase-bar .phase-step[aria-current]{color:#0D0D0D;font-weight:800}
   html.book-mode .phase-bar .phase-step:hover:not(:disabled){color:#C2410C}
   html.book-mode .phase-bar .phase-step:disabled{color:#A8A29E;cursor:default}
@@ -3145,7 +3145,7 @@ window.addEventListener('DOMContentLoaded', () => {
     [[L('Theme', 'Tema'), n ? 1 : 0, true], [L('Chapters', 'Bab') + (n ? ` ${written}/${n}` : ''), n ? written / n : 0, !!n],
       [L('Cover', 'Sampul'), d.fase4 ? 1 : 0, !!n], [L('Print', 'Cetak'), d.printSaved ? 1 : 0, !!(n && d.fase4)]].forEach(([text, part, can], i) => {
       const step = $('#phase-bar').children[i];
-      step.textContent = text; step.disabled = !can; step.style.setProperty('--done', Math.round(part * 100) + '%');
+      step.textContent = `${i + 1}. ${text}`; step.disabled = !can; step.style.setProperty('--done', Math.round(part * 100) + '%');
       if (now === i + 1) step.setAttribute('aria-current', 'step'); else step.removeAttribute('aria-current');
     });
   }
