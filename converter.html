@@ -970,10 +970,10 @@ window.orgEditTextOcr = async () => {
     if (files.length === 0) throw new Error('Upload a PDF first');
     const codes = organizeOrder.filter(code => typeof code === 'number' && organizeSelected.has(code));
     if (!codes.length) throw new Error('Tick pages first');
-    if (codes.length > 30) throw new Error('Select at most 30 pages at a time (OCR takes a few seconds per page).');
+    if (codes.length > 30) throw new Error('Select at most 30 pages at a time (reading takes a few seconds per page).');
     const prog = $('#progress');
     const say = text => { if (prog) { prog.classList.remove('hidden'); prog.textContent = text; } };
-    say('Loading OCR engine…');
+    say('Preparing the text reader…');
     const worker = await orgOcrEngine(m => { if (m.status === 'recognizing text') say('Reading text… ' + Math.round((m.progress || 0) * 100) + '%'); });
     const done = [];
     for (let i = 0; i < codes.length; i++) {
@@ -3407,7 +3407,7 @@ async function ocrPageToLines(page, pageNum){
   const canvas=document.createElement('canvas');
   canvas.width=Math.ceil(viewport.width); canvas.height=Math.ceil(viewport.height);
   await page.render({canvasContext:canvas.getContext('2d'), viewport}).promise;
-  $('#progress').textContent=L(`OCR page ${pageNum}...`,`OCR halaman ${pageNum}...`);
+  $('#progress').textContent=L(`Reading page ${pageNum}...`,`Membaca halaman ${pageNum}...`);
   _ocrLines ||= OcrEngine.pool({langs:'ind+eng', size:1});
   const result=await (await _ocrLines).recognize(canvas);
   canvas.width=canvas.height=0;
@@ -3831,13 +3831,13 @@ async function ocrSearchablePdf(){
   }
   let words=0, scanned=0, turned=0, done=0;
   if(todo.length){
-    $('#progress').textContent=L('Loading the OCR engine (first time: a few MB)...','Memuat mesin OCR (pertama kali: beberapa MB)...');
+    $('#progress').textContent=L('Preparing the text reader (first time: a few MB)...','Menyiapkan pembaca teks (pertama kali: beberapa MB)...');
     const pool=await OcrEngine.pool({langs:lang});
     log(`OCR: ${todo.length} scanned pages, ${pool.size} read at once`);
     const font=await doc.embedFont(PDFLib.StandardFonts.Helvetica), started=Date.now();
     const tick=()=>{
       const left=todo.length-done, per=done?(Date.now()-started)/done:0, min=per?Math.ceil(per*left/60000):0;
-      $('#progress').textContent=L(`OCR: ${done}/${todo.length} pages`,`OCR: ${done}/${todo.length} halaman`)
+      $('#progress').textContent=L(`Reading: ${done}/${todo.length} pages`,`Membaca: ${done}/${todo.length} halaman`)
         +(done&&left?L(` · about ${min} min left`,` · sekitar ${min} menit lagi`):'')+(pool.size>1?L(` · ${pool.size} at once`,` · ${pool.size} sekaligus`):'');
     };
     // One page: drawn at ~290 dpi on A4 (capped for memory), read (cleaned, turned if it lies

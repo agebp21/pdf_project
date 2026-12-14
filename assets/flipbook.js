@@ -867,7 +867,7 @@
     const gone = () => version !== loadVersion || book !== pdf;
     let worker = null, found = 0;
     try {
-      loading(L(`Reading text in pictures (OCR) 0 / ${todo.length}…`, `Membaca teks di gambar (OCR) 0 / ${todo.length}…`), 0);
+      loading(L(`Reading text in pictures 0 / ${todo.length}…`, `Membaca teks di gambar 0 / ${todo.length}…`), 0);
       worker = await PdfOcrWords.start('eng+ind');
       for (let n = 0; n < todo.length; n++) {
         if (gone()) return;
@@ -879,7 +879,7 @@
           bookWords[String(index)] = got.lines; bookText[String(index)] = got.text; found++;
           highlights?.refreshText(index); speech?.refreshText();
         }
-        loading(L(`Reading text in pictures (OCR) ${n + 1} / ${todo.length}…`, `Membaca teks di gambar (OCR) ${n + 1} / ${todo.length}…`), (n + 1) / todo.length);
+        loading(L(`Reading text in pictures ${n + 1} / ${todo.length}…`, `Membaca teks di gambar ${n + 1} / ${todo.length}…`), (n + 1) / todo.length);
       }
       loading(null);
       $('#load-status').textContent = '';

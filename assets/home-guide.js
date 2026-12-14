@@ -49,7 +49,7 @@
   };
   var icon = function (name, cls) { return '<svg class="' + (cls || 'gd-ic') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[name] + '</svg>'; };
   // the app's own screens (assets/guide/<id|en>/<name>.webp, taken from the real flipbook.html / library.html by tools/guide-shots.cjs)
-  var GS = 'assets/guide/', GSV = '1';
+  var GS = 'assets/guide/', GSV = '2';
   var gs = function (name, cls) { return '<img class="gs' + (cls ? ' ' + cls : '') + '" data-gs="' + name + '" alt="" decoding="async" draggable="false">'; };
   var gsPaint = function (page) {
     var l = window.I18N && I18N.get && I18N.get() === 'en' ? 'en' : 'id';
@@ -250,7 +250,7 @@
       + T('p', 'Dari satu ide menjadi buku lengkap: sampul, kata pengantar, daftar isi, dan bab-babnya. Anda tinggal memeriksa dan merapikan, lalu membagikannya sebagai flipbook.',
         'From one idea to a complete book: cover, preface, contents and chapters. You only check and polish it, then share it as a flipbook.', 'gd-lead')
       + '<div class="gd-art cv-art ec-art" aria-hidden="true"><span class="cv-pdf ec-prompt"><b>AI</b>' + lines(5) + '<em></em></span>' + tspread('cv-book') + '</div>'
-      + '<ol class="gd-steps n6">' + [['Buku baru', 'New book'], ['Ide &amp; sumber', 'Idea, sources'], ['Outline', 'Outline'], ['Tulis bab', 'Write'], ['Periksa', 'Check'], ['Flipbook', 'Flipbook']]
+      + '<ol class="gd-steps n6">' + [['Tema', 'Theme'], ['Sumber', 'Sources'], ['Outline', 'Outline'], ['Tulis bab', 'Write'], ['Sampul', 'Cover'], ['Cetak', 'Print']]
         .map(function (st, i) { return '<li><b>0' + (i + 1) + '</b>' + T('span', st[0], st[1]) + '</li>'; }).join('') + '</ol>' + footBook],
     // 3 what a book is made of: its six parts appear one after the other
     ['gd-isi gd-an', head('03', 1) + step('', 'Sebelum mulai', 'Before you start', 'Satu buku, enam bagian', 'One book, six parts',
@@ -260,60 +260,60 @@
       }).join('') + '</div>'
       + grid([['bulb', 'Satu ide cukup', 'One idea is enough', 'Topik, pembaca, jumlah bab, dan gaya tulisan.', 'Topic, readers, number of chapters and writing style.'],
         ['file', 'PDF referensi', 'Reference PDFs', 'Opsional. Isi buku mengikuti sumber Anda.', 'Optional. The book follows your sources.'],
-        ['photo', 'Gambar sampul', 'Cover picture', 'Opsional. Atau pakai desain bawaan.', 'Optional. Or use the built-in design.'],
+        ['photo', 'Gambar sampul', 'Cover picture', 'Opsional, untuk sampul depan dan belakang.', 'Optional, for the front and back cover.'],
         ['spark', 'Fitur AI', 'The AI features', 'Setiap permintaan AI memakai kredit paket Anda.', 'Each AI request uses credits from your plan.']]) + footBook],
-    // 4 step 01: Buku baru, the title, the front cover
-    ['gd-s1', head('04', 1) + step('01', 'Langkah pertama', 'Step one', 'Buat buku baru', 'Start a new book',
-      'Buka Buat Buku, tekan Buku baru, lalu ketik judulnya. Pilih sampul depan: tanpa sampul, gambar sendiri, atau desain bawaan.',
-      'Open Make a Book, press New book and type the title. Pick a front cover: none, your own picture, or the built-in design.')
-      + bk(['book-new-a', 'book-new-b'], [{i: [20.8, 25.8, 1.6, 23.1, 40.6, 7.1]}, {i: [54.2, 39.5, 43, 36.3, 24.6, 8.3], e: [54.6, 39.5, 43, 36.3, 25.4, 8.3]}])
-      + trio([['cover', 'Tanpa sampul', 'No cover', 'Langsung mulai menulis.', 'Start writing right away.'],
-        ['photo', 'Gambar', 'Image', 'Gambar tegak (A4) jadi sampul.', 'A portrait (A4) picture is the cover.'],
-        ['layout', 'Desain + gambar', 'Design + pictures', 'Judul, logo, subjudul, warna.', 'Title, logo, subtitle, colour.']]) + footBook],
-    // 5 step 02: the reading source and the idea
-    ['gd-s2', head('05', 1) + step('02', 'Langkah kedua', 'Step two', 'Ide dan sumber bacaan', 'Idea and sources',
-      'Tulis ide bukunya di kotak “Ingin membuat karya tentang apa?”, lalu tambahkan PDF referensi bila ada.',
-      'Describe the book in the “What would you like to create?” box, then add reference PDFs if you have them.')
-      + bk(['book-src-a', 'book-src-b'], [{i: [25.6, 21.9, 10.8, 18.4, 31.8, 8.8], e: [25.9, 21.9, 10.8, 18.4, 32.4, 8.8]}, {i: [49.2, 72.4, 7.8, 63.5, 85, 19.7]}])
-      + trio([['bulb', 'Tulis idenya', 'Write the idea', 'Topik, jumlah bab, dan gaya penulisan.', 'Topic, number of chapters and writing style.'],
-        ['file', 'Unggah PDF', 'Upload PDFs', 'Referensi Anda; Daftar Pustaka otomatis.', 'Your references; the list is automatic.'],
-        ['search', 'Cari literatur', 'Find literature', 'Cari artikel dan buku untuk jadi sumber.', 'Search articles and books to use as sources.']]) + footBook],
-    // 6 step 03: Buat outline dengan AI, the answer window, the chapter rows
-    ['gd-s3', head('06', 1) + step('03', 'Langkah ketiga', 'Step three', 'Buat outline dengan AI', 'Outline with AI',
-      'Tekan Buat outline dengan AI. Daftar bab muncul: pilih Tulis semua sekarang, atau Nanti untuk mengatur babnya dulu.',
-      'Press Create outline with AI. The chapter list appears: choose Write everything now, or Later to arrange the chapters first.')
-      + bk(['book-out-a', 'book-out-b', 'book-out-c'], [{i: [49.2, 90, 7.8, 86.4, 85, 9.1]}, {i: [31.6, 72.4, 16.3, 68.5, 32.7, 9.7], e: [31.6, 75.3, 16.3, 69.2, 32.7, 13.8]}])
-      + trio([['pen', 'Ubah judul bab', 'Edit chapter titles', 'Ketik, atau tekan ✨ untuk judul yang lebih jelas.', 'Type, or press ✨ for a clearer title.'],
-        ['swap', 'Atur urutan', 'Reorder', 'Tombol panah, atau seret babnya.', 'The arrow buttons, or drag a chapter.'],
-        ['plus', 'Tambah bagian', 'Add a section', 'Tambah bab, hapus yang tak perlu.', 'Add chapters, delete what you do not need.']]) + footBook],
-    // 7 step 04: Tulis dengan AI on a chapter (Selesai), its text in Edit teks
-    ['gd-s4', head('07', 1) + step('04', 'Langkah keempat', 'Step four', 'Tulis bab dengan AI', 'Write with AI',
-      'Tekan Tulis dengan AI di tiap bab. Bab ditandai Selesai, dan isinya muncul di Edit teks.',
-      'Press Write with AI on each chapter. The chapter is marked Done and its text appears in Edit text.')
-      + bk(['book-out-c', 'book-wr-b', 'book-wr-c'], [{i: [72.9, 9.4, 63, 5.9, 22, 8.8], e: [74, 9.4, 65.4, 5.9, 19.4, 8.8]}])
-      + trio([['spark', 'Satu per satu', 'One by one', 'Periksa tiap bab sebelum lanjut.', 'Review each chapter before you go on.'],
-        ['list', 'Tulis semua', 'Write all', 'Satu tombol untuk seluruh bab.', 'One button for every chapter.'],
-        ['pen', 'Kata Pengantar', 'Preface', 'Tulis Kata Pengantar dengan AI.', 'Write the preface with AI.']]) + footBook],
-    // 8 step 05: Edit teks, then Halaman
-    ['gd-s5', head('08', 1) + step('05', 'Langkah kelima', 'Step five', 'Periksa dan rapikan', 'Check and polish',
-      'Ubah tulisan langsung di Edit teks, lalu lihat tata letaknya di Halaman. Tambahkan gambar bila perlu.',
-      'Change the text right in Edit text, then see the layout in Pages. Add pictures if you like.')
-      + bk(['book-ed-a', 'book-ed-b'], [{i: [8.8, 7.2, 1.8, 4.3, 16.2, 7.7], e: [7.3, 7.2, 1.8, 4.3, 13.2, 7.7]}])
-      + trio([['pen', 'Edit teks', 'Edit text', 'Tebal, miring, daftar, rata teks.', 'Bold, italic, lists, alignment.'],
-        ['layout', 'Halaman', 'Pages', 'Halaman A4 seperti buku jadinya.', 'The A4 pages as the finished book.'],
-        ['photo', 'Gambar', 'Pictures', 'Sisipkan lewat ikon gambar di Edit teks.', 'Insert them with the picture icon in Edit text.']]) + footBook],
-    // 9 step 06: Jadikan Flipbook, the book in the reader
-    ['gd-s6', head('09', 1) + step('06', 'Langkah keenam', 'Step six', 'Jadikan flipbook', 'Make it a flipbook',
-      'Tekan Jadikan Flipbook: bukunya terbuka dan siap dibalik. Simpan ke My Library atau bagikan tautannya.',
-      'Press Make this document a flipbook and the book opens, ready to turn. Save it to My Library or share the link.')
-      + bk(['book-fb-a', 'book-fb-b', 'book-fb-c'], [{i: [52, 89.2, 38.2, 85.6, 29.8, 9.1], e: [60.1, 78.3, 38.2, 74.7, 46, 9.1]}, {i: [40.9, 95.2, 38.1, 94.5, 7.7, 3.2], e: [40.7, 95.2, 38.1, 94.5, 7.4, 3.2]}])
-      + trio([['file', 'DOCX &amp; PDF', 'DOCX and PDF', 'Unduh untuk disunting atau dicetak.', 'Download to edit or print.'],
-        ['cloud', 'My Library', 'My Library', 'Simpan di akun; paket Medium atau Pro.', 'Keep it in your account; Medium or Pro plan.'],
+    // 4 step 01 (phase 1, Tema): a new book, its theme and title
+    ['gd-s1', head('04', 1) + step('01', 'Langkah pertama', 'Step one', 'Tema dan judul', 'Theme and title',
+      'Buka Buat Buku, tekan Buku baru, lalu tulis tema bukunya. Judul dan subjudul bisa diketik sendiri, atau tekan Generate.',
+      'Open Make a Book, press New book and write the book theme. Type the title and subtitle yourself, or press Generate.')
+      + bk(['book-new-a', 'book-new-b'], [{i: [27.7, 16.7, 1.7, 11.8, 43.3, 7.6]}, {i: [81.3, 66.7, 64.5, 46.1, 28, 31.7]}])
+      + trio([['bulb', 'Tulis temanya', 'Write the theme', 'Sebut pembaca dan jumlah babnya.', 'Say who reads it and how many chapters.'],
+        ['title', 'Judul', 'Title', 'Ketik sendiri, atau Generate.', 'Type it, or Generate.'],
+        ['list', 'Empat tahap', 'Four steps', 'Tema, Bab, Sampul, Cetak di bagian atas.', 'Theme, Chapters, Cover, Print at the top.']]) + footBook],
+    // 5 step 02: the reading source, then Generate makes the outline
+    ['gd-s2', head('05', 1) + step('02', 'Langkah kedua', 'Step two', 'Sumber, lalu Generate', 'Sources, then Generate',
+      'Unggah PDF referensi atau cari literatur bila ada, pilih gaya penulisan dan jumlah bab, lalu tekan Generate.',
+      'Add reference PDFs or find literature if you like, choose the writing style and number of chapters, then press Generate.')
+      + bk(['book-src-a', 'book-src-b'], [{i: [29.3, 63.3, 8, 57.1, 35.5, 9.6], e: [29.7, 63.3, 8, 57.1, 36.1, 9.6]}, {i: [51.2, 86.2, 5.7, 78.5, 75.8, 11.8], e: [51.2, 89.8, 5.7, 82.1, 75.8, 11.8]}])
+      + trio([['file', 'Unggah PDF', 'Upload PDFs', 'Isi buku mengikuti referensi Anda.', 'The book follows your references.'],
+        ['search', 'Cari literatur', 'Find literature', 'Cari artikel dan buku untuk jadi sumber.', 'Search articles and books to use as sources.'],
+        ['pen', 'Gaya tulisan', 'Writing style', 'Populer, akademik, naratif, dan lainnya.', 'Popular, academic, narrative and more.']]) + footBook],
+    // 6 step 03 (phase 2, Bab): the outline; a chapter opened with the pencil
+    ['gd-s3', head('06', 1) + step('03', 'Langkah ketiga', 'Step three', 'Atur outline per bab', 'Shape the chapters',
+      'Daftar bab muncul. Tekan ikon pensil untuk mengisi yang dibahas dan sub babnya, lalu tekan Save.',
+      'The chapter list appears. Press the pencil to fill in what a chapter covers and its sub chapters, then press Save.')
+      + bk(['book-out-a', 'book-out-b', 'book-out-c'], [{i: [61.3, 53.6, 56.7, 47, 7.6, 10.1]}, {i: [85.7, 63.3, 76, 57.9, 16.2, 8.3]}])
+      + trio([['spark', 'Yang dibahas', 'What it covers', 'Ketik, atau tekan Generate.', 'Type it, or press Generate.'],
+        ['list', 'Sub bab', 'Sub chapters', 'Masing-masing bisa diberi deskripsi.', 'Each can have its own description.'],
+        ['plus', 'Tambah atau hapus', 'Add or delete', '+ Add menambah bab, × menghapusnya.', '+ Add adds a chapter, × deletes it.']]) + footBook],
+    // 7 step 04: Generate on a chapter (Selesai), its text in Edit teks
+    ['gd-s4', head('07', 1) + step('04', 'Langkah keempat', 'Step four', 'Tulis tiap bab', 'Write each chapter',
+      'Tekan Generate di tiap bab. Bab yang jadi ditandai Selesai, dan isinya bisa diubah di Edit teks.',
+      'Press Generate on each chapter. A finished chapter is marked Done and you can change its text in Edit text.')
+      + bk(['book-wr-a', 'book-wr-b', 'book-wr-c'], [{i: [76.7, 53.4, 65.7, 47.2, 18.3, 9.6]}, {i: [63.1, 62.2, 18.4, 59.3, 74.5, 4.5]}])
+      + trio([['pen', 'Edit teks', 'Edit text', 'Tebal, miring, daftar, dan gambar.', 'Bold, italic, lists and pictures.'],
+        ['layout', 'Halaman', 'Pages', 'Halaman seperti buku jadinya.', 'The pages as the finished book.'],
+        ['chat', 'Bagikan', 'Share', 'Kerjakan satu buku bersama tim.', 'Work on one book as a team.']]) + footBook],
+    // 8 step 05 (phase 3, Sampul): the covers and the book's parts
+    ['gd-s5', head('08', 1) + step('05', 'Langkah kelima', 'Step five', 'Pasang sampul', 'Add the covers',
+      'Klik Sampul depan dan Sampul belakang untuk memasang gambar. Atur kelengkapan bukunya, lalu tekan Save.',
+      'Click Front cover and Back cover to add pictures. Set up the book’s other parts, then press Save.')
+      + bk(['book-ed-a', 'book-ed-b'], [{i: [73.7, 62.4, 48.5, 10.9, 42, 79.2]}, {i: [31.5, 62.4, 6.3, 10.9, 42, 79.2]}])
+      + trio([['photo', 'Gambar sampul', 'Cover pictures', 'Gambar tegak (A4) paling pas.', 'Portrait (A4) pictures fit best.'],
+        ['book', 'Sisi buku', 'Spine', 'Tebalnya dihitung dari jumlah halaman.', 'Its width follows the page count.'],
+        ['pen', 'Kata Pengantar', 'Preface', 'Tulis dengan Generate, plus Daftar Isi.', 'Write it with Generate, plus Contents.']]) + footBook],
+    // 9 step 06 (phase 4, Cetak): print files, then Jadikan Flipbook
+    ['gd-s6', head('09', 1) + step('06', 'Langkah keenam', 'Step six', 'Cetak dan flipbook', 'Print and flipbook',
+      'Unduh PDF isi dan PDF sampul untuk percetakan, atau tekan Jadikan Flipbook agar bukunya siap dibalik.',
+      'Download the inside and cover PDFs for the printer, or press Make this document a flipbook to turn its pages.')
+      + bk(['book-fb-a', 'book-fb-b', 'book-fb-c'], [{i: [20.8, 63.3, 8, 57.1, 21.3, 9.6], e: [25.8, 63.3, 8, 57.1, 29.7, 9.6]}, {i: [42.7, 96.7, 38.1, 94.6, 7.7, 3.2], e: [42.5, 96.7, 38.1, 94.6, 7.4, 3.2]}])
+      + trio([['file', 'PDF cetak', 'Print PDFs', 'Isi buku dan sampul terpisah.', 'The inside and the cover apart.'],
+        ['tag', 'Data penerbit', 'Publisher', 'Jadi halaman hak cipta di buku.', 'Becomes the copyright page.'],
         ['link', 'Bagikan tautan', 'Share the link', 'Tombol Bagikan di flipbook.', 'The Share button in the flipbook.']]) + footBook],
     // 10 tips: a specific idea types itself in, then its details
     ['gd-tips gd-tk', head('10', 1) + step('', 'Tips', 'Tips', 'Buku yang enak dibaca', 'A book worth reading',
       'Empat kebiasaan kecil supaya hasilnya rapi.', 'Four small habits for a tidy result.')
-      + '<div class="gd-art tk-art" aria-hidden="true"><span class="tk-box">' + T('small', 'Ingin membuat karya tentang apa?', 'What would you like to create?')
+      + '<div class="gd-art tk-art" aria-hidden="true"><span class="tk-box">' + T('small', 'Tulis tema bukunya', 'Write the book theme')
       + '<span class="tk-txt">' + T('span', 'Panduan wisata Yogyakarta untuk pemula, 6 bab', 'A beginner travel guide to Yogyakarta, 6 chapters') + '</span>'
       + '<span class="tk-chips">' + T('em', '6 bab', '6 chapters') + T('em', 'Populer, mudah dipahami', 'Popular nonfiction') + T('em', '+ PDF referensi', '+ reference PDF') + '</span></span>'
       + '<span class="tp-ok">✓</span></div>'

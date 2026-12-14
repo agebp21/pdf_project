@@ -384,12 +384,12 @@
   }
 
   async function extractOcrPage(index){
-    setStatus(`OCR halaman ${index+1}: membaca teks dari gambar…`);
+    setStatus(`Halaman ${index+1}: membaca teks dari gambar…`);
     const page=await pdfDoc.getPage(index+1),base=page.getViewport({scale:1}),viewport=page.getViewport({scale:2200/Math.max(base.width,base.height)});
     const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
     try{
       await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
-      const lines=await AnimationOCR.read(canvas,event=>{if(event.status==='recognizing text')setStatus(`OCR halaman ${index+1}: ${Math.round((event.progress||0)*100)}%`);});
+      const lines=await AnimationOCR.read(canvas,event=>{if(event.status==='recognizing text')setStatus(`Halaman ${index+1}: membaca teks ${Math.round((event.progress||0)*100)}%`);});
       const boxes=lines.flatMap(line=>line.words.length?line.words:[line.bbox]);
       const colors=AnimationOCR.repair(canvas,boxes);let colorIndex=0;
       const elements=lines.map(line=>{
@@ -398,12 +398,12 @@
         el.style.color=colors[colorIndex]||'#222222';colorIndex+=line.words.length||1;el.style.fontSize=(b.y1-b.y0)/canvas.height/.033*18;
         return el;
       });
-      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.94));if(!blob)throw Error('Background OCR gagal dibuat.');
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.94));if(!blob)throw Error('Latar halaman gagal dibuat.');
       const old=getEls(index),manual=old.filter(el=>!el.isExtracted&&!el.isExtractedImage&&!el.isPdfZone);
       pages[index]={elements:[...elements.map(el=>old.find(previous=>previous.isOcr&&previous.sourceText===el.sourceText&&Math.abs(previous.sourceX-el.sourceX)<.5&&Math.abs(previous.sourceY-el.sourceY)<.5)||el),...manual]};
       if(imageUrls[index]!==originalImageUrls[index])URL.revokeObjectURL(imageUrls[index]);
       imageUrls[index]=elements.length?URL.createObjectURL(blob):originalImageUrls[index];
-      extractionResults[index]={empty:!elements.length,message:elements.length?`Halaman ${index+1}: ${elements.length} baris OCR menjadi teks editable. Periksa ejaan dan background; hasil OCR adalah perkiraan. Grafis lain bisa dipisahkan dengan pilih area.`:`Halaman ${index+1}: OCR selesai, tidak menemukan teks. Gunakan Pisahkan area gambar/logo untuk grafis.`};
+      extractionResults[index]={empty:!elements.length,message:elements.length?`Halaman ${index+1}: ${elements.length} baris menjadi teks editable. Periksa ejaan dan background; hasil OCR adalah perkiraan. Grafis lain bisa dipisahkan dengan pilih area.`:`Halaman ${index+1}: selesai dibaca, tidak menemukan teks. Gunakan Pisahkan area gambar/logo untuk grafis.`};
       if(index===currentPage){updateEditorImage();renderStage();}updateStrip();setStatus(extractionResults[index].message);
     }finally{canvas.width=canvas.height=0;page.cleanup();}
   }

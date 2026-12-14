@@ -261,6 +261,7 @@
   }
   async function ocrPage(i) {
     const pg = st.pages[i];
+    if (reading.has(pg)) return status(L('Wait a moment: the words of this page are still being read.', 'Tunggu sebentar, teks halaman ini masih dibaca.'));
     if (pg.edited && !confirm(L('Reading the text starts this page over (its changes go). Continue?', 'Membaca teks akan mengulang halaman ini (perubahannya hilang). Lanjutkan?'))) return;
     Object.assign(pg, fresh(), { forceOcr: true });
     await go(i);
@@ -432,13 +433,84 @@
       }
     } finally { measure.remove(); }
   }
+  // A block of an opened PDF inside a table (ruled cells, a box, one-line pieces side by side) keeps its place and
+  // its type gets smaller as more is typed. Any other text keeps its size and, like in Word, pushes what is under it
+  // down and on to the next page (owner, 14 Dec 2026).
+  function inTable(el, pg) {
+    const line = el.fontSize * (el.lineHeight || C.LINE), cy = el.y + line / 2, cx = el.x + el.w / 2;
+    const rects = pg.elements.filter(o => o.type === 'rect');
+    if (rects.some(r => r.h > line * 0.8 && r.w * r.h < 0.4 && cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h)) return true;      // a box around the words
+    const beside = o => o !== el && o.type === 'text' && o.y < el.y + el.h && o.y + o.h > el.y && (o.x >= el.x + el.w || o.x + o.w <= el.x);
+    const across = r => r.h < 0.006 && r.x <= cx && r.x + r.w >= cx;
+    const ruled = rects.some(r => across(r) && r.y <= el.y + 0.004 && el.y - r.y < line * 2) && rects.some(r => across(r) && r.y >= cy && r.y - el.y - el.h < line * 2);
+    if (ruled && (pg.elements.some(beside) || rects.some(r => r.w < 0.006 && r.y <= cy && r.y + r.h >= cy))) return true;
+    return !!el.fixedSingleLine && pg.elements.some(o => beside(o) && o.fixedSingleLine && Math.abs(o.y - el.y) < line * 0.4);      // columns without rules
+  }
+  function freeText(el, pg) {
+    const others = pg.elements.filter(o => o !== el && !o.pin), texts = others.filter(o => o.type === 'text');
+    const wide = texts.filter(o => Math.abs(o.x - el.x) < 0.03 && !o.fit && !o.fixedSingleLine), line = el.fontSize * (el.lineHeight || C.LINE);
+    // where its lines wrap: the text column it is in, else a right margin as wide as the left one
+    let edge = wide.length ? Math.max(...wide.map(o => o.x + o.w)) : Math.max(1 - Math.min(el.x, ...texts.map(o => o.x)), ...texts.map(o => o.x + o.w));
+    for (const o of others) if (o.type !== 'rect' && o.x >= el.x + el.w - 0.005 && o.y < el.y + line && o.y + line > el.y) edge = Math.min(edge, o.x - 0.008);      // what stands to its right
+    // a one-line piece gets the whole column, so it goes on like a line in Word instead of piling up in its own narrow box
+    if ((el.fixedSingleLine || el.fit) && (el.align || 'left') === 'left') { el.w = Math.max(el.w, Math.min(0.98, edge) - el.x); el.fit = false; }
+    el.fixedLayout = false; el.loose = true; delete el.fixedWidth; delete el.fixedSingleLine;
+  }
   function refitFixedTexts() {
     const pg = page(); if (!pg || !pg.ready) return;
     const rect = $('#pe-stage').getBoundingClientRect();
     fitImportedText(pg.elements.filter(el => el.type === 'text' && el.fixedLayout), pg.elements, rect.width, rect.height);
   }
 
-  async function prepare(pg) {
+  // A scanned page shows at once and can be worked on; its words are read behind it and become
+  // editable when the reading is done (owner, 14 Dec 2026).
+  const opening = new WeakMap(), reading = new WeakMap();
+  let ocrTurn = Promise.resolve();                                        // one engine: one page at a time
+  const stillReading = () => reading.has(page()) && (status(L('Wait a moment: the words of this page are still being read.', 'Tunggu sebentar, teks halaman ini masih dibaca.')), true);
+  function openPage(pg) {
+    if (!opening.has(pg)) opening.set(pg, new Promise((ok, fail) => {
+      const work = { ...pg, ready: false, elements: [] };
+      let early = false;
+      const done = prepare(work, url => {
+        early = true;
+        if (!pg.unread) Object.assign(pg, { bg: url, original: url, initialBg: url, elements: [], initial: '[]', layered: false, ready: true, unread: true });
+        reading.set(pg, done); ok();
+      });
+      done.then(() => {
+        if (early) { reading.delete(pg); addWords(pg, work); } else { Object.assign(pg, work); ok(); }
+        opening.delete(pg);
+      }, e => {
+        reading.delete(pg); opening.delete(pg);
+        if (!early) return fail(e);
+        if (page() === pg) { $('#pe-ocr-loading')?.classList.remove('on'); status(L('The words could not be read: ', 'Teks tidak bisa dibaca: ') + (e.message || e)); }
+      });
+    }));
+    return opening.get(pg);
+  }
+  // The words join the page they were read from, under whatever was added meanwhile.
+  function addWords(pg, work) {
+    if (!st.pages.includes(pg)) return;
+    const old = pg.bg, words = work.elements;
+    Object.assign(pg, { layered: work.layered, bg: work.bg, original: work.original, initialBg: work.initialBg, initial: work.initial,
+      elements: [...words, ...pg.elements], unread: false, pinned: false, band: null });
+    sheets.delete(pg);
+    if (pg === page()) {
+      const join = json => { const o = JSON.parse(json); o.e = [...words, ...o.e]; if (o.bg === old) o.bg = pg.bg; return JSON.stringify(o); };
+      st.past = st.past.map(join); st.future = st.future.map(join);       // undo must not take the words away
+      // put in place, not redrawn: a block being typed in keeps its cursor
+      const stage = $('#pe-stage'), bg = stage.querySelector('.pe-bg');
+      if (bg) {
+        bg.src = pg.bg; const next = bg.nextSibling;
+        for (const el of words) stage.insertBefore(build(el), el.under ? bg : next);
+      }
+      stage.querySelector('#pe-ocr-loading')?.classList.remove('on', 'side');
+      pinFooters(pg); pg.band = bandOf(pg);
+      status(L('Click any text to type. Drag pictures to move them.', 'Klik teks mana saja untuk mengetik. Seret gambar untuk memindahkan.'));
+    } else layoutDesk();
+    renderThumbs(); statusBar(); if (pg.edited) markDirty();
+  }
+
+  async function prepare(pg, early) {
     if (pg.ready) return;
     const p = await st.pdf.getPage(pg.index + 1), base = p.getViewport({ scale: 1 });
     const scale = Math.min(3, 1700 / Math.max(base.width, base.height)), vp = p.getViewport({ scale });
@@ -493,11 +565,15 @@
     // "Read the text (OCR)" on a page that has text too (a poster, a photo with words on it):
     // the page is read as a picture; lines the PDF already gave are not taken twice.
     if (scanned || pg.forceOcr) {
-      status(L('Reading the text (OCR)…', 'Membaca teks (OCR)…'));
-      ocrBusy(true);
+      const behind = scanned && !pg.forceOcr && early;                    // the page is on show while it is read
+      if (behind) early(canvas.toDataURL('image/jpeg', 0.9));
+      else { status(L('Reading the text…', 'Membaca teks…')); ocrBusy(true); }
       let found;
-      try { found = await AnimationOCR.read(canvas, e => { if (e.status === 'recognizing text') status(L('OCR ', 'OCR ') + Math.round((e.progress || 0) * 100) + '%'); }); }
-      finally { ocrBusy(false); }
+      const said = e => { if (e.status === 'recognizing text') status(L('Reading the words… ', 'Membaca teks… ') + Math.round((e.progress || 0) * 100) + '%' + (behind ? L(' · the page can be used already', ' · halaman sudah bisa dipakai') : '')); };
+      const turn = ocrTurn.catch(() => {}).then(() => AnimationOCR.read(canvas, said));
+      ocrTurn = turn;
+      try { found = await turn; }
+      finally { if (!behind) ocrBusy(false); }
       const read = found.filter(l => goodLine(l) && l.confidence >= (scanned ? 75 : 60))
         .map(l => ({ text: C.clean(l.text), x: l.bbox.x0, y: l.bbox.y0, w: l.bbox.x1 - l.bbox.x0, h: l.bbox.y1 - l.bbox.y0, size: ocrSize(l.text, l.bbox.y1 - l.bbox.y0), family: 'sans', ocr: true }));
       const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)) / Math.max(1, Math.min(a.w * a.h, b.w * b.h));
@@ -640,7 +716,12 @@
     stage.innerHTML = '<div class="pe-ocr-loading on" id="pe-ocr-loading" aria-label="' + L('Preparing this page', 'Menyiapkan halaman ini') + '"></div>';
     sizeStage(); layoutDesk();
     if (scroll) stage.scrollIntoView({ block: 'start', behavior: 'instant' });
-    try { await prepare(page()); status(L('Click any text to type. Drag pictures to move them.', 'Klik teks mana saja untuk mengetik. Seret gambar untuk memindahkan.')); }
+    const pg = page();
+    try {
+      if (pg.forceOcr && !pg.ready) await prepare(pg);
+      else if (!pg.ready || pg.unread && !reading.has(pg)) await openPage(pg);
+      status(reading.has(pg) ? L('Reading the words… · the page can be used already', 'Membaca teks… · halaman sudah bisa dipakai') : L('Click any text to type. Drag pictures to move them.', 'Klik teks mana saja untuk mengetik. Seret gambar untuk memindahkan.'));
+    }
     catch (e) { status(L('This page could not be prepared: ', 'Halaman ini tidak bisa disiapkan: ') + (e.message || e)); }
     if (st.cur === i) { render(); caretOnBlank(); }
   }
@@ -713,7 +794,8 @@
     for (const el of pg.elements) if (el.under) stage.append(build(el));
     const bg = document.createElement('img'); bg.className = 'pe-bg'; bg.src = pg.bg; bg.alt = ''; stage.append(bg);
     for (const el of pg.elements) if (!el.under) stage.append(build(el));
-    const busy = document.createElement('div'); busy.id = 'pe-ocr-loading'; busy.className = 'pe-ocr-loading'; busy.setAttribute('aria-label', L('OCR is running', 'OCR sedang berjalan')); stage.append(busy);
+    const busy = document.createElement('div'); busy.id = 'pe-ocr-loading'; busy.className = 'pe-ocr-loading'; busy.setAttribute('aria-label', L('Reading the text', 'Sedang membaca teks')); stage.append(busy);
+    if (reading.has(pg)) busy.classList.add('on', 'side');
     // Where its text may run, as the page first shows (before anything was typed).
     if (!pg.band && !isTyped(pg) && !pg.spill) { pinFooters(pg); pg.band = bandOf(pg); }
     // A selected picture under the design keeps its place in the layers; its frame
@@ -783,6 +865,7 @@
       t.addEventListener('input', () => {
         if (replaying) return;
         syncText(el, t); touched(true); statusBar(); clearTimeout(thumbTimer); thumbTimer = setTimeout(renderThumbs, 700);
+        if (el.fixedLayout && !inTable(el, page())) { freeText(el, page()); styleText(t, el); place(div, el); }
         if (el.fixedLayout) {
           const rect = $('#pe-stage').getBoundingClientRect();
           fitImportedText([el], page().elements, rect.width, rect.height);
@@ -1005,7 +1088,7 @@
     commitTyping();
     if (!(await mayTake(saveDocx))) return;
     try {
-      for (const [i, pg] of st.pages.entries()) if (!pg.ready) { status(L(`Reading page ${i + 1} of ${st.pages.length}…`, `Membaca halaman ${i + 1} dari ${st.pages.length}…`)); await prepare(pg); }
+      for (const [i, pg] of st.pages.entries()) if (!pg.ready || pg.unread) { status(L(`Reading page ${i + 1} of ${st.pages.length}…`, `Membaca halaman ${i + 1} dari ${st.pages.length}…`)); await (pg.ready ? openPage(pg).then(() => reading.get(pg)) : prepare(pg)); }
       status(L('Building the Word file…', 'Menyusun file Word…'));
       if (!window.JSZip) await script('assets/vendor/jszip.min.js');
       if (!window.EditorDocx) await script('assets/editor-docx.js');
@@ -1053,7 +1136,7 @@
   }
   async function pack() {
     const head = { v: 1, name: st.name, margin: st.margin || 72, savedAs: !!st.savedAs, savedAt: Date.now(),
-      pages: st.pages.map(pg => pg.ready ? { size: pg.size, blank: !!pg.blank, auto: !!pg.auto, spill: !!pg.spill, pinned: !!pg.pinned, band: pg.band, ready: true, edited: !!pg.edited, layered: !!pg.layered,
+      pages: st.pages.map(pg => pg.ready ? { size: pg.size, blank: !!pg.blank, auto: !!pg.auto, spill: !!pg.spill, pinned: !!pg.pinned, band: pg.band, ready: true, edited: !!pg.edited, layered: !!pg.layered, unread: !!pg.unread,
         elements: pg.elements, bg: pg.bg, original: pg.original, initial: pg.initial, initialBg: pg.initialBg } : { size: pg.size, blank: !!pg.blank }) };
     const json = new TextEncoder().encode(JSON.stringify(head)), len = new Uint8Array(4);
     new DataView(len.buffer).setUint32(0, json.length);
@@ -1389,10 +1472,10 @@
       let bottom = null;
       for (const it of items) {
         const row = rows.length && rows[rows.length - 1];
-        if (row && row.k === k && Math.abs(it.y - row.top) < 0.004) { row.items.push(it); continue; }
+        if (row && row.k === k && Math.abs(it.y - row.top) < 0.004) { row.items.push(it); bottom = Math.max(bottom, it.y + it.h); continue; }      // (a tall piece of the row counts too)
         const gap = bottom === null ? (k === 0 ? it.y : (it.e.flowGap || 0)) : it.y - bottom;
         rows.push({ k, top: it.y, gap, items: [it] });
-        bottom = Math.max(bottom === null ? -Infinity : bottom, ...rows.filter(x => x.k === k).flatMap(x => x.items.map(o => o.y + o.h)));
+        bottom = Math.max(bottom === null ? -Infinity : bottom, it.y + it.h);
       }
     });
     // A block's text cut over two pages becomes one block again (it is cut afresh below).
@@ -1504,7 +1587,8 @@
     const H = stageH(), d = (t.getBoundingClientRect().height - h0) / H;
     if (!h0 || Math.abs(d) < 0.5 / H) { grow(div, el); return; }
     pinFooters(page());
-    const bottom = el.y + h0 / H, below = els().filter(o => o !== el && !o.pin && o.y >= bottom - 0.002);
+    // (the lines of an opened PDF sit closer than the editor draws them: what starts just inside the block is below it too)
+    const bottom = el.y + h0 / H, below = els().filter(o => o !== el && !o.pin && o.y >= bottom - 0.002 - (el.loose ? el.fontSize * 0.6 : 0));
     const apart = o => o.x >= el.x + el.w || o.x + o.w <= el.x;
     const beside = els().filter(p => p !== el && apart(p) && p.y < bottom && p.y + p.h > el.y);
     const parallel = o => apart(o) && beside.some(p => p.x < o.x + o.w && p.x + p.w > o.x);
@@ -1908,6 +1992,7 @@
     addEventListener('pointermove', move); addEventListener('pointerup', up);
   }
   async function ocrArea(b) {
+    if (stillReading()) return;
     const pg = page(), orig = await loadImg(pg.original), W = orig.naturalWidth, H = orig.naturalHeight;
     const x0 = Math.round(b.x * W), y0 = Math.round(b.y * H), cw = Math.max(1, Math.round(b.w * W)), ch = Math.max(1, Math.round(b.h * H));
     const crop = Object.assign(document.createElement('canvas'), { width: cw, height: ch }), cg = crop.getContext('2d', { willReadFrequently: true });
@@ -1915,10 +2000,10 @@
     const f = Math.min(3, Math.max(1, 1400 / Math.max(cw, ch)));          // small words read better larger
     const big = Object.assign(document.createElement('canvas'), { width: Math.round(cw * f), height: Math.round(ch * f) });
     big.getContext('2d').drawImage(crop, 0, 0, big.width, big.height);
-    status(L('Reading the text (OCR)…', 'Membaca teks (OCR)…'));
+    status(L('Reading the text…', 'Membaca teks…'));
     ocrBusy(true);
     let found;
-    try { found = (await AnimationOCR.read(big, e => { if (e.status === 'recognizing text') status('OCR ' + Math.round((e.progress || 0) * 100) + '%'); })); }
+    try { found = (await AnimationOCR.read(big, e => { if (e.status === 'recognizing text') status(L('Reading the text… ', 'Membaca teks… ') + Math.round((e.progress || 0) * 100) + '%'); })); }
     finally { ocrBusy(false); }
     found = found.filter(goodLine);
     big.width = 0;
@@ -1938,6 +2023,7 @@
     status(L(`${found.length} line(s) read: click to edit them, change font or size from the toolbar.`, `${found.length} baris terbaca: klik untuk mengedit, ganti font atau ukuran dari toolbar.`));
   }
   async function cutArea(b) {
+    if (stillReading()) return;
     const pg = page(), orig = await loadImg(pg.original), bg = await loadImg(pg.bg);
     const W = orig.naturalWidth, H = orig.naturalHeight, px = { x0: b.x * W, y0: b.y * H, x1: (b.x + b.w) * W, y1: (b.y + b.h) * H };
     const crop = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(px.x1 - px.x0)), height: Math.max(1, Math.round(px.y1 - px.y0)) });

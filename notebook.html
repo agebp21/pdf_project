@@ -1284,7 +1284,7 @@
         <button id="to-editor" class="clay-btn clay-btn-ghost" type="button" data-ico="edit" data-en="Edit this PDF">Edit PDF ini</button>
       </div>
       <p id="load-status" class="status" role="status"></p>
-      <button id="ocr-stop" class="ocr-stop" type="button" hidden data-en="Stop OCR (keep the pages read)">Hentikan OCR (simpan halaman yang sudah terbaca)</button>
+      <button id="ocr-stop" class="ocr-stop" type="button" hidden data-en="Stop reading (keep the pages read)">Berhenti membaca (simpan halaman yang sudah terbaca)</button>
     </aside>
     <section class="viewer" aria-label="Hasil" data-en-aria="Results">
       <div class="viewer-top">
@@ -5758,8 +5758,8 @@ window.addEventListener('DOMContentLoaded', () => {
   async function ocrPages(pdf, text, thin, background) {
     const run = ++ocrRun;
     ocrStop = false;
-    status('#load-status', background ? L(`Checking ${thin.length} pages without text in the background (OCR)…`, `Memeriksa ${thin.length} halaman tanpa teks di latar belakang (OCR)…`)
-                                      : L('Scanned PDF: loading the OCR engine…', 'PDF hasil scan: memuat mesin OCR…'));
+    status('#load-status', background ? L(`Checking ${thin.length} pages without text in the background…`, `Memeriksa ${thin.length} halaman tanpa teks di latar belakang…`)
+                                      : L('Scanned PDF: preparing the text reader…', 'PDF hasil scan: menyiapkan pembaca teks…'));
     const pool = await OcrEngine.pool({langs: 'ind+eng'});
     $('#ocr-stop').hidden = false;
     const started = Date.now();
@@ -5767,8 +5767,8 @@ window.addEventListener('DOMContentLoaded', () => {
     const tick = () => {
       if (run !== ocrRun) return;                     // another document was opened meanwhile
       const left = thin.length - done, per = done ? (Date.now() - started) / done : 0, min = Math.max(1, Math.ceil(per * left / 60000));
-      status('#load-status', (background ? L(`Checking pages without text in the background (OCR) ${done} / ${thin.length}`, `Memeriksa halaman tanpa teks di latar belakang (OCR) ${done} / ${thin.length}`)
-                                         : L(`Scanned PDF: reading the text (OCR) ${done} / ${thin.length} pages`, `PDF hasil scan: membaca teks (OCR) ${done} / ${thin.length} halaman`))
+      status('#load-status', (background ? L(`Checking pages without text in the background ${done} / ${thin.length}`, `Memeriksa halaman tanpa teks di latar belakang ${done} / ${thin.length}`)
+                                         : L(`Scanned PDF: reading the text ${done} / ${thin.length} pages`, `PDF hasil scan: membaca teks ${done} / ${thin.length} halaman`))
         + (done && left ? L(` · about ${min} min left`, ` · sekitar ${min} menit lagi`) : ''));
     };
     const read = async i => {
@@ -5824,12 +5824,12 @@ window.addEventListener('DOMContentLoaded', () => {
     const words = allText(source).split(/\s+/).filter(Boolean).length;
     source.lang = FlipbookSpeech.lang(allText(source).slice(0, 20000));
     source.meta = L(`${source.pages} pages · ${words.toLocaleString('en-US')} words · ${NAMES[source.lang]}`, `${source.pages} halaman · ${words.toLocaleString('id-ID')} kata · ${NAMES[source.lang]}`)
-      + (ocred ? L(` · ${ocred} pages read with OCR`, ` · ${ocred} halaman dibaca OCR`) : '');
+      + (ocred ? L(` · ${ocred} pages read from pictures`, ` · ${ocred} halaman dibaca dari gambar`) : '');
     const row = document.querySelector(`.src-meta[data-src="${source.id}"]`);
     if (row) row.textContent = source.meta;
     if (doc === source) {
       $('#doc-meta').textContent = L(`${source.pages} pages · ${words.toLocaleString('en-US')} words · ${NAMES[source.lang]}`, `${source.pages} halaman · ${words.toLocaleString('id-ID')} kata · ${NAMES[source.lang]}`)
-        + (ocred ? L(` · ${ocred} pages read with OCR`, ` · ${ocred} halaman dibaca OCR`) : '');
+        + (ocred ? L(` · ${ocred} pages read from pictures`, ` · ${ocred} halaman dibaca dari gambar`) : '');
     }
     return words;
   }
@@ -5891,7 +5891,7 @@ window.addEventListener('DOMContentLoaded', () => {
       if (!thin.length) source.ocrDone = true;
       if (thin.length) {
         try { ocred = await queueOcr(() => ocrPages(pdf, text, thin, false)); }
-        catch (cause) { if (doc === source) status('#load-status', L('OCR could not run: ', 'OCR gagal dijalankan: ') + cause.message, true); }
+        catch (cause) { if (doc === source) status('#load-status', L('The text could not be read: ', 'Teks tidak bisa dibaca: ') + cause.message, true); }
       }
       await pdf.destroy();
       source.ocrDone = true; source.ocred = ocred;
@@ -5901,11 +5901,11 @@ window.addEventListener('DOMContentLoaded', () => {
       if (words < 40) {
         source.status = L('No text', 'Tanpa teks'); renderSources();
         $('#overview-wait').textContent = L('No readable text was found in this source.', 'Tidak ada teks yang terbaca dari sumber ini.');
-        if (doc === source) status('#load-status', L('No readable text was found in this PDF, even with OCR (a photo or a drawing?).', 'Tidak ada teks yang terbaca di PDF ini, bahkan dengan OCR (foto atau gambar?).'), true);
+        if (doc === source) status('#load-status', L('No readable text was found in this PDF, even after reading the pictures (a photo or a drawing?).', 'Tidak ada teks yang terbaca di PDF ini, bahkan sesudah gambarnya dibaca (foto atau gambar?).'), true);
         return;
       }
       renderSources();
-      if (doc === source) status('#load-status', ocred ? L(`Text read with OCR from ${ocred} scanned pages — results may need a quick check.`, `Teks dari ${ocred} halaman scan dibaca dengan OCR — hasilnya mungkin perlu dicek sekilas.`) : '');
+      if (doc === source) status('#load-status', ocred ? L(`Text read from ${ocred} scanned pages — results may need a quick check.`, `Teks dari ${ocred} halaman scan sudah dibaca — hasilnya mungkin perlu dicek sekilas.`) : '');
       remember(); scheduleAutoSummary();
     } catch (cause) {
       source.status = L('Failed', 'Gagal'); renderSources();
@@ -5920,9 +5920,9 @@ window.addEventListener('DOMContentLoaded', () => {
       source.ocred = (source.ocred || 0) + ocred;
       docReady(source, source.ocred);
       source.status = ''; renderSources();
-      if (doc === source) status('#load-status', ocred ? L(`Text of ${ocred} scanned pages added (OCR) — summaries made from now on include it.`, `Teks ${ocred} halaman scan sudah ditambahkan (OCR) — ringkasan berikutnya ikut memuatnya.`) : '');
+      if (doc === source) status('#load-status', ocred ? L(`Text of ${ocred} scanned pages added — summaries made from now on include it.`, `Teks ${ocred} halaman scan sudah ditambahkan — ringkasan berikutnya ikut memuatnya.`) : '');
       remember();
-    }).catch(cause => { if (doc === source) status('#load-status', L('OCR could not run: ', 'OCR gagal dijalankan: ') + cause.message, true); })
+    }).catch(cause => { if (doc === source) status('#load-status', L('The text could not be read: ', 'Teks tidak bisa dibaca: ') + cause.message, true); })
       .finally(() => pdf.destroy());
   }
   // ---------- Sources panel: the list, opening one into the viewer, removing one.

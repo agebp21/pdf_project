@@ -32,7 +32,7 @@ const {JSDOM} = require('../.build/qa-runtime/node_modules/jsdom');
   language = 'en'; w.document.dispatchEvent(new w.Event('langchange'));
   assert.equal(w.document.querySelector('.hh-sample[data-sample=magazine] b').textContent,'Featured Menu');
   assert.equal(w.document.querySelector('.hh-sample[data-sample=custom-abcdefabcdefabcdefabcdef] b').textContent,'Uploaded PDF');
-  assert.equal(w.document.querySelector('.hh-sample[data-sample=travel] b').textContent,'Book');
+  assert.equal(w.document.querySelector('.hh-sample[data-sample=travel] b').textContent,'Make a Book');
   language = 'id'; w.document.dispatchEvent(new w.Event('langchange'));
   assert.equal(pageCount,12);assert.equal(w.document.querySelectorAll('.hh-catalog-page').length,12);
   assert.equal(w.document.querySelectorAll('.hh-sample-back').length,0,'PDF final page is the back cover');

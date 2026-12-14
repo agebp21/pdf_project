@@ -100,8 +100,8 @@ async function main(){
  assert.equal(w.document.querySelectorAll('.ae-strip-btn').length,1,w.document.querySelector('#ae-error').textContent);assert.match(w.document.querySelector('#ae-status').textContent,/1 halaman siap/);
  assert.ok(w.document.querySelector('#ae-inspector').classList.contains('hidden'),'new document clears stale inspector');
  w.document.querySelector('#ae-load-page').click();await wait(()=>!w.document.querySelector('#ae-load-page').disabled,'image zones');
- assert.match(w.document.querySelector('#ae-action-status').textContent,/OCR selesai/,'image feedback stays visible');
- assert.match(w.document.querySelector('#ae-action-status').textContent,/OCR/,'raster-only page explains missing OCR capability');
+ assert.match(w.document.querySelector('#ae-action-status').textContent,/selesai dibaca/,'image feedback stays visible');
+ assert.match(w.document.querySelector('#ae-action-status').textContent,/tidak menemukan teks/,'raster-only page explains that no text was found');
  assert.equal(w.document.querySelector('.ae-page-hint'),null,'completed empty extraction must not keep prompting to load');
  w.document.querySelector('#ae-add-text').click();
  assert.equal(w.document.querySelector('#ae-inspector').classList.contains('hidden'),false);
