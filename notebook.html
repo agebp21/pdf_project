@@ -324,7 +324,7 @@
   .refs-list .ref-cite.readable:hover{color:#1E5A36}
   .refs-list .ref-cite.readable:focus-visible{outline:3px solid #A3C98A;outline-offset:2px}
   /* Split with the e-book, book mode (owner, 3 Dec 2026): the form on the left, the pages / text on the right */
-  .book-split{display:grid;grid-template-columns:minmax(0,var(--split-l,1fr)) 20px minmax(0,var(--split-r,1.05fr));row-gap:20px;align-items:start}
+  .book-split{display:grid;grid-template-columns:minmax(0,var(--split-l,1fr)) 20px minmax(300px,var(--split-r,1.05fr));row-gap:20px;align-items:start}
   .book-split>.split-left{grid-column:1}.book-split>.split-grip{grid-column:2}.book-split>.split-right{grid-column:3}
   /* the line between the columns, dragged to give one side more room (owner, 10 Dec 2026) */
   .split-grip{position:sticky;top:14px;height:calc(100dvh - var(--cl-top, 68px) - 44px);display:flex;align-items:center;justify-content:center;cursor:col-resize;touch-action:none;outline:none}
@@ -720,7 +720,10 @@
   .book-mode .draft-view button,.book-mode .draft-actions button{border:0;background:#EDEDED;color:#0D0D0D;padding:8px 15px;font:600 13px 'Plus Jakarta Sans',sans-serif;transition:background .12s,color .12s}
   .book-mode .draft-view button:hover:not(:disabled),.book-mode .draft-actions button:hover:not(:disabled){background:#0D0D0D;color:#fff}
   .book-mode .draft-view button[aria-pressed="true"]{background:#0D0D0D;color:#fff}
-  @media(max-width:430px){.book-mode .draft-view{gap:4px}.book-mode .draft-view button{padding:8px 9px;font-size:12px}}      /* a phone: Bagikan stays on the tabs' row */
+  /* the three tabs and Bagikan always share one row, however narrow the column is dragged (owner, 14 Dec 2026): the column's own width decides */
+  .book-mode .book-dock{container-type:inline-size}
+  @container (max-width:440px){.book-mode .draft-view{gap:4px}.book-mode .draft-view button{padding:8px 9px;font-size:12px}}
+  @container (max-width:330px){.book-mode .draft-view button{padding:8px 6px;font-size:11.5px}}
   .book-mode .draft-actions button:disabled{opacity:.45;cursor:default}
   .book-mode .ed-bar{border:0;background:#F7F7F8;border-radius:14px}
   .book-mode .book-split .book-actions{box-shadow:none}
