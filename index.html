@@ -236,7 +236,7 @@
     {id:"organize-pdf", title:"Edit PDF", desc:"Edit text like Word and pictures like PowerPoint, add blank pages, merge, split and compress — scans and photos of documents too.", cat:["Edit & Organize"], color:"#7E22CE", icon:"✎", bg:"#FAE8FF", href:"converter.html?tool=organize-pdf", feat:true},
     {id:"utilities", title:"Utilities", desc:"Every converter and small PDF tool in one place: PDF ↔ Word, Excel, PowerPoint, JPG, HTML, Markdown, plus rotate, crop, page numbers, watermark, sign, redact, OCR and more.", cat:[], color:"#0E7490", icon:"🧰", bg:"#CFFAFE", feat:true, utilities:true},
     {id:"flipbook-animation", title:"Flipbook Animation", desc:"Try moving charts, animated stats, and interactive flows inside a digital book.", cat:["Flipbook & AI"], color:"#1A3C34", icon:"▶", bg:"#FFE3D9", badge:"Demo", href:"animation.html", feat:true},
-    {id:"make-book", paid:true, dark:true, title:"Make a Book", desc:"Write your theme, let AI draft the chapters, and finish with a print-ready e-book or flipbook.", cat:["Flipbook & AI"], icon:"✎", href:"notebook.html?mode=book"},
+    {id:"make-book", paid:true, dark:true, feat:true, title:"Make a Book", desc:"Write your theme, let AI draft the chapters, and finish with a print-ready e-book or flipbook.", cat:["Flipbook & AI"], icon:"✎", href:"notebook.html?mode=book"},
     // taken off the home page for now (owner, 14 Dec 2026); to bring it back, uncomment and add "workflow" to MAIN below
     // {id:"workflow", title:"Create a workflow", desc:"Create custom workflows with your favorite tools, automate tasks, and reuse them anytime.", cat:["Flipbook & AI"], color:"#9A3412", icon:"↗", bg:"#FFE3D9", workflow:true, soonCard:true, href:"workflow.html"},
     {id:"pdf-to-word", title:"PDF to Word", desc:"Word that looks like your PDF, with text you can edit right on the page.", cat:["Convert PDF"], color:"#1D4ED8", icon:"W", bg:"#DBEAFE"},
@@ -265,6 +265,9 @@
     {id:"pdf-to-md", title:"PDF to Markdown", desc:"Turn PDFs into Markdown. Perfect for notes, docs, and LLMs.", cat:["Convert PDF"], color:"#4C1D95", icon:"{ }", bg:"#E9E4FF"},
   ];
 
+  // Off the home page for now (owner, 14 Dec 2026): no card, no hero tile, not in search. Empty the set to bring them back.
+  const HIDDEN = new Set(["flipbook-animation"]);
+  for (let i = tools.length - 1; i >= 0; i--) if (HIDDEN.has(tools[i].id)) tools.splice(i, 1);
   // Catalog tools not built yet: shown as "Coming soon", not clickable.
   const SOON = new Set(["flipbook-animation","protect-pdf","pdf-to-pdfa","repair-pdf","translate-pdf"]);
   tools.forEach(t => { if (SOON.has(t.id)) t.soon = true; });
@@ -315,7 +318,7 @@
     if(t.dark || t.workflow){
       // The dark card; one that is not open yet is not clickable and marked "Coming soon".
       const soon = !!t.soonCard, tag = soon ? 'div aria-disabled="true"' : `a href="${href}"`, end = soon ? 'div' : 'a';
-      return `<${tag} class="card feat p-5 flex flex-col min-h-[170px] overflow-hidden" style="background:#1C1917;color:#FFF7EA;border-color:#1C1917${soon ? ';cursor:not-allowed' : ''}">
+      return `<${tag} class="card feat ${t.feat ? 'sm:col-span-2 lg:col-span-2' : ''} p-5 flex flex-col min-h-[170px] overflow-hidden" style="background:#1C1917;color:#FFF7EA;border-color:#1C1917${soon ? ';cursor:not-allowed' : ''}">
         <div class="absolute inset-0 opacity-20 pointer-events-none" style="background:radial-gradient(circle at 80% 20%, #FF5C28 1.5px, transparent 1.5px);background-size:22px 22px"></div>
         ${soon ? `<span class="sticker bg-[#FF5C28] text-white">${soonLabel()}</span>` : ''}
         ${t.paid?`<span class="crown" title="${T_PAID()}" aria-label="${T_PAID()}">${CROWN}</span>`:''}
