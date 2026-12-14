@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **75e27f7 LIVE (14 Des 2026)**: Halaman depan: kartu "Buat alur kerja" diumpetke sementara (dikomentari ing index.html), diganti kartu "Buat Buku" kanthi latar peteng. index.html + assets/i18n.js, tanpa restart.
 - **a5dc009 LIVE (14 Des 2026)**: Buat Buku: tab Halaman/Edit teks/Pratinjau lan Bagikan tetep sak baris; kolom tengen paling ciut 300px. Mung notebook.html, tanpa restart.
 - **d6efa27 LIVE (14 Des 2026)**: Buat Buku: ikon panel lipat dicilikke (34px, panel 52px). Mung notebook.html, tanpa restart.
 - **e8f3e65 LIVE (14 Des 2026)**: Buat Buku desktop: panel kiwa iso dilipat dadi kolom ikon (tombol ‹ ›), pilihane disimpen ing browser. Mung notebook.html, tanpa restart.
