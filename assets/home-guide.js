@@ -49,7 +49,7 @@
   };
   var icon = function (name, cls) { return '<svg class="' + (cls || 'gd-ic') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[name] + '</svg>'; };
   // the app's own screens (assets/guide/<id|en>/<name>.webp, taken from the real flipbook.html / library.html by tools/guide-shots.cjs)
-  var GS = 'assets/guide/', GSV = '2';
+  var GS = 'assets/guide/', GSV = '3';
   var gs = function (name, cls) { return '<img class="gs' + (cls ? ' ' + cls : '') + '" data-gs="' + name + '" alt="" decoding="async" draggable="false">'; };
   var gsPaint = function (page) {
     var l = window.I18N && I18N.get && I18N.get() === 'en' ? 'en' : 'id';
@@ -82,7 +82,7 @@
 
   var head = function (no, book) {
     return '<div class="gd-head"><span class="gd-brand"><img src="assets/img/logo-icon.png" alt="">MyFlipbook Pro</span>'
-      + '<span class="gd-meta">' + (book === 2 ? T('span', 'Panduan atur PDF', 'PDF guide') : book ? T('span', 'Panduan e-book', 'E-book guide') : T('span', 'Panduan katalog', 'Catalog guide')) + '<i></i>' + T('span', 'Halaman ' + no, 'Page ' + no) + '</span></div>';
+      + '<span class="gd-meta">' + (book === 3 ? T('span', 'Panduan AI Ringkasan', 'AI Summarizer guide') : book === 2 ? T('span', 'Panduan atur PDF', 'PDF guide') : book ? T('span', 'Panduan e-book', 'E-book guide') : T('span', 'Panduan katalog', 'Catalog guide')) + '<i></i>' + T('span', 'Halaman ' + no, 'Page ' + no) + '</span></div>';
   };
   var foot = '<div class="gd-foot"><span>myflipbookpro.com</span>' + T('span', 'Dari PDF jadi katalog digital', 'From PDF to a digital catalog') + '</div>';
   var footBook = '<div class="gd-foot"><span>myflipbookpro.com</span>' + T('span', 'Dari satu ide jadi e-book', 'From one idea to an e-book') + '</div>';
@@ -285,7 +285,7 @@
       + bk(['book-out-a', 'book-out-b', 'book-out-c'], [{i: [61.3, 53.6, 56.7, 47, 7.6, 10.1]}, {i: [85.7, 63.3, 76, 57.9, 16.2, 8.3]}])
       + trio([['spark', 'Yang dibahas', 'What it covers', 'Ketik, atau tekan Generate.', 'Type it, or press Generate.'],
         ['list', 'Sub bab', 'Sub chapters', 'Masing-masing bisa diberi deskripsi.', 'Each can have its own description.'],
-        ['plus', 'Tambah atau hapus', 'Add or delete', '+ Add menambah bab, × menghapusnya.', '+ Add adds a chapter, × deletes it.']]) + footBook],
+        ['plus', 'Tambah, hapus', 'Add, delete', '+ Add menambah bab, × menghapusnya.', '+ Add adds a chapter, × deletes it.']]) + footBook],
     // 7 step 04: Generate on a chapter (Selesai), its text in Edit teks
     ['gd-s4', head('07', 1) + step('04', 'Langkah keempat', 'Step four', 'Tulis tiap bab', 'Write each chapter',
       'Tekan Generate di tiap bab. Bab yang jadi ditandai Selesai, dan isinya bisa diubah di Edit teks.',
@@ -334,6 +334,113 @@
       + T('h2', 'Siap menulis e-book pertama Anda?', 'Ready to write your first e-book?', 'gd-title')
       + T('p', 'Cukup satu ide. Outline, bab, dan flipbook-nya dibantu AI.', 'One idea is enough. The outline, the chapters and the flipbook come with the AI’s help.', 'gd-lead')
       + '<span class="gd-ctas"><a class="gd-cta" href="notebook.html?mode=book">' + T('span', 'Buat e-book', 'Make an e-book') + '</a></span>'
+      + '<span class="gd-mark">' + icon('book') + '</span><p class="gd-url">myflipbookpro.com</p>']
+  ];
+
+  // ---- "Cara meringkas dokumen" (the "summary" slot, in place of the journal sample; owner, 14 Dec 2026: "ini untuk infographic
+  // dan tutorial ai ringkasan"): an infographic page, then the real AI Ringkasan screens (tools/guide-summary-shots.cjs)
+  var footSum = '<div class="gd-foot"><span>myflipbookpro.com</span>' + T('span', 'Dari dokumen panjang ke intinya', 'From a long document to its point') + '</div>';
+  var smPage = function (n, marks) {
+    var s = ''; for (var i = 0; i < n; i++) s += '<i class="tx' + (marks.indexOf(i) >= 0 ? ' sm-hl" style="--i:' + marks.indexOf(i) : '') + '"></i>';
+    return s;
+  };
+  var SUM = [
+    // 2 title: a page whose key lines get marked, and the three of them taken out
+    ['gd-cover gd-ecover', '<div class="gd-head"><span class="gd-brand"><img src="assets/img/logo-icon.png" alt="">MyFlipbook Pro</span>'
+      + '<span class="gd-meta">' + T('span', 'Panduan untuk pembaca', 'For readers') + '<i></i><span>2026</span></span></div>'
+      + T('p', 'Cara meringkas', 'How to summarize', 'gd-kicker')
+      + T('h2', 'Dokumen<br>dengan AI', 'Documents<br>with AI', 'gd-title') + T('p', 'di AI Ringkasan', 'with AI Summarizer', 'gd-sub') + '<span class="gd-rule"></span>'
+      + T('p', 'Masukkan PDF, Word, atau PowerPoint. AI menulis intinya, menjawab pertanyaan Anda, dan membantu menyusun dokumen baru.',
+        'Add a PDF, Word or PowerPoint file. AI writes its main points, answers your questions and helps you draft a new document.', 'gd-lead')
+      + '<div class="gd-art sm-art" aria-hidden="true"><span class="sm-page">' + smPage(11, [2, 6, 9]) + '</span><span class="sm-card">'
+      + [1, 2, 3].map(function (n) { return '<span style="--i:' + (n - 1) + '"><b>' + n + '</b><i></i></span>'; }).join('') + '</span></div>'
+      + '<ol class="gd-steps n6">' + [['Sumber', 'Sources'], ['Bagian', 'Part'], ['Ringkas', 'Summary'], ['Simpan', 'Keep'], ['Tanya', 'Ask'], ['Dokumen', 'Draft']]
+        .map(function (st, i) { return '<li><b>0' + (i + 1) + '</b>' + T('span', st[0], st[1]) + '</li>'; }).join('') + '</ol>' + footSum],
+    // 3 the infographic: what goes in, what comes out, and the choices in numbers
+    ['gd-isi gd-info', head('03', 3) + step('', 'Infografis', 'Infographic', 'Sekali lihat', 'At a glance',
+      'Yang Anda masukkan, yang Anda dapat, dan pilihan yang tersedia.', 'What goes in, what comes out, and the choices you have.')
+      + '<div class="gd-art sf-art" aria-hidden="true">'
+      + '<span class="sf-col">' + ['PDF', 'Word', 'PowerPoint'].map(function (n, i) { return '<span class="sf-in" style="--i:' + i + '">' + icon('file') + '<b>' + n + '</b></span>'; }).join('') + '</span>'
+      + '<span class="sf-arrow"></span><span class="sf-ai">AI</span><span class="sf-arrow"></span>'
+      + '<span class="sf-col">' + [['list', 'Ringkasan', 'Summary'], ['chat', 'Jawaban', 'Answers'], ['pen', 'Dokumen', 'Draft']].map(function (o, i) {
+        return '<span class="sf-out" style="--i:' + (i + 3) + '">' + icon(o[0]) + T('b', o[1], o[2]) + '</span>'; }).join('') + '</span></div>'
+      + '<div class="sf-nums">'
+      + '<div><b>3</b>' + T('span', 'panjang ringkasan', 'summary lengths') + T('small', 'Pendek, Sedang, Panjang', 'Short, Medium, Long') + '</div>'
+      + '<div><b>5</b>' + T('span', 'gaya bahasa', 'writing styles') + T('small', 'Standar, Formal, Santai, Pelajar, Eksekutif', 'Standard, Formal, Casual, Student, Executive') + '</div>'
+      + '<div><b class="sf-cite">1</b>' + T('span', 'nomor sumber', 'source numbers') + T('small', 'Jawaban chat menunjuk halamannya', 'Chat answers point to their page') + '</div>'
+      + '</div>' + footSum],
+    // 4 step 01: add a source
+    ['gd-s1', head('04', 3) + step('01', 'Langkah pertama', 'Step one', 'Tambah sumber', 'Add a source',
+      'Buka AI Ringkasan, tekan Tambah sumber, lalu pilih file. Kartu “Ringkas bagian mana?” muncul.',
+      'Open AI Summarizer, press Add sources and pick a file. The “Summarize which part?” card appears.')
+      + bk(['sum-add-a', 'sum-add-b'], [{i: [31.9, 34.6, 1.9, 27.9, 50, 10.3]}, {i: [49.9, 62.9, 6.6, 9, 72.2, 82.9]}])
+      + trio([['file', 'Jenis file', 'File types', 'PDF, Word, atau PowerPoint.', 'PDF, Word or PowerPoint.'],
+        ['plus', 'Lebih dari satu', 'More than one', 'Beberapa dokumen bisa diringkas sekaligus.', 'Summarize several documents together.'],
+        ['camera', 'Hasil scan', 'Scans', 'Halaman gambar ikut dibaca.', 'Picture pages are read too.']]) + footSum],
+    // 5 step 02: the part to summarise
+    ['gd-s2', head('05', 3) + step('02', 'Langkah kedua', 'Step two', 'Pilih bagiannya', 'Choose the part',
+      'Klik halaman di daftar sebelah kiri (Ctrl+klik menambah), ketik nomornya, atau pilih Seluruh dokumen.',
+      'Click a page in the list on the left (Ctrl+click adds more), type page numbers, or choose Whole document.')
+      + bk(['sum-pick-a', 'sum-pick-b'], [{i: [31.9, 56.6, 1.9, 49.4, 50, 11]}, {i: [57.2, 56.4, 14.5, 50.5, 71.1, 9]}])
+      + trio([['list', 'Daftar halaman', 'Page list', 'Shift+klik memilih satu rentang.', 'Shift+click picks a range.'],
+        ['pen', 'Ketik nomor', 'Type numbers', 'Contoh: 1-3, 7.', 'Example: 1-3, 7.'],
+        ['book', 'Semua isi', 'Everything', 'Dokumen tebal dibaca per bab.', 'Thick documents are read by chapter.']]) + footSum],
+    // 6 step 03: length and style
+    ['gd-s3', head('06', 3) + step('03', 'Langkah ketiga', 'Step three', 'Panjang dan gaya', 'Length and style',
+      'Pilih panjang ringkasan dan gaya bahasanya, lalu tekan Buat ringkasan.',
+      'Choose how long the summary is and how it is written, then press Make summary.')
+      + bk(['sum-len-a', 'sum-len-b'], [{i: [18.6, 56, 9.8, 51, 14.6, 7.7], e: [17, 56, 9.8, 51, 12, 7.7]}, {i: [57.5, 56.4, 12.1, 50.5, 75.7, 9]}])
+      + trio([['squeeze', 'Pendek', 'Short', 'Hanya yang paling penting.', 'Only what matters most.'],
+        ['list', 'Panjang', 'Long', 'Lebih rinci, untuk bahan belajar.', 'More detail, for study notes.'],
+        ['pen', 'Gaya', 'Style', 'Sesuaikan dengan pembacanya.', 'Match the people who read it.']]) + footSum],
+    // 7 step 04: read, copy, add another part
+    ['gd-s4', head('07', 3) + step('04', 'Langkah keempat', 'Step four', 'Baca dan simpan', 'Read and keep',
+      'Klik teks ringkasan untuk mengeditnya. Salin, unduh .txt, atau tambah ringkasan bagian lain di bawahnya.',
+      'Click the summary text to edit it. Copy it, download .txt, or add the summary of another part below.')
+      + bk(['sum-read-a', 'sum-read-c'], [{i: [14.9, 56.1, 6.5, 51, 14, 7.9], e: [15.4, 56.3, 6.5, 51.2, 14.8, 7.9]}, {i: [24.4, 56.4, 6.2, 50.4, 30.4, 9.2], e: [26, 56.4, 6.2, 50.4, 33, 9.2]}])
+      + trio([['save', 'Salin atau .txt', 'Copy or .txt', 'Bawa ke mana saja.', 'Take it anywhere.'],
+        ['plus', 'Tambah bagian', 'Add a part', 'Ringkasan bertambah di bawahnya.', 'It is added below.'],
+        ['refresh', 'Mulai baru', 'Start over', 'Mengosongkan ringkasan.', 'Clears the summary.']]) + footSum],
+    // 8 step 05: ask the document
+    ['gd-s5', head('08', 3) + step('05', 'Langkah kelima', 'Step five', 'Tanya dokumennya', 'Ask the document',
+      'Ketik pertanyaan di kotak bawah. Klik nomor kecil pada jawaban untuk membuka halaman sumbernya.',
+      'Type a question in the box below. Click a small number in the answer to open its source page.')
+      + bk(['sum-ask-a', 'sum-ask-b'], [{i: [89.6, 91.7, 85.2, 85.4, 7.3, 9.7]}, {i: [64.3, 43.9, 62.6, 41.4, 2.9, 3.8], e: [29.1, 43.8, 27.4, 41.3, 2.9, 3.8]}])
+      + trio([['chat', 'Tanya apa saja', 'Ask anything', 'Tentang isi dokumen Anda.', 'About what is in your document.'],
+        ['mark', 'Cek sumbernya', 'Check the source', 'Nomor menunjuk halaman.', 'The number points to the page.'],
+        ['refresh', 'Chat baru', 'New chat', 'Mulai topik lain.', 'Start another topic.']]) + footSum],
+    // 9 step 06: a new document, then a flipbook
+    ['gd-s6', head('09', 3) + step('06', 'Langkah keenam', 'Step six', 'Jadikan dokumen', 'Draft a document',
+      'Tekan + untuk dokumen baru, lalu Generate. Hasilnya bisa diunduh sebagai DOCX atau PDF, atau dijadikan flipbook.',
+      'Press + for a new document, then Generate. Download it as DOCX or PDF, or turn it into a flipbook.')
+      + bk(['sum-doc-a', 'sum-doc-b', 'sum-doc-c'], [{i: [27.6, 24.7, 23.5, 19.7, 6.9, 7.7], e: [31.9, 24.7, 27.8, 19.7, 6.9, 7.7]}, {i: [14.6, 68.2, 5.7, 63.1, 14.8, 7.9], e: [14.6, 83, 5.7, 77.9, 14.8, 7.9]}])
+      + trio([['layout', 'Jenisnya', 'Its kind', 'Laporan, proposal, dan lainnya.', 'Report, proposal and more.'],
+        ['file', 'DOCX dan PDF', 'DOCX and PDF', 'Siap dikirim atau dicetak.', 'Ready to send or print.'],
+        ['book', 'Flipbook', 'Flipbook', 'Halamannya bisa dibalik.', 'Its pages can be turned.']]) + footSum],
+    // 10 tips: a clear question types itself in
+    ['gd-tips gd-tk', head('10', 3) + step('', 'Tips', 'Tips', 'Hasil yang pas', 'Results that fit',
+      'Empat kebiasaan kecil supaya ringkasannya berguna.', 'Four small habits for a useful summary.')
+      + '<div class="gd-art tk-art" aria-hidden="true"><span class="tk-box">' + T('small', 'Tanyakan dengan jelas', 'Ask clearly')
+      + '<span class="tk-txt">' + T('span', 'Sebutkan 3 temuan utama beserta angkanya', 'List the 3 main findings with their figures') + '</span>'
+      + '<span class="tk-chips">' + T('em', 'Halaman 3-4', 'Pages 3-4') + T('em', 'Pendek', 'Short') + T('em', 'Eksekutif', 'Executive') + '</span></span>'
+      + '<span class="tp-ok">✓</span></div>'
+      + grid([['focus', 'Pilih seperlunya', 'Pick what you need', 'Bagian yang tepat memberi hasil lebih tajam.', 'The right pages give a sharper result.'],
+        ['bulb', 'Tanya yang spesifik', 'Ask something specific', 'Sebut angka, nama, atau topiknya.', 'Name the figure, person or topic.'],
+        ['search', 'Cek aslinya', 'Check the original', 'AI bisa keliru: cocokkan angka penting.', 'AI can be wrong: check key figures.'],
+        ['save', 'Simpan dulu', 'Keep it first', 'Salin atau unduh sebelum Mulai baru.', 'Copy or download before Start over.']]) + footSum],
+    // 11 what readers ask
+    ['gd-faq', head('11', 3) + step('', 'Pertanyaan umum', 'Common questions', 'Yang sering ditanyakan', 'What people ask',
+      'Tiga jawaban singkat sebelum Anda mulai.', 'Three short answers before you start.')
+      + '<div class="fq-list" aria-hidden="true">' + [
+        ['camera', 'Bisa untuk PDF hasil scan?', 'Does it work on scanned PDFs?', 'Bisa. Halaman berupa gambar dibaca dulu; makin jelas scan-nya, makin baik hasilnya.', 'Yes. Picture pages are read first; a clearer scan gives a better result.'],
+        ['search', 'Apakah hasilnya pasti benar?', 'Is the result always right?', 'Tidak selalu. AI bisa keliru, jadi cocokkan angka dan nama penting dengan dokumen aslinya.', 'Not always. AI can be wrong, so check key figures and names against the original.'],
+        ['spark', 'Apakah memakai kredit?', 'Does it use credits?', 'Ya. Setiap permintaan AI memakai kredit paket Anda.', 'Yes. Each AI request uses credits from your plan.']
+      ].map(function (q, i) { return '<div class="fq-row" style="--i:' + i + '"><span class="gd-dot">' + icon(q[0]) + '</span><span>' + T('b', q[1], q[2]) + T('small', q[3], q[4]) + '</span></div>'; }).join('') + '</div>' + footSum],
+    // 12 back cover
+    ['gd-back', '<div class="gd-head"><span class="gd-brand"><img src="assets/img/logo-icon.png" alt="">MyFlipbook Pro</span></div>'
+      + T('h2', 'Siap meringkas dokumen pertama Anda?', 'Ready to summarize your first document?', 'gd-title')
+      + T('p', 'Masukkan filenya, pilih bagiannya, dan baca intinya.', 'Add the file, pick the part and read what matters.', 'gd-lead')
+      + '<span class="gd-ctas"><a class="gd-cta" href="notebook.html">' + T('span', 'Buka AI Ringkasan', 'Open AI Summarizer') + '</a></span>'
       + '<span class="gd-mark">' + icon('book') + '</span><p class="gd-url">myflipbookpro.com</p>']
   ];
 
@@ -480,7 +587,14 @@
     var image = document.createElement('img'); image.src = 'assets/samples/organize/cover.webp'; image.alt = 'Atur PDF · 1'; image.decoding = 'async'; cover.appendChild(image);
     return cover;
   };
+  var summaryCover = function () {
+    var cover = document.createElement('div'); cover.className = 'hh-page hh-catalog-page'; cover.dataset.density = 'soft';
+    var image = document.createElement('img'); image.src = 'assets/samples/summary/cover.webp'; image.alt = 'AI Ringkasan · 1'; image.decoding = 'async'; cover.appendChild(image);
+    return cover;
+  };
   window.HomeGuide = {
+    // the "summary" slot: AI Ringkasan
+    summary: { count: SUM.length + 1, pages: function () { return make(SUM, summaryCover()); } },
     // the former "Katalog 2" slot ("magazine"): Atur PDF
     organize: { count: ORG.length + 1, pages: function () { return make(ORG, organizeCover()); } },
     // the catalog slot ("interior")
@@ -490,7 +604,7 @@
     font: font,
     relabel: function (pages) { pages.forEach(function (p) { if (!p.classList.contains('hh-guide-page')) return; if (window.I18N && I18N.both) I18N.both(p); gsPaint(p); }); }
   };
-  ['interior', 'travel', 'magazine'].forEach(function (slot) {
+  ['interior', 'travel', 'magazine', 'summary'].forEach(function (slot) {
     var thumb = document.querySelector('.hh-sample[data-sample="' + slot + '"]');
     if (thumb) ['pointerenter', 'focus', 'touchstart'].forEach(function (ev) { thumb.addEventListener(ev, font, {once: true, passive: true}); });
   });

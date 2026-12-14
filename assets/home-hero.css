@@ -14,12 +14,12 @@
 .hh-sample-cover span{font:700 7px/1.5 system-ui,sans-serif;letter-spacing:.12em}
 .hh-sample-cover:has(img){padding:0}
 .hh-sample-cover img{display:block;width:100%;height:100%;object-fit:cover}
-.hh-catalog-cover,.hh-magazine-cover,.hh-journal-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;background:#fff}
-.hh-magazine-cover,.hh-journal-cover{object-fit:cover}
+.hh-catalog-cover,.hh-magazine-cover,.hh-summary-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;background:#fff}
+.hh-magazine-cover,.hh-summary-cover{object-fit:cover}
 .hh-catalog-page{background:#fff;overflow:hidden}
 .hh-catalog-page img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .hh-sample-back{background:#1A3C34}
-.sample-interior{background:#d7c4a7;color:#3b332b}.sample-fashion{background:#34344d;color:#f5d8ce}.sample-travel{background:#1f6258;color:#e8e2b4}.sample-learning{background:#f2a445;color:#342b42}
+.sample-interior{background:#d7c4a7;color:#3b332b}.sample-fashion{background:#34344d;color:#f5d8ce}.sample-travel{background:#1f6258;color:#e8e2b4}.sample-summary{background:#2B3266}.sample-learning{background:#f2a445;color:#342b42}
 .hh-sample b{display:block;font:600 10px/1.5 'Plus Jakarta Sans',sans-serif;margin-top:10px}
 .hh-sample:hover .hh-sample-cover{transform:translateY(-4px)}
 .hh-sample[aria-pressed=true] .hh-sample-cover{outline:3px solid #ff5c28;outline-offset:3px}
@@ -29,6 +29,7 @@
 .hh[data-sample=fashion]{--sample-color:#34344d;--sample-paper:#f7e7e0}
 .hh[data-sample=travel]{--sample-color:#1f6258;--sample-paper:#edf1df}
 .hh[data-sample=magazine]{--sample-color:#e45a24;--sample-paper:#f3eee7}
+.hh[data-sample=summary]{--sample-color:#2B3266;--sample-paper:#eef0f8}
 .hh[data-sample=learning]{--sample-color:#71492d;--sample-paper:#fff0d0}
 .hh[data-sample] .hh-cover-top{background:var(--sample-color)}
 .hh[data-sample] .hh-cover-bottom,.hh[data-sample] .hh-in{background:var(--sample-paper)}

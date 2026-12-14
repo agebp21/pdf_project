@@ -9,8 +9,8 @@ import threading
 import time
 
 ROOT = Path(__file__).resolve().parent
-SLOTS = {'interior': 'Katalog 1', 'travel': 'Buku', 'magazine': 'Katalog 2', 'journal': 'Jurnal'}
-SLOTS_EN = {'interior': 'Catalog 1', 'travel': 'Book', 'magazine': 'Catalog 2', 'journal': 'Journal'}
+SLOTS = {'interior': 'Katalog 1', 'travel': 'Buku', 'magazine': 'Katalog 2', 'summary': 'AI Ringkasan'}
+SLOTS_EN = {'interior': 'Catalog 1', 'travel': 'Book', 'magazine': 'Catalog 2', 'summary': 'AI Summarizer'}
 ID = re.compile(r'^[0-9a-f]{24}$')
 LOCK = threading.RLock()
 

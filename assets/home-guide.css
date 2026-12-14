@@ -345,6 +345,34 @@
 .og-jobs .an-t b{font-size:2.1cqh}.og-jobs .an-t small{font-size:1.3cqh}
 
 /* everything stands still, complete, for people who asked for less motion */
+/* ---- "Cara meringkas dokumen" (the "summary" slot, owner 14 Dec 2026): the colours of its cover, an indigo page with a marigold marker ---- */
+/* page 2: the key lines of a page get marked, then stand alone */
+.sm-art{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:4cqw;padding:2.4cqh 4cqw}
+.sm-page{align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:.5cqh;padding:1.6cqh 2.4cqw;background:#fff;box-shadow:0 1cqh 2.4cqh #3a2f2022;min-height:0;overflow:hidden}
+.sm-page .tx{flex:none;margin-top:.55cqh}
+.sm-page .tx.sm-hl{background:#2B3266;box-shadow:0 0 0 .45cqh #F6C445;animation:smMark 8s calc(var(--i) * .5s) infinite backwards}
+.sm-card{display:flex;flex-direction:column;justify-content:center;gap:2cqh;align-self:stretch;padding:1.6cqh 2.4cqw;background:#2B3266}
+.sm-card>span{display:flex;align-items:center;gap:1.6cqw;animation:anIn 8s calc(1.6s + var(--i) * .4s) infinite backwards}
+.sm-card b{flex:none;display:grid;place-items:center;width:2.8cqh;height:2.8cqh;border-radius:50%;background:#F6C445;color:#2B3266;font-size:1.4cqh}
+.sm-card i{flex:1;height:.8cqh;border-radius:99px;background:#ffffffd9}
+@keyframes smMark{0%,6%{background:#E1DACC;box-shadow:0 0 0 0 #F6C445}16%,100%{background:#2B3266;box-shadow:0 0 0 .45cqh #F6C445}}
+/* page 3, the infographic: files in, AI, results out; then the choices as large figures */
+.sf-art{display:flex;align-items:center;justify-content:space-between;gap:1.4cqw;padding:2cqh 2.4cqw}
+.sf-col{flex:0 1 31%;display:flex;flex-direction:column;justify-content:center;gap:1.6cqh;min-width:0}
+.sf-in,.sf-out{display:flex;align-items:center;gap:1.2cqh;min-width:0;padding:1.4cqh 1.4cqh;border-radius:1cqh;animation:anIn 8s calc(var(--i) * .3s) infinite backwards}
+.sf-in{background:#fff;box-shadow:0 .6cqh 1.4cqh #3a2f2022;color:var(--ink)}
+.sf-out{background:#2B3266;color:#fff}
+.sf-in .gd-ic,.sf-out .gd-ic{flex:none;width:2.4cqh;height:2.4cqh}
+.sf-in b,.sf-out b{font-size:1.4cqh;font-weight:700;line-height:1.2}
+.sf-arrow{flex:1 1 0;height:.3cqh;background:repeating-linear-gradient(90deg,#2B3266 0 .8cqh,transparent .8cqh 1.4cqh);animation:sfRun 1.2s linear infinite}
+.sf-ai{flex:none;display:grid;place-items:center;width:8cqh;height:8cqh;border-radius:50%;background:#F6C445;color:#2B3266;font:600 3cqh Fraunces,Georgia,serif}
+@keyframes sfRun{to{background-position:1.4cqh 0}}
+.sf-nums{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.4cqw}
+.sf-nums>div{padding-top:1.2cqh;border-top:.4cqh solid #F6C445}
+.sf-nums b{display:block;font:500 7cqh/1 Fraunces,Georgia,serif;color:#2B3266}
+.sf-nums b.sf-cite:before{content:'['}.sf-nums b.sf-cite:after{content:']'}
+.sf-nums span{display:block;margin-top:.8cqh;font-size:1.5cqh;font-weight:700;color:var(--ink)}
+.sf-nums small{display:block;margin-top:.4cqh;font-size:1.15cqh;line-height:1.45;color:var(--body)}
 @media (prefers-reduced-motion:reduce){
   .gd *,.gd *:before,.gd *:after{animation:none!important}
   .gd .gd-cur,.ga-chip,.gs-ring{display:none}

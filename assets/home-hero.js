@@ -6,8 +6,8 @@
   if (!book || !demo) return;
   var hero = demo.closest('.hh');
   var flip = null, loading = null, opener = null, settle = null, busy = false, tools = null;
-  var originalPages = null, catalogPages = null, magazinePages = null, journalPages = null, showingCatalog = false, showingMagazine = false, showingJournal = false, activeSampleId = '', uploadedPages = {};
-  var guidePages = {}, showingGuide = '';          // the guides of the catalog, "Buku" and "Atur PDF" slots (assets/home-guide.js): '' | 'catalog' | 'book' | 'organize'
+  var originalPages = null, catalogPages = null, magazinePages = null, showingCatalog = false, showingMagazine = false, activeSampleId = '', uploadedPages = {};
+  var guidePages = {}, showingGuide = '';          // the guides of the catalog, "Buku", "Atur PDF" and "AI Ringkasan" slots (assets/home-guide.js): '' | 'catalog' | 'book' | 'organize' | 'summary'
   function applySample() {
     if (!flip || busy) return;
     var uploaded = window.HomeSampleOverrides && window.HomeSampleOverrides[hero.dataset.sample];
@@ -16,13 +16,12 @@
     // (owner, 7 Dec 2026: "untuk buku ini kasih tutorial create ebook") the "Buku" slot opens the guide to making an e-book, whose
     // first page is the book cover the hero already shows for it
     // (owner, 7 Dec 2026: "gae infografig gae covert", in place of "Katalog 2") that slot opens the guide to Atur PDF
-    var guideKind = hero.dataset.sample === 'interior' ? 'catalog' : hero.dataset.sample === 'travel' ? 'book' : hero.dataset.sample === 'magazine' ? 'organize' : '';
+    var guideKind = hero.dataset.sample === 'interior' ? 'catalog' : hero.dataset.sample === 'travel' ? 'book' : hero.dataset.sample === 'magazine' ? 'organize' : hero.dataset.sample === 'summary' ? 'summary' : '';
     var guide = !uploaded && !!window.HomeGuide && guideKind && HomeGuide[guideKind] ? guideKind : '';
     var catalog = hero.dataset.sample === 'interior' && !guide;
     var magazine = hero.dataset.sample === 'magazine' && !guide;
-    var journal = hero.dataset.sample === 'journal';
     var sampleId = uploaded ? uploaded.id : '';
-    if (catalog === showingCatalog && magazine === showingMagazine && journal === showingJournal && guide === showingGuide && sampleId === activeSampleId) return;
+    if (catalog === showingCatalog && magazine === showingMagazine && guide === showingGuide && sampleId === activeSampleId) return;
     if (guide && !guidePages[guide]) guidePages[guide] = HomeGuide[guide].pages(originalPages && originalPages[0]);
     if (guide) HomeGuide.relabel(guidePages[guide]);          // in the language chosen since they were made
     if (tools) tools.pause();
@@ -56,19 +55,8 @@
       }
       magazinePages[magazinePages.length-1].dataset.density = 'hard';
     }
-    if (journal && !journalPages) {
-      journalPages = [];
-      for (var j=1; j<=7; j++) {
-        var journalPage = document.createElement('div'); journalPage.className = 'hh-page hh-catalog-page'; journalPage.dataset.density = 'soft';
-        var journalImage = document.createElement('img'); journalImage.src = 'assets/samples/catalog-3/page-' + String(j).padStart(2,'0') + '.webp'; journalImage.alt = 'Journal sample · ' + j; journalImage.decoding = 'async';
-        journalPage.appendChild(journalImage); journalPages.push(journalPage);
-      }
-      // 7 real pages is odd; add a closing back cover so the book has an even total and closes flush.
-      var journalBack = document.createElement('div'); journalBack.className = 'hh-page hh-back hh-sample-back'; journalBack.dataset.density = 'hard';
-      journalPages.push(journalBack);
-    }
-    showingCatalog = catalog || !!uploaded || !!guide; showingMagazine = magazine; showingJournal = journal; showingGuide = guide; activeSampleId = sampleId;
-    flip.updateFromHtml(guide ? guidePages[guide] : uploaded ? uploadedPages[sampleId] : catalog ? catalogPages : magazine ? magazinePages : journal ? journalPages : originalPages);
+    showingCatalog = catalog || !!uploaded || !!guide; showingMagazine = magazine; showingGuide = guide; activeSampleId = sampleId;
+    flip.updateFromHtml(guide ? guidePages[guide] : uploaded ? uploadedPages[sampleId] : catalog ? catalogPages : magazine ? magazinePages : originalPages);
     flip.turnToPage(0); if (settle) settle(); status();
   }
   var EN = function () { return window.I18N && I18N.get && I18N.get() === 'en'; };

@@ -10,11 +10,11 @@
     travel: {title:['Buat Buku.','Make a Book.'],topics:[['Awal perjalanan','Beginning the journey'],['Pesisir dan laut','Coast and sea'],['Jejak pegunungan','Mountain trails'],['Ruang budaya','Cultural spaces'],['Rasa setempat','Local flavors'],['Catatan perjalanan','Travel notes'],['Perjalanan bijak','Thoughtful travel'],['Cerita untuk dibawa pulang','Stories to take home']],intro:['Buku perjalanan contoh untuk menjelajahi bentang alam, budaya, dan cerita Nusantara.','A sample travel book exploring the landscapes, culture, and stories of the archipelago.']},
     magazine: {title:['Katalog Kuliner.','Food Catalog.'],topics:[['Menu pilihan','Featured menu'],['Rasa favorit','Favorite flavors'],['Paket hemat','Value meals'],['Minuman segar','Fresh drinks'],['Camilan','Snacks'],['Cerita rasa','Flavor stories'],['Pilihan keluarga','Family picks'],['Terima kasih','Thank you']],intro:['Sampel katalog makanan dan minuman RushBite Express.','A RushBite Express food and drink catalog sample.']},
     learning: {title:['Belajar dari ide.','Learning through ideas.'],topics:[['Tujuan belajar','Learning goals'],['Amati sekitar','Observe your surroundings'],['Susun pertanyaan','Ask questions'],['Eksperimen kecil','Small experiments'],['Catat temuan','Record findings'],['Diskusi bersama','Discuss together'],['Coba mandiri','Practice independently'],['Refleksi belajar','Learning reflection']],intro:['Modul contoh untuk mengembangkan ide: amati, coba, catat, lalu bagikan hasil belajar.','A sample module for developing ideas: observe, experiment, record, and share what you learn.']},
-    journal: {title:['Jurnal ilmiah.','Academic journal.'],topics:[['Abstrak','Abstract'],['Pendahuluan','Introduction'],['Tinjauan pustaka','Literature review'],['Metode','Method'],['Pembahasan','Discussion'],['Kesimpulan','Conclusion'],['Daftar pustaka','References'],['Lampiran','Appendix']],intro:['Contoh artikel jurnal akademik dengan abstrak, kutipan, dan tata letak dua kolom.','A sample academic journal article with an abstract, citations, and a two-column layout.']}
+    summary: {title:['Ringkas dengan AI.','Summarize with AI.'],topics:[['Tambah sumber','Add a source'],['Pilih bagian','Choose the part'],['Panjang dan gaya','Length and style'],['Baca dan simpan','Read and keep'],['Tanya dokumen','Ask the document'],['Jadikan dokumen','Draft a document'],['Tips','Tips'],['Pertanyaan umum','Common questions']],intro:['Dokumen panjang, langsung ke intinya.','A long document, straight to its point.']}
   };
   const uploaded = {};
   const labels = {};
-  const defaultLabels = {interior:['Katalog','Catalog'],travel:['Buat Buku','Make a Book'],magazine:['Atur PDF','Organize PDF'],journal:['Jurnal','Journal']};
+  const defaultLabels = {interior:['Katalog','Catalog'],travel:['Buat Buku','Make a Book'],magazine:['Atur PDF','Organize PDF'],summary:['AI Ringkasan','AI Summarizer']};
   const name = slot => {
     const item = uploaded[slot];
     if (item) return (en() ? item.titleEn : item.title) || item.title;
@@ -80,11 +80,11 @@
         demoCover.replaceChildren();
         const cover = document.createElement('img'); cover.src = 'assets/samples/organize/cover.webp'; cover.alt = 'Atur PDF cover';
         cover.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain'; demoCover.append(cover);
-      } else if (selected === 'journal') {
+      } else if (selected === 'summary') {
         demoCover.replaceChildren();
-        const cover = document.createElement('img'); cover.src = 'assets/samples/catalog-3/page-01.webp'; cover.alt = 'Journal sample cover';
+        const cover = document.createElement('img'); cover.src = 'assets/samples/summary/cover.webp'; cover.alt = 'AI Ringkasan cover';
         cover.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain'; demoCover.append(cover);
-      } else if (demoCover.querySelector('img[alt="Atur PDF cover"],img[alt="Journal sample cover"],.hh-upload-cover')) demoCover.innerHTML = originalDemoCover;
+      } else if (demoCover.querySelector('img[alt="Atur PDF cover"],img[alt="AI Ringkasan cover"],.hh-upload-cover')) demoCover.innerHTML = originalDemoCover;
     }
     if (selected === 'interior') {
       if (closedCover) {
@@ -99,14 +99,14 @@
       else note.textContent = labels[selected] ? name(selected) + (en() ? ' · 12 pages' : ' · 12 halaman') : en() ? 'Nivora Home catalog · 12 pages' : 'Katalog Nivora Home · 12 halaman';
       return;
     }
-    if (closedCover && closedCover.querySelector('.hh-catalog-cover,.hh-magazine-cover,.hh-journal-cover,.hh-upload-cover,.gd')) closedCover.innerHTML = originalCover;
+    if (closedCover && closedCover.querySelector('.hh-catalog-cover,.hh-magazine-cover,.hh-summary-cover,.hh-upload-cover,.gd')) closedCover.innerHTML = originalCover;
     if (selected === 'magazine' && closedCover) {
       closedCover.replaceChildren();
       const image = document.createElement('img'); image.src = 'assets/samples/organize/cover.webp'; image.alt = 'Atur PDF cover'; image.className = 'hh-magazine-cover'; closedCover.append(image);
     }
-    if (selected === 'journal' && closedCover) {
+    if (selected === 'summary' && closedCover) {
       closedCover.replaceChildren();
-      const image = document.createElement('img'); image.src = 'assets/samples/catalog-3/page-01.webp'; image.alt = 'Journal sample cover'; image.className = 'hh-journal-cover'; closedCover.append(image);
+      const image = document.createElement('img'); image.src = 'assets/samples/summary/cover.webp'; image.alt = 'AI Ringkasan cover'; image.className = 'hh-summary-cover'; closedCover.append(image);
     }
     // the cover of the opened book too, even while the flipbook has it put away (the guides keep it as their first page)
     const titles = new Set(hero.querySelectorAll('.hh-cover-title strong')), demoTitle = demoCover && demoCover.querySelector('.hh-cover-title strong');
@@ -124,6 +124,8 @@
     document.querySelectorAll('[data-sample].hh-sample').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.sample === selected)));
     const notice = document.getElementById('hh-sample-notice'); notice.removeAttribute('data-en');
     notice.textContent = (en() ? 'Preview selected: ' : 'Contoh dipilih: ') + (labels[selected] ? name(selected) : sample.title[lang]);
+    // (owner, 14 Dec 2026) the "summary" slot opens the guide to AI Ringkasan
+    if (selected === 'summary' && window.HomeGuide && HomeGuide.summary) notice.textContent = en() ? `Summarizing documents with AI · ${HomeGuide.summary.count} pages` : `Cara meringkas dokumen dengan AI · ${HomeGuide.summary.count} halaman`;
     // (owner, 7 Dec 2026) the "Buku" slot opens the guide to making an e-book (assets/home-guide.js)
     // the former "Katalog 2" slot opens the guide to Atur PDF
     if (selected === 'magazine' && window.HomeGuide && HomeGuide.organize) notice.textContent = en() ? `Merging, splitting and organizing PDFs · ${HomeGuide.organize.count} pages` : `Cara gabung, pisah, dan atur PDF · ${HomeGuide.organize.count} halaman`;
