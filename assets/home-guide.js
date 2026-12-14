@@ -82,7 +82,7 @@
 
   var head = function (no, book) {
     return '<div class="gd-head"><span class="gd-brand"><img src="assets/img/logo-icon.png" alt="">MyFlipbook Pro</span>'
-      + '<span class="gd-meta">' + (book === 3 ? T('span', 'Panduan AI Ringkasan', 'AI Summarizer guide') : book === 2 ? T('span', 'Panduan atur PDF', 'PDF guide') : book ? T('span', 'Panduan e-book', 'E-book guide') : T('span', 'Panduan katalog', 'Catalog guide')) + '<i></i>' + T('span', 'Halaman ' + no, 'Page ' + no) + '</span></div>';
+      + '<span class="gd-meta">' + (book === 4 ? T('span', 'Panduan konversi', 'Conversion guide') : book === 3 ? T('span', 'Panduan AI Ringkasan', 'AI Summarizer guide') : book === 2 ? T('span', 'Panduan atur PDF', 'PDF guide') : book ? T('span', 'Panduan e-book', 'E-book guide') : T('span', 'Panduan katalog', 'Catalog guide')) + '<i></i>' + T('span', 'Halaman ' + no, 'Page ' + no) + '</span></div>';
   };
   var foot = '<div class="gd-foot"><span>myflipbookpro.com</span>' + T('span', 'Dari PDF jadi katalog digital', 'From PDF to a digital catalog') + '</div>';
   var footBook = '<div class="gd-foot"><span>myflipbookpro.com</span>' + T('span', 'Dari satu ide jadi e-book', 'From one idea to an e-book') + '</div>';
@@ -444,6 +444,109 @@
       + '<span class="gd-mark">' + icon('book') + '</span><p class="gd-url">myflipbookpro.com</p>']
   ];
 
+  // ---- "Cara konversi PDF" (the "convert" slot, owner 14 Dec 2026: "iki tutorial convert pdf"): both directions on one page,
+  // then the real converter screens (tools/guide-convert-shots.cjs)
+  var footCv = '<div class="gd-foot"><span>myflipbookpro.com</span>' + T('span', 'Satu tempat untuk ganti format', 'One place to change formats') + '</div>';
+  var CVF = [['W', 'Word', 'Word', '#1D4ED8'], ['X', 'Excel', 'Excel', '#15803D'], ['P', 'PowerPoint', 'PowerPoint', '#C2410C'], ['JPG', 'Gambar', 'Images', '#A16207']];
+  var CONV = [
+    // 2 title: one PDF, four formats coming out of it
+    ['gd-cover gd-ecover', '<div class="gd-head"><span class="gd-brand"><img src="assets/img/logo-icon.png" alt="">MyFlipbook Pro</span>'
+      + '<span class="gd-meta">' + T('span', 'Panduan untuk semua', 'For everyone') + '<i></i><span>2026</span></span></div>'
+      + T('p', 'Cara mudah', 'The easy way', 'gd-kicker')
+      + T('h2', 'Konversi<br>PDF', 'Convert<br>PDF', 'gd-title') + T('p', 'ke Word, Excel, PowerPoint, dan gambar', 'to Word, Excel, PowerPoint and images', 'gd-sub') + '<span class="gd-rule"></span>'
+      + T('p', 'Ubah PDF jadi file yang bisa diedit, atau jadikan dokumen dan gambar sebagai PDF. Taruh file, tekan Konversi, lalu unduh.',
+        'Turn a PDF into a file you can edit, or turn documents and pictures into a PDF. Drop the file, press Convert, then download.', 'gd-lead')
+      + '<div class="gd-art cvt-art" aria-hidden="true"><span class="cvt-pdf">PDF</span><span class="sf-arrow"></span>'
+      + CVF.map(function (f, i) { return '<span class="cvt-file" style="--i:' + i + ';--c:' + f[3] + '"><b>' + f[0] + '</b></span>'; }).join('') + '</div>'
+      + '<ol class="gd-steps n6">' + [['Alat', 'Tool'], ['Word', 'Word'], ['Unduh', 'Save'], ['JPG', 'JPG'], ['Ke PDF', 'To PDF'], ['Gambar', 'Images']]
+        .map(function (st, i) { return '<li><b>0' + (i + 1) + '</b>' + T('span', st[0], st[1]) + '</li>'; }).join('') + '</ol>' + footCv],
+    // 3 the infographic: into PDF on the left, out of PDF on the right
+    ['gd-isi gd-info', head('03', 4) + step('', 'Infografis', 'Infographic', 'Dua arah', 'Both ways',
+      'Dokumen dan gambar masuk menjadi PDF. PDF keluar menjadi file yang bisa dipakai lagi.', 'Documents and pictures go in as PDF. A PDF comes out as a file you can work with.')
+      + '<div class="gd-art sf-art sf-cv" aria-hidden="true">'
+      + '<span class="sf-col">' + CVF.map(function (f, i) { return '<span class="sf-in" style="--i:' + i + ';--c:' + f[3] + '">' + icon(i === 3 ? 'photo' : 'file') + T('b', f[1], f[2]) + '</span>'; }).join('') + '</span>'
+      + '<span class="sf-arrow"></span><span class="sf-ai">PDF</span><span class="sf-arrow"></span>'
+      + '<span class="sf-col">' + CVF.map(function (f, i) { return '<span class="sf-out" style="--i:' + (i + 4) + ';--c:' + f[3] + '">' + icon(i === 3 ? 'photo' : 'file') + '<b>' + (i === 3 ? 'JPG' : f[1]) + '</b></span>'; }).join('') + '</span></div>'
+      + '<div class="sf-nums sf-cv">'
+      + '<div><b>5</b>' + T('span', 'sumber jadi PDF', 'sources into PDF') + T('small', 'Word, Excel, PowerPoint, gambar, HTML', 'Word, Excel, PowerPoint, images, HTML') + '</div>'
+      + '<div><b>5</b>' + T('span', 'hasil dari PDF', 'results from PDF') + T('small', 'Word, Excel, PowerPoint, JPG, Markdown', 'Word, Excel, PowerPoint, JPG, Markdown') + '</div>'
+      + '<div><b>ZIP</b>' + T('span', 'banyak file sekaligus', 'many files at once') + T('small', 'Hasilnya diunduh dalam satu berkas', 'The results come in one download') + '</div>'
+      + '</div>' + footCv],
+    // 4 step 01: the tool, then the file
+    ['gd-s1', head('04', 4) + step('01', 'Langkah pertama', 'Step one', 'Pilih alatnya', 'Pick the tool',
+      'Buka konverter, pilih alat di daftar sebelah kiri, lalu tekan Pilih file atau seret filenya.',
+      'Open the converter, pick a tool in the list on the left, then press Choose files or drop them in.')
+      + bk(['conv-pick-a', 'conv-pick-b'], [{i: [31.9, 47, 1.9, 40.3, 50, 10.3]}, {i: [35.6, 56.2, 27.4, 50.7, 13.7, 8.4], e: [38.5, 56.3, 27.6, 50.8, 18.2, 8.4]}])
+      + trio([['list', 'Daftar alat', 'Tool list', 'Dikelompokkan menurut jenis.', 'Grouped by kind.'],
+        ['plus', 'Banyak file', 'Several files', 'Tiap file diubah, hasilnya satu ZIP.', 'Each is converted; you get one ZIP.'],
+        ['book', 'My Library', 'My Library', 'File tersimpan bisa langsung dipakai.', 'Use a saved file straight away.']]) + footCv],
+    // 5 step 02: PDF to Word
+    ['gd-s2', head('05', 4) + step('02', 'Langkah kedua', 'Step two', 'PDF ke Word', 'PDF to Word',
+      'Pilih tata letaknya, tampilan asli atau teks mengalir, lalu tekan Konversi sekarang.',
+      'Choose the layout, original look or flowing text, then press Convert now.')
+      + bk(['conv-word-a', 'conv-word-b'], [{i: [61, 28.1, 33.5, 24.8, 45.9, 5.1], e: [59.2, 31.8, 35.6, 28.5, 39.3, 5.1]}, {i: [59.5, 56.3, 2.8, 50.6, 94.5, 8.8]}])
+      + trio([['layout', 'Tampilan asli', 'Original look', 'Mirip PDF, teks tetap bisa diedit.', 'Like the PDF, text stays editable.'],
+        ['pen', 'Teks mengalir', 'Flowing text', 'Paling enak diedit, tanpa gambar.', 'Easiest to edit, no pictures.'],
+        ['camera', 'Hasil scan', 'Scans', 'Teks di gambar ikut dibaca.', 'Text in pictures is read.']]) + footCv],
+    // 6 step 03: the result
+    ['gd-s3', head('06', 4) + step('03', 'Langkah ketiga', 'Step three', 'Unduh hasilnya', 'Download the result',
+      'Setelah selesai, tekan Unduh hasil. PDF sumbernya juga bisa langsung dijadikan flipbook.',
+      'When it is done, press Download result. The source PDF can also become a flipbook.')
+      + bk(['conv-done-a', 'conv-done-b'], [{i: [13.1, 56, 3.3, 51.3, 16.3, 7.3], e: [15.6, 56.1, 3.3, 51.4, 20.5, 7.3]}, {i: [39.7, 56, 20.7, 51.3, 31.7, 7.3], e: [44, 56.1, 24.8, 51.4, 32, 7.3]}])
+      + trio([['save', 'Unduh', 'Download', 'File masuk ke folder unduhan.', 'The file goes to your downloads.'],
+        ['book', 'Flipbook', 'Flipbook', 'Dari PDF yang sama.', 'From the same PDF.'],
+        ['refresh', 'Konversi lagi', 'Convert again', 'Ganti file atau pilihannya.', 'Change the file or the option.']]) + footCv],
+    // 7 step 04: PDF to pictures
+    ['gd-s4', head('07', 4) + step('04', 'Langkah keempat', 'Step four', 'PDF ke JPG', 'PDF to JPG',
+      'Tiap halaman menjadi satu gambar. Atur kualitas dan formatnya, lalu taruh filenya.',
+      'Each page becomes a picture. Set the quality and format, then add your file.')
+      + bk(['conv-jpg-a', 'conv-jpg-b'], [{i: [40.9, 26.8, 34.6, 24.8, 10.5, 3], e: [42, 26.8, 36.2, 24.8, 9.7, 3]}, {i: [66.2, 26.8, 56.5, 24.8, 16.2, 3], e: [65.3, 26.8, 57.3, 24.8, 13.4, 3]}])
+      + trio([['photo', 'JPG atau PNG', 'JPG or PNG', 'JPG kecil, PNG tanpa susut.', 'JPG is small, PNG lossless.'],
+        ['focus', 'Kualitas', 'Quality', 'Standar, Tinggi, atau Ultra.', 'Standard, High or Ultra.'],
+        ['file', 'Excel dan PPT', 'Excel and PPT', 'Alatnya ada di daftar yang sama.', 'Their tools are in the same list.']]) + footCv],
+    // 8 step 05: office documents to PDF
+    ['gd-s5', head('08', 4) + step('05', 'Langkah kelima', 'Step five', 'Dokumen ke PDF', 'Documents to PDF',
+      'Pilih Word, PowerPoint, atau Excel ke PDF, masuk ke akun Anda, lalu tekan Pilih file.',
+      'Pick Word, PowerPoint or Excel to PDF, log in to your account, then press Choose files.')
+      + bk(['conv-office-a', 'conv-office-b'], [{i: [31.9, 36.8, 1.9, 30.1, 50, 10.3]}, {i: [35.6, 51.2, 27.4, 45.7, 13.7, 8.4], e: [38.5, 51.2, 27.6, 45.7, 18.2, 8.4]}])
+      + trio([['layout', 'Desain tetap', 'Design kept', 'Tata letak dokumen dipertahankan.', 'The document layout is kept.'],
+        ['lock', 'Perlu login', 'Log in first', 'Dikonversi di server MyFlipbook.', 'Converted on the MyFlipbook server.'],
+        ['file', 'HTML juga', 'HTML too', 'Halaman web tersimpan jadi PDF.', 'Saved web pages become PDF.']]) + footCv],
+    // 9 step 06: pictures to PDF
+    ['gd-s6', head('09', 4) + step('06', 'Langkah keenam', 'Step six', 'Gambar ke PDF', 'Images to PDF',
+      'Masukkan beberapa gambar, atur ukuran dan marginnya, lalu tekan Konversi sekarang.',
+      'Add several pictures, set the size and margin, then press Convert now.')
+      + bk(['conv-img-a', 'conv-img-b'], [{i: [65, 26.8, 46.8, 24.8, 30.4, 3], e: [62.9, 26.8, 49.2, 24.8, 22.8, 3]}, {i: [59.5, 61.1, 2.8, 55.4, 94.5, 8.8]}])
+      + trio([['photo', 'Banyak jenis', 'Many kinds', 'JPG, PNG, TIFF, sampai HEIC iPhone.', 'JPG, PNG, TIFF, even iPhone HEIC.'],
+        ['layout', 'Ukuran', 'Size', 'Ikuti gambar, A4, atau Letter.', 'Follow the image, A4 or Letter.'],
+        ['camera', 'Scan ke PDF', 'Scan to PDF', 'Foto dokumen dengan kamera HP.', 'Photograph documents with a phone.']]) + footCv],
+    // 10 tips
+    ['gd-tips gd-tk', head('10', 4) + step('', 'Tips', 'Tips', 'Hasil yang rapi', 'A tidy result',
+      'Empat hal kecil sebelum file dikirim.', 'Four small things before you send the file.')
+      + '<div class="gd-art tk-art" aria-hidden="true"><span class="tk-box">' + T('small', 'PDF ke Word', 'PDF to Word')
+      + '<span class="tk-txt">' + T('span', 'laporan-penjualan.pdf', 'sales-report.pdf') + '</span>'
+      + '<span class="tk-chips">' + T('em', 'Tampilan asli', 'Original look') + T('em', 'Teks bisa diedit', 'Editable text') + T('em', '.docx', '.docx') + '</span></span>'
+      + '<span class="tp-ok">✓</span></div>'
+      + grid([['focus', 'Scan yang jelas', 'A clear scan', 'Halaman terang dan tegak terbaca lebih baik.', 'Bright, upright pages read better.'],
+        ['search', 'Periksa hasilnya', 'Check the result', 'Cek angka dan tabel setelah dikonversi.', 'Check figures and tables afterwards.'],
+        ['squeeze', 'File kebesaran?', 'Too big?', 'Kecilkan dengan Kompres PDF.', 'Shrink it with Compress PDF.'],
+        ['pen', 'Ubah sedikit saja?', 'A small change?', 'Edit PDF langsung, tanpa konversi.', 'Use Edit PDF, no converting.']]) + footCv],
+    // 11 what people ask
+    ['gd-faq', head('11', 4) + step('', 'Pertanyaan umum', 'Common questions', 'Yang sering ditanyakan', 'What people ask',
+      'Tiga jawaban singkat sebelum Anda mulai.', 'Three short answers before you start.')
+      + '<div class="fq-list" aria-hidden="true">' + [
+        ['lock', 'Apakah file saya diunggah?', 'Is my file uploaded?', 'Tergantung alatnya. PDF ke Word dan Gambar ke PDF diproses di browser Anda; Word, PowerPoint, dan Excel ke PDF dikonversi di server MyFlipbook.', 'It depends on the tool. PDF to Word and Image to PDF run in your browser; Word, PowerPoint and Excel to PDF are converted on the MyFlipbook server.'],
+        ['plus', 'Bisa banyak file sekaligus?', 'Can I convert many files?', 'Bisa. Tiap file diubah dengan pilihan yang sama dan diunduh sebagai satu ZIP; gambar digabung jadi satu PDF.', 'Yes. Each file gets the same options and they download as one ZIP; pictures are joined into one PDF.'],
+        ['search', 'Apakah hasilnya persis sama?', 'Is the result identical?', 'Tata letak dijaga sebisanya, tetapi huruf dan tabel bisa sedikit berbeda. Periksa sebelum dikirim.', 'The layout is kept as far as possible, but fonts and tables can differ a little. Check before sending.']
+      ].map(function (q, i) { return '<div class="fq-row" style="--i:' + i + '"><span class="gd-dot">' + icon(q[0]) + '</span><span>' + T('b', q[1], q[2]) + T('small', q[3], q[4]) + '</span></div>'; }).join('') + '</div>' + footCv],
+    // 12 back cover
+    ['gd-back', '<div class="gd-head"><span class="gd-brand"><img src="assets/img/logo-icon.png" alt="">MyFlipbook Pro</span></div>'
+      + T('h2', 'Siap mengubah file pertama Anda?', 'Ready to convert your first file?', 'gd-title')
+      + T('p', 'Pilih alatnya, taruh filenya, dan unduh hasilnya.', 'Pick the tool, drop the file and download the result.', 'gd-lead')
+      + '<span class="gd-ctas"><a class="gd-cta" href="converter.html?tool=pdf-to-word">' + T('span', 'Buka konverter', 'Open the converter') + '</a></span>'
+      + '<span class="gd-mark">' + icon('book') + '</span><p class="gd-url">myflipbookpro.com</p>']
+  ];
+
   // ---- "Cara gabung, pisah, dan atur PDF" (the former "Katalog 2" slot, owner 7 Dec 2026): the real Atur PDF screens
   var footOrg = '<div class="gd-foot"><span>myflipbookpro.com</span>' + T('span', 'Dari banyak file jadi satu yang rapi', 'From many files to one tidy PDF') + '</div>';
   var JOBS = [['file', 'Gabung', 'Merge', 'Banyak file jadi satu.', 'Many files into one.'], ['list', 'Pisah', 'Split', 'Ambil halaman tertentu.', 'Take out pages.'],
@@ -592,7 +695,14 @@
     var image = document.createElement('img'); image.src = 'assets/samples/summary/cover.webp'; image.alt = 'AI Ringkasan · 1'; image.decoding = 'async'; cover.appendChild(image);
     return cover;
   };
+  var convertCover = function () {
+    var cover = document.createElement('div'); cover.className = 'hh-page hh-catalog-page'; cover.dataset.density = 'soft';
+    var image = document.createElement('img'); image.src = 'assets/samples/convert/cover.webp'; image.alt = 'Konversi PDF · 1'; image.decoding = 'async'; cover.appendChild(image);
+    return cover;
+  };
   window.HomeGuide = {
+    // the "convert" slot: the converter
+    convert: { count: CONV.length + 1, pages: function () { return make(CONV, convertCover()); } },
     // the "summary" slot: AI Ringkasan
     summary: { count: SUM.length + 1, pages: function () { return make(SUM, summaryCover()); } },
     // the former "Katalog 2" slot ("magazine"): Atur PDF
@@ -604,7 +714,7 @@
     font: font,
     relabel: function (pages) { pages.forEach(function (p) { if (!p.classList.contains('hh-guide-page')) return; if (window.I18N && I18N.both) I18N.both(p); gsPaint(p); }); }
   };
-  ['interior', 'travel', 'magazine', 'summary'].forEach(function (slot) {
+  ['interior', 'travel', 'magazine', 'summary', 'convert'].forEach(function (slot) {
     var thumb = document.querySelector('.hh-sample[data-sample="' + slot + '"]');
     if (thumb) ['pointerenter', 'focus', 'touchstart'].forEach(function (ev) { thumb.addEventListener(ev, font, {once: true, passive: true}); });
   });

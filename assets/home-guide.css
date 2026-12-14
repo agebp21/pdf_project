@@ -373,6 +373,21 @@
 .sf-nums b.sf-cite:before{content:'['}.sf-nums b.sf-cite:after{content:']'}
 .sf-nums span{display:block;margin-top:.8cqh;font-size:1.5cqh;font-weight:700;color:var(--ink)}
 .sf-nums small{display:block;margin-top:.4cqh;font-size:1.15cqh;line-height:1.45;color:var(--body)}
+/* ---- "Cara konversi PDF" (the "convert" slot, owner 14 Dec 2026): the colours the converter gives each format ---- */
+.cvt-art{display:flex;align-items:center;justify-content:center;gap:1.4cqw;padding:2cqh 2.4cqw}
+.cvt-art .sf-arrow{flex:0 1 7cqh;background-image:repeating-linear-gradient(90deg,#1C1917 0 .8cqh,transparent .8cqh 1.4cqh)}
+.cvt-pdf,.cvt-file{flex:none;display:grid;place-items:center;border-radius:.9cqh;color:#fff;font-weight:600;font-family:Fraunces,Georgia,serif;
+  clip-path:polygon(0 0,74% 0,100% 20%,100% 100%,0 100%)}
+.cvt-pdf{width:9cqh;height:11.6cqh;background:#1C1917;font-size:2.4cqh}
+.cvt-file{width:7.2cqh;height:9.4cqh;background:var(--c);font-size:2.6cqh;animation:anIn 8s calc(.6s + var(--i) * .4s) infinite backwards}
+.cvt-file b{font-weight:600}.cvt-file:last-child{font-size:1.9cqh}
+.sf-art.sf-cv .sf-col{gap:1.2cqh}
+.sf-art.sf-cv .sf-arrow{background-image:repeating-linear-gradient(90deg,#1C1917 0 .8cqh,transparent .8cqh 1.4cqh)}
+.sf-art.sf-cv .sf-in .gd-ic{color:var(--c)}
+.sf-art.sf-cv .sf-out{background:var(--c)}
+.sf-art.sf-cv .sf-ai{background:#1C1917;color:#fff;font-size:2.4cqh}
+.sf-nums.sf-cv>div{border-top-color:#1C1917}
+.sf-nums.sf-cv b{color:#1C1917}
 @media (prefers-reduced-motion:reduce){
   .gd *,.gd *:before,.gd *:after{animation:none!important}
   .gd .gd-cur,.ga-chip,.gs-ring{display:none}

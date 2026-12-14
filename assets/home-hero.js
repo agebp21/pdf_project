@@ -7,7 +7,7 @@
   var hero = demo.closest('.hh');
   var flip = null, loading = null, opener = null, settle = null, busy = false, tools = null;
   var originalPages = null, catalogPages = null, magazinePages = null, showingCatalog = false, showingMagazine = false, activeSampleId = '', uploadedPages = {};
-  var guidePages = {}, showingGuide = '';          // the guides of the catalog, "Buku", "Atur PDF" and "AI Ringkasan" slots (assets/home-guide.js): '' | 'catalog' | 'book' | 'organize' | 'summary'
+  var guidePages = {}, showingGuide = '';          // the guides of the catalog, "Buku", "Atur PDF" and "AI Ringkasan" and "Konversi PDF" slots (assets/home-guide.js): '' | 'catalog' | 'book' | 'organize' | 'summary' | 'convert'
   function applySample() {
     if (!flip || busy) return;
     var uploaded = window.HomeSampleOverrides && window.HomeSampleOverrides[hero.dataset.sample];
@@ -16,7 +16,7 @@
     // (owner, 7 Dec 2026: "untuk buku ini kasih tutorial create ebook") the "Buku" slot opens the guide to making an e-book, whose
     // first page is the book cover the hero already shows for it
     // (owner, 7 Dec 2026: "gae infografig gae covert", in place of "Katalog 2") that slot opens the guide to Atur PDF
-    var guideKind = hero.dataset.sample === 'interior' ? 'catalog' : hero.dataset.sample === 'travel' ? 'book' : hero.dataset.sample === 'magazine' ? 'organize' : hero.dataset.sample === 'summary' ? 'summary' : '';
+    var guideKind = hero.dataset.sample === 'interior' ? 'catalog' : hero.dataset.sample === 'travel' ? 'book' : hero.dataset.sample === 'magazine' ? 'organize' : hero.dataset.sample === 'summary' ? 'summary' : hero.dataset.sample === 'convert' ? 'convert' : '';
     var guide = !uploaded && !!window.HomeGuide && guideKind && HomeGuide[guideKind] ? guideKind : '';
     var catalog = hero.dataset.sample === 'interior' && !guide;
     var magazine = hero.dataset.sample === 'magazine' && !guide;

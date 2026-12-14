@@ -2649,11 +2649,11 @@ function downloadBlob(blob, filename, {flipbookSource=null, compact=false}={}){
     preview.innerHTML=`<div class="text-center py-6">${L('📄 Word (.doc) ready','📄 Word (.doc) siap')}<br><span class="text-gray-500">${L('Open it with MS Word / Google Docs','Buka dengan MS Word / Google Docs')}</span></div>`;
   }else if(filename.endsWith('.docx')){
     const box=document.createElement('div'); box.className='text-center py-6';
-    box.append('📝 Word (.docx) ready — open with MS Word / Google Docs');
+    box.append(L('📝 Word (.docx) ready — open with MS Word / Google Docs','📝 Word (.docx) siap — buka dengan MS Word / Google Docs'));
     $('#resultPreview').replaceChildren(box);
   }else if(filename.endsWith('.pptx')){
     const box=document.createElement('div'); box.className='text-center py-6';
-    box.append('📊 PowerPoint (.pptx) ready — design kept, text editable on each slide');
+    box.append(L('📊 PowerPoint (.pptx) ready — design kept, text editable on each slide','📊 PowerPoint (.pptx) siap — desain tetap, teks bisa diedit di tiap slide'));
     $('#resultPreview').replaceChildren(box);
   }else{
     const box=document.createElement('p');
