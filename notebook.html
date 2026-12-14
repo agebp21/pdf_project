@@ -671,11 +671,11 @@
   .chap-more .cm-subs>li{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0}
   .chap-more .cm-row{display:flex;align-items:center;gap:8px;min-width:0}
   .chap-more .cm-num{flex:none;width:34px;font:700 12.5px 'Plus Jakarta Sans',sans-serif;font-variant-numeric:tabular-nums}
-  .chap-more .cm-subs>li>.cm-row{margin-left:-42px}
+  .chap-more .cm-subs>li>.cm-row:not(.cm-about){margin-left:-42px}
   .chap-more .cm-kids{list-style:none;margin:0;padding:0;display:grid;gap:7px}
   .chap-more .cm-kids:empty{display:none}
   .chap-more .cm-kids .cm-num{width:40px;font-weight:500;color:#57534E}
-  .book-mode .book-tools .chap-panel textarea.cm-sub,.book-mode .book-tools .chap-panel textarea.cm-kid{height:auto;min-height:38px;padding:8px 12px;line-height:1.5;resize:none;overflow:hidden;field-sizing:content}
+  .book-mode .book-tools .chap-panel textarea.cm-sub,.book-mode .book-tools .chap-panel textarea.cm-subdesc,.book-mode .book-tools .chap-panel textarea.cm-kid{height:auto;min-height:38px;padding:8px 12px;line-height:1.5;resize:none;overflow:hidden;field-sizing:content}
   .book-mode .book-tools .chap-panel textarea.cm-kid{min-height:80px}
   .book-mode .book-tools .chap-panel .cm-sub-x{flex:none;width:34px;height:34px;padding:0;font-size:16px;line-height:1;display:grid;place-items:center}
   .book-mode .book-tools .chap-panel .cm-kid-add,.book-mode .book-tools .chap-panel .cm-row-gen{flex:none;height:34px}
@@ -698,7 +698,7 @@
   .cmd-msg{flex:1;min-width:0;margin:0;font:600 12.5px/1.4 'Plus Jakarta Sans',sans-serif;color:#15803D}
   .cmd-msg.error{color:#B42318}.cmd-msg .upgrade-link{color:#C2410C}
   .book-mode .book-tools .chap-panel .cmd-done{padding:10px 24px;font-size:13px}
-  @media(max-width:560px){.chap-panel>.chap-more,.chap-panel>.cp-foot{padding-left:34px}.chap-more .cm-subs>li>.cm-row{margin-left:-34px}.chap-more .cm-num{width:26px}.chap-more .cm-kids .cm-num{width:34px}}
+  @media(max-width:560px){.chap-panel>.chap-more,.chap-panel>.cp-foot{padding-left:34px}.chap-more .cm-subs>li>.cm-row:not(.cm-about){margin-left:-34px}.chap-more .cm-num{width:26px}.chap-more .cm-kids .cm-num{width:34px}}
   /* square corners in Buat Buku and its popups (owner, 10 Dec 2026: no rounded look) */
   .book-mode .workspace *:not([class*="avatar"]),.book-mode .mfd-card,.book-mode .mfd-btn{border-radius:4px!important}
   /* every button in Buat Buku is MyFlipbook green; orange while hovered or pressed, then green again (owner, 10 Dec 2026). :not(#_) only lifts the weight over the older rules.
@@ -1682,15 +1682,19 @@ window.addEventListener('DOMContentLoaded', () => {
     .filter(([, x]) => x.desc.trim() || x.paras || x.subs.length)) : {};
   // the sub-chapters a writer adds to a chapter (owner, 10 Dec 2026): up to 12 (1.1, 1.2…), each with up to 10 points (1.1.1…); {t, kids[]}
   const cleanTitle = t => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 300);
-  const cleanSubs = v => Array.isArray(v) ? v.map(x => typeof x === 'string' ? {t: cleanTitle(x), kids: []}
-    : {t: cleanTitle(x?.t), kids: Array.isArray(x?.kids) ? x.kids.filter(k => typeof k === 'string').map(cleanTitle).filter(Boolean).slice(0, 10) : []})
-    .filter(x => x.t || x.kids.length).slice(0, 12) : [];
+  const cleanSubs = v => Array.isArray(v) ? v.map(x => typeof x === 'string' ? {t: cleanTitle(x), desc: '', kids: []}
+    : {t: cleanTitle(x?.t), desc: String(x?.desc || '').slice(0, 600), kids: Array.isArray(x?.kids) ? x.kids.filter(k => typeof k === 'string').map(cleanTitle).filter(Boolean).slice(0, 10) : []})
+    .filter(x => x.t || x.desc.trim() || x.kids.length).slice(0, 12) : [];
   const chapterInfo = (d, i) => d.chapterInfo?.[chapKey(d, i)] || {};
   const chapterSubs = (d, i) => cleanSubs(chapterInfo(d, i).subs);
   const chapterBrief = (d, i) => {
     const t = (chapterInfo(d, i).desc || '').trim(), subs = chapterSubs(d, i);
     return (t ? ` Pokok bahasan bab ini (ikuti): ${t}` + (/[.!?]$/.test(t) ? '' : '.') : '')
-      + (subs.length ? ` Susunan bab ini (ikuti urutannya): ${subHeads(subs, i + 1)}. Tiap isi kurung siku jadi satu baris judul tersendiri, persis seperti tertulis (termasuk tanda # dan nomornya) tetapi tanpa kurung sikunya, dan di bawah tiap judul tulis pembahasannya.` : '');
+      + (subs.length ? ` Susunan bab ini (ikuti urutannya): ${subHeads(subs, i + 1)}. Tiap isi kurung siku jadi satu baris judul tersendiri, persis seperti tertulis (termasuk tanda # dan nomornya) tetapi tanpa kurung sikunya, dan di bawah tiap judul tulis pembahasannya.` : '') + subNotes(subs, i + 1);
+  };
+  const subNotes = (subs, n) => {
+    const notes = subs.flatMap((x, a) => x.desc.trim() ? [`${n}.${a + 1}: ${x.desc.replace(/\s+/g, ' ').trim()}`] : []);
+    return notes.length ? ` Yang dibahas di sub bab (ikuti isinya, jangan ditulis sebagai judul) — ${notes.join(' | ')}.` : '';
   };
   const subHeads = (subs, n) => subs.flatMap((x, a) => [`[### ${n}.${a + 1} ${x.t}]`, ...x.kids.map((k, b) => `[#### ${n}.${a + 1}.${b + 1} ${k}]`)]).join(' ');
   // a chapter moved or one before it was deleted: the numbers of its sub-chapter headings follow the new chapter number
@@ -2120,16 +2124,17 @@ window.addEventListener('DOMContentLoaded', () => {
       subsNote.textContent = full ? L('12 sub-chapters is the most.', 'Paling banyak 12 sub bab.') : '';
     };
     const keepSubs = () => {
-      setChapterInfo(d, i, {subs: cleanSubs(subItems().map(li => ({t: li.querySelector('.cm-sub').value, kids: kidInputs(li).map(x => x.value)})))}); paintChapterBits(); paintSubs();
+      setChapterInfo(d, i, {subs: cleanSubs(subItems().map(li => ({t: li.querySelector('.cm-sub').value, desc: li.querySelector('.cm-subdesc').value, kids: kidInputs(li).map(x => x.value)})))}); paintChapterBits(); paintSubs();
       clearTimeout(subTimer); subTimer = setTimeout(remember, 700);
     };
     // browsers without field-sizing (Firefox): the box is grown by hand
     const fitText = el => { if (CSS.supports('field-sizing', 'content')) return; el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; };
     // "Generate" on a row: the AI words that sub-chapter or point, from what is typed there if anything (owner, 10 Dec 2026)
     const suggestRow = async (input, button) => {
-      const key = chapKey(d, i), idea = cleanTitle(input.value), kid = input.classList.contains('cm-kid');
-      const parent = kid ? cleanTitle(input.closest('.cm-kids').parentElement.querySelector('.cm-sub').value) : '';
-      const others = [...(kid ? input.closest('.cm-kids') : subsList).querySelectorAll(kid ? '.cm-kid' : '.cm-sub')].filter(x => x !== input).map(x => cleanTitle(x.value)).filter(Boolean);
+      const key = chapKey(d, i), idea = cleanTitle(input.value), kid = input.classList.contains('cm-kid'), about2 = input.classList.contains('cm-subdesc');
+      const parent = kid ? cleanTitle(input.closest('.cm-kids').parentElement.querySelector('.cm-sub').value) : about2 ? cleanTitle(input.closest('li').querySelector('.cm-sub').value) : '';
+      if (about2 && !parent && !idea) { status('#draft-status', L('Write the sub-chapter title first.', 'Isi judul sub bab dulu.'), true); return; }
+      const others = about2 ? [] : [...(kid ? input.closest('.cm-kids') : subsList).querySelectorAll(kid ? '.cm-kid' : '.cm-sub')].filter(x => x !== input).map(x => cleanTitle(x.value)).filter(Boolean);
       button.disabled = true; button.classList.add('working');
       status('#draft-status', L('Writing a suggestion…', 'Menyusun usulan…'));
       try {
@@ -2137,11 +2142,12 @@ window.addEventListener('DOMContentLoaded', () => {
         const desc = (chapterInfo(d, i).desc || '').trim();
         const about = `bab ke-${i + 1} "${d.bookChapters[i]}" pada ${kindWord(d)} berjudul "${d.title}". ` + (desc ? `Yang dibahas bab ini: ${desc} ` : '')
           + (others.length ? `Sudah ada: ${others.join('; ')}. Jangan mengulang itu. ` : '') + (idea ? `Ide penulis: "${idea}". Ikuti maksudnya dan perjelas. ` : '');
-        const r = await post('/api/ask', {createFromPrompt: kid ? 'section' : 'outline', prompt: (d.prompt || d.title || d.bookChapters[i]).padEnd(8, '.'),
-          question: kid ? `Tulis SATU pokok pembahasan ${parent ? `untuk sub bab "${parent}" di ` : 'untuk '}${about}Satu kalimat, 12 sampai 25 kata. Hanya kalimat itu, tanpa nomor dan tanpa tanda kutip.`
+        const r = await post('/api/ask', {createFromPrompt: kid || about2 ? 'section' : 'outline', prompt: (d.prompt || d.title || d.bookChapters[i]).padEnd(8, '.'),
+          question: about2 ? `Tulis deskripsi singkat tentang yang dibahas sub bab "${parent}" di ${about}Satu atau dua kalimat, paling banyak 35 kata. Hanya deskripsinya, tanpa judul, tanpa nomor dan tanpa tanda kutip.`
+            : kid ? `Tulis SATU pokok pembahasan ${parent ? `untuk sub bab "${parent}" di ` : 'untuk '}${about}Satu kalimat, 12 sampai 25 kata. Hanya kalimat itu, tanpa nomor dan tanpa tanda kutip.`
             : `Buat SATU judul sub bab untuk ${about}Paling banyak 10 kata. Hasilkan tepat 1 judul.`,
           title: d.title, language: d.bookLanguage});
-        const first = kid ? String(r.answer || '').split(/\r?\n/).find(line => line.trim()) || '' : outlineTitles(r.answer, 1)[0] || '';
+        const first = about2 ? String(r.answer || '') : kid ? String(r.answer || '').split(/\r?\n/).find(line => line.trim()) || '' : outlineTitles(r.answer, 1)[0] || '';
         const text = cleanTitle(first.replace(/^\s*(?:[-*•#]+\s*|\d+(?:\.\d+)+\.?\s+|\d+[.)]\s+)/, '').replace(/^["“]+|["”]+$/g, '').replace(/\*\*/g, ''));
         if (!text) throw Error(L('The AI gave no suggestion. Try again.', 'AI belum memberi usulan. Coba lagi.'));
         const at = d.bookChapters.findIndex((t, k) => chapKey(d, k) === key);
@@ -2149,6 +2155,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (input.isConnected) { input.value = text; input.dispatchEvent(new Event('input')); status('#draft-status', ''); return; }
         // the panel was closed while the AI worked: the suggestion goes into the saved details
         const subs = chapterSubs(d, at), list = kid ? subs.find(x => x.t === parent)?.kids : subs;
+        if (about2) { const own = subs.find(x => x.t === parent); if (own) { own.desc = text; setChapterInfo(d, at, {subs}); remember(); renderBookChapters(); } return; }
         if (!list) return;
         const k = idea ? list.findIndex(x => (kid ? x : x.t) === idea) : -1;
         if (k >= 0) { if (kid) list[k] = text; else list[k].t = text; } else if (list.length < (kid ? 10 : 12)) list.push(kid ? text : {t: text, kids: []});
@@ -2181,7 +2188,18 @@ window.addEventListener('DOMContentLoaded', () => {
       if (focus) input.focus();
       paintSubs();
     };
-    const addSub = (sub = {t: '', kids: []}, after = null, focus = true) => {
+    // what the sub-chapter covers (optional), under its title
+    const subDesc = value => {
+      const row = document.createElement('div'), input = document.createElement('textarea'), name = L('What it covers (optional)', 'Yang dibahas (opsional)');
+      row.className = 'cm-row cm-about'; input.className = 'field cm-subdesc'; input.rows = 2; input.maxLength = 600; input.value = value; input.placeholder = name; input.setAttribute('aria-label', name);
+      input.addEventListener('input', () => { keepSubs(); fitText(input); });
+      const gen = Object.assign(document.createElement('button'), {type: 'button', className: 'cm-ai cm-row-gen', textContent: 'Generate'});
+      gen.setAttribute('aria-label', L('Generate the description', 'Generate deskripsi sub bab')); gen.addEventListener('click', () => suggestRow(input, gen));
+      row.append(input, gen);
+      requestAnimationFrame(() => fitText(input));
+      return row;
+    };
+    const addSub = (sub = {t: '', desc: '', kids: []}, after = null, focus = true) => {
       if (subItems().length >= 12) return;
       const li = document.createElement('li'), kids = document.createElement('ul'), more = document.createElement('button');
       const {row, input} = subRow('cm-sub', sub.t, L('Sub-chapter title', 'Judul sub bab'), () => addSub(undefined, li),
@@ -2189,7 +2207,7 @@ window.addEventListener('DOMContentLoaded', () => {
       kids.className = 'cm-kids';
       more.type = 'button'; more.className = 'cm-kid-add'; more.textContent = 'Add'; more.setAttribute('aria-label', L('Add a point', 'Add pembahasan')); more.title = L('Add a point', 'Tambah pembahasan');
       more.addEventListener('click', () => addKid(li));
-      li.append(row, kids); after ? after.after(li) : subsList.append(li);
+      li.append(row, subDesc(sub.desc || ''), kids); after ? after.after(li) : subsList.append(li);
       sub.kids.forEach(k => addKid(li, k, null, false));
       if (focus) input.focus();
       paintSubs();
