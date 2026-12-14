@@ -1687,6 +1687,8 @@ window.addEventListener('DOMContentLoaded', () => {
     .filter(x => x.t || x.desc.trim() || x.kids.length).slice(0, 12) : [];
   const chapterInfo = (d, i) => d.chapterInfo?.[chapKey(d, i)] || {};
   const chapterSubs = (d, i) => cleanSubs(chapterInfo(d, i).subs);
+  // what the AI writes should read like a person wrote it, not "Bab ini membahas…" every time (owner, 14 Dec 2026)
+  const HUMAN_VOICE = ' Gaya bahasa: wajar dan luwes seperti penulis yang bercerita langsung kepada pembacanya, bukan ringkasan mesin. Jangan membuka dengan "Bab ini", "Subbab ini", "Sub bab ini", "Bagian ini", "Pada bab ini", "Dalam bab ini", "Buku ini", atau padanannya dalam bahasa lain; langsung masuk ke pokoknya, dengan pembuka yang berbeda-beda. Hindari frasa templat seperti "mengajak pembaca", "membahas", "mengupas", "menegaskan pentingnya", dan "di tengah era". Pakai kata yang lazim diucapkan orang dan kalimat yang tidak berbelit.';
   const chapterBrief = (d, i) => {
     const t = (chapterInfo(d, i).desc || '').trim(), subs = chapterSubs(d, i);
     return (t ? ` Pokok bahasan bab ini (ikuti): ${t}` + (/[.!?]$/.test(t) ? '' : '.') : '')
@@ -2143,8 +2145,8 @@ window.addEventListener('DOMContentLoaded', () => {
         const about = `bab ke-${i + 1} "${d.bookChapters[i]}" pada ${kindWord(d)} berjudul "${d.title}". ` + (desc ? `Yang dibahas bab ini: ${desc} ` : '')
           + (others.length ? `Sudah ada: ${others.join('; ')}. Jangan mengulang itu. ` : '') + (idea ? `Ide penulis: "${idea}". Ikuti maksudnya dan perjelas. ` : '');
         const r = await post('/api/ask', {createFromPrompt: kid || about2 ? 'section' : 'outline', prompt: (d.prompt || d.title || d.bookChapters[i]).padEnd(8, '.'),
-          question: about2 ? `Tulis deskripsi singkat tentang yang dibahas sub bab "${parent}" di ${about}Satu atau dua kalimat, paling banyak 35 kata. Hanya deskripsinya, tanpa judul, tanpa nomor dan tanpa tanda kutip.`
-            : kid ? `Tulis SATU pokok pembahasan ${parent ? `untuk sub bab "${parent}" di ` : 'untuk '}${about}Satu kalimat, 12 sampai 25 kata. Hanya kalimat itu, tanpa nomor dan tanpa tanda kutip.`
+          question: about2 ? `Tulis deskripsi singkat tentang yang dibahas sub bab "${parent}" di ${about}Satu atau dua kalimat, paling banyak 35 kata. Hanya deskripsinya, tanpa judul, tanpa nomor dan tanpa tanda kutip.${HUMAN_VOICE}`
+            : kid ? `Tulis SATU pokok pembahasan ${parent ? `untuk sub bab "${parent}" di ` : 'untuk '}${about}Satu kalimat, 12 sampai 25 kata. Hanya kalimat itu, tanpa nomor dan tanpa tanda kutip.${HUMAN_VOICE}`
             : `Buat SATU judul sub bab untuk ${about}Paling banyak 10 kata. Hasilkan tepat 1 judul.`,
           title: d.title, language: d.bookLanguage});
         const first = about2 ? String(r.answer || '') : kid ? String(r.answer || '').split(/\r?\n/).find(line => line.trim()) || '' : outlineTitles(r.answer, 1)[0] || '';
@@ -2267,7 +2269,7 @@ window.addEventListener('DOMContentLoaded', () => {
         question: `Tulis deskripsi singkat untuk bab ke-${i + 1} dari ${d.bookChapters.length} bab, berjudul "${title}", pada ${kindWord(d)} berjudul "${d.title}". `
           + (near ? `Bab di sekitarnya: ${near}; jangan tumpang tindih dengan bab itu. ` : '')
           + (idea ? `Catatan penulis untuk bab ini: "${idea}". Ikuti dan kembangkan catatan itu. ` : '')
-          + 'Isinya: apa saja yang dibahas bab ini, 3 sampai 5 pokok bahasan dalam satu paragraf, sekitar 60 kata. Tanpa judul, tanpa daftar bernomor, tanpa kutipan.',
+          + 'Isinya 3 sampai 5 pokok yang akan diceritakan, dalam satu paragraf sekitar 60 kata. Tanpa judul, tanpa daftar bernomor, tanpa kutipan.' + HUMAN_VOICE,
         title: d.title, language: d.bookLanguage});
       const text = String(r.answer || '').replace(/\s+/g, ' ').trim().slice(0, 1500);
       if (!text) throw Error(L('The AI gave no description. Try again.', 'AI belum memberi deskripsi. Coba lagi.'));
@@ -2840,12 +2842,12 @@ window.addEventListener('DOMContentLoaded', () => {
     try {
       const c = await caps(); if (c.paywall && !c.entitlements?.includes('ai')) { location.href = '/harga'; return; }
       const doaRule = d.bookTemplate === 'doa' || /\b(doa|do'a|ayat|hadis|hadits|zikir|dzikir|surat|surah|arab)\b/i.test(d.prompt || '') ? ' Untuk setiap doa: judul doa, teks Arab lengkap berharakat di barisnya sendiri, baris "Latin: ...", baris "Artinya: ...", dan sumber hadis/ayat bila diketahui pasti.' : '';
-      const question = `Tulis hanya isi ${headingLine} untuk ${kindWord(d)} berjudul "${d.title}". ${bookSettings(d, i)}${chapterBrief(d, i)} Template: ${d.bookTemplate}. Daftar bagian: ${d.bookChapters.join('; ')}. Bahasa keluaran: ${d.bookLanguage === 'en' ? 'English' : 'Bahasa Indonesia'}. Tulis uraian lengkap beberapa paragraf sesuai kebutuhan bagian dan panjang karya. Gunakan sumber terpilih dan catatan pembaca sebagai dasar; sertakan rujukan halaman hanya untuk fakta dari sumber. Jangan mengarang data, kutipan, metode penelitian, hasil, atau referensi. Tulis sebagai naskah siap terbit: jangan menulis penanda dalam kurung siku seperti [perlu dilengkapi], [perlu verifikasi], atau [perlu referensi]; bila sumber kurang, kembangkan dengan pengetahuan umum yang diterima luas dan lewati detail yang tidak pasti. Jangan ulangi judul bagian atau menulis bagian lain.${doaRule}`;
+      const question = `Tulis hanya isi ${headingLine} untuk ${kindWord(d)} berjudul "${d.title}". ${bookSettings(d, i)}${chapterBrief(d, i)} Template: ${d.bookTemplate}. Daftar bagian: ${d.bookChapters.join('; ')}. Bahasa keluaran: ${d.bookLanguage === 'en' ? 'English' : 'Bahasa Indonesia'}. Tulis uraian lengkap beberapa paragraf sesuai kebutuhan bagian dan panjang karya. Gunakan sumber terpilih dan catatan pembaca sebagai dasar; sertakan rujukan halaman hanya untuk fakta dari sumber. Jangan mengarang data, kutipan, metode penelitian, hasil, atau referensi. Tulis sebagai naskah siap terbit: jangan menulis penanda dalam kurung siku seperti [perlu dilengkapi], [perlu verifikasi], atau [perlu referensi]; bila sumber kurang, kembangkan dengan pengetahuan umum yang diterima luas dan lewati detail yang tidak pasti. Jangan ulangi judul bagian atau menulis bagian lain.${doaRule}${HUMAN_VOICE}`;
       const pack = slimPack([...actives.map(s => ({id: s.id, name: s.name.replace(/\.pdf$/i, ''), text: s.text})), ...refPack.map(x => ({id: x.id, name: x.name, text: x.text}))],
         `${heading} ${d.bookChapters[i] || ''} ${d.title} ${d.prompt || ''}`);
       const askPart = extra => pack.length
         ? post('/api/ask', {mode: 'write', title: notebookTitle || title(), sources: pack, question: question + extra + refsInstruction(d, headingLine, chosenRefs) + FN_RULE + (d.prompt ? ` Instruksi pengguna: ${d.prompt}` : ''), history: [], work: window.NotebookWork ? NotebookWork.context() : ''})
-        : post('/api/ask', {createFromPrompt:'section', prompt:(d.prompt || d.title || '').padEnd(8, '.'), question:`Tulis isi ${headingLine} untuk ${kindWord(d)} berjudul "${d.title}". ${bookSettings(d, i)}${chapterBrief(d, i)} Urutan bagian: ${d.bookChapters.join('; ')}. Ikuti instruksi pengguna. Jangan mengarang sitasi, nomor halaman, data penelitian, atau referensi.${doaRule}${extra}`, title:d.title, language:d.bookLanguage});
+        : post('/api/ask', {createFromPrompt:'section', prompt:(d.prompt || d.title || '').padEnd(8, '.'), question:`Tulis isi ${headingLine} untuk ${kindWord(d)} berjudul "${d.title}". ${bookSettings(d, i)}${chapterBrief(d, i)} Urutan bagian: ${d.bookChapters.join('; ')}. Ikuti instruksi pengguna. Jangan mengarang sitasi, nomor halaman, data penelitian, atau referensi.${doaRule}${HUMAN_VOICE}${extra}`, title:d.title, language:d.bookLanguage});
       const namePack = [...actives.map(s => ({src: s, name: s.name.replace(/\.pdf$/i, '')})), ...refPack.map(x => ({ref: x.ref, name: x.name, abstractOnly: x.abstractOnly}))];
       const clean = r => String(r.answer || '').replace(/\[(\d+)\]/g, (m, n) => { const cite = (r.citations || []).find(c => c.n === +n); if (!cite) return m;
         const ref = refPack.find(x => x.name === cite.source);
@@ -3986,7 +3988,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const c = await caps(); if (c.paywall && !c.entitlements?.includes('ai')) { location.href = '/harga'; return; }
       const parts = Array.isArray(d.bookChapters) && d.bookChapters.length ? ` Isi bab: ${d.bookChapters.join('; ')}.` : '';
       const r = await post('/api/ask', {createFromPrompt: 'section', prompt: (d.prompt || '').trim().length >= 8 ? d.prompt : `Karya berjudul ${d.title}`,
-        question: `Tulis sinopsis untuk sampul belakang ${kindWord(d)} berjudul "${d.title}": 1-2 paragraf, paling banyak 90 kata, menarik minat pembaca dan menggambarkan isi serta manfaatnya. Tanpa judul, tanpa markdown, tanpa tanda kutip.${parts}${d.bookLanguage === 'en' ? ' Tulis dalam bahasa Inggris.' : ''}`,
+        question: `Tulis sinopsis untuk sampul belakang ${kindWord(d)} berjudul "${d.title}": 1-2 paragraf, paling banyak 90 kata, menarik minat pembaca dan menggambarkan isi serta manfaatnya. Tanpa judul, tanpa markdown, tanpa tanda kutip.${HUMAN_VOICE}${parts}${d.bookLanguage === 'en' ? ' Tulis dalam bahasa Inggris.' : ''}`,
         title: d.title, language: d.bookLanguage});
       const text = String(r.answer || '').replace(/^\s*(sinopsis|synopsis)\s*:?\s*/i, '').replace(/\*\*|__|^#+\s*/gm, '').replace(/^["“]|["”]$/g, '').trim().slice(0, 1200);
       if (!text) throw Error(L('AI did not write the synopsis.', 'AI belum menghasilkan sinopsis.'));
