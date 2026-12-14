@@ -6,7 +6,7 @@
 <link rel="icon" type="image/png" href="assets/img/favicon.png?v=pro">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=pro">
 <title>AI Summarizer — MyFlipbook</title>
-<script>window.MF_BOOK_MODE = new URLSearchParams(location.search).get('mode') === 'book'; document.documentElement.classList.toggle('book-mode', window.MF_BOOK_MODE); if (window.MF_BOOK_MODE) document.title = 'Buat Buku | MyFlipbook Pro';</script>
+<script>window.MF_BOOK_MODE = new URLSearchParams(location.search).get('mode') === 'book'; document.documentElement.classList.toggle('book-mode', window.MF_BOOK_MODE); try { document.documentElement.classList.toggle('side-mini', window.MF_BOOK_MODE && localStorage.getItem('mf-side-mini') === '1'); } catch (e) {} if (window.MF_BOOK_MODE) document.title = 'Buat Buku | MyFlipbook Pro';</script>
 <link rel="stylesheet" href="assets/ui-clay.css">
 <link rel="stylesheet" href="assets/export/book-effects.css?v=tr-progress3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1189,6 +1189,33 @@
   .sources .create-menu-items{position:static;box-shadow:none;border:0;background:transparent;padding:2px 0 4px 12px;min-width:0}
   .sources .create-menu-items button{display:flex;align-items:center;min-height:34px;padding:6px 12px;background:transparent;box-shadow:none;border:0;border-radius:10px;color:#1C1917;font:500 13.5px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}
   .sources .create-menu-items button:hover,.sources .create-menu-items button:focus-visible{background:#FF5C28;color:#fff}
+  /* Buat Buku: the sidebar folds to a column of icons, the work area takes the room (owner, 14 Dec 2026) */
+  .side-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .side-head .col-h{margin:0;min-width:0}
+  .book-mode .workspace .side-fold{display:none;flex:none;width:32px;height:32px;padding:0;place-items:center}
+  .side-fold svg{width:16px;height:16px;transition:transform .15s}
+  @media(min-width:901px){
+    .book-mode .workspace .side-fold{display:grid}
+    html.book-mode.side-mini .workspace{grid-template-columns:64px minmax(0,1fr)!important}
+    html.side-mini .workspace>.sources{padding-left:8px!important;padding-right:8px!important;overflow-x:hidden}
+    html.side-mini .side-head{justify-content:center}
+    html.side-mini .workspace>.sources{position:relative;z-index:60}      /* the account menu opens over the work area */
+    html.side-mini .sources .side-acct{z-index:60}
+    html.side-mini .side-fold svg{transform:rotate(180deg)}
+    html.side-mini .sources :is(.side-head .col-h,.book-list-h,#create-menu summary,#load-status,.book-del,.book-open span,.book-open small,.side-acct-who,.side-acct-dots){display:none!important}
+    html.side-mini .sources .create-menu-items{padding-left:0;padding-right:0}
+    html.side-mini .sources :is(#book-new,#library-open,.book-open){position:relative;box-sizing:border-box;width:44px!important;height:44px;min-height:44px;margin-left:auto!important;margin-right:auto!important;padding:0!important;display:grid!important;place-items:center;align-content:center;justify-content:center!important;font-size:0!important}
+    html.side-mini .sources :is(#book-new,#library-open)[hidden]{display:none!important}
+    html.side-mini .sources #book-new:before{content:'+';display:block!important;width:auto;height:auto;margin:0;background:none;-webkit-mask:none;mask:none;font:700 22px/1 'Plus Jakarta Sans',sans-serif}
+    html.side-mini .sources #library-open:before{content:'';display:block!important;width:20px;height:20px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4v16M9 4v16M13.5 5l5.5 14.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4v16M9 4v16M13.5 5l5.5 14.5'/%3E%3C/svg%3E") center/contain no-repeat}
+    html.side-mini .sources .book-list li>button.book-open{padding:0!important}
+    html.side-mini .sources .book-open:before{content:attr(data-mark);font:800 13px 'Plus Jakarta Sans',sans-serif}
+    html.side-mini .sources .book-open:not([aria-current=true]){background:#F3EFE6}
+    html.side-mini .sources .book-open[aria-current=true]{background:#1E5A36;color:#fff}
+    html.side-mini .sources .side-acct{margin-left:-8px;margin-right:-8px;padding-left:8px;padding-right:8px}
+    html.side-mini .sources .side-acct-row{justify-content:center;padding:6px 0}
+    html.side-mini .sources .side-acct-menu{position:fixed;left:8px;right:auto;bottom:64px;width:280px;z-index:60}
+  }
   .book-mode .viewer{overflow:clip}      /* never scrolled by code: it could not be scrolled back by hand */
   /* Edit teks of a book: sheets set like Halaman's pages (owner, 10 Dec 2026) */
   html #draft-text.ed-paged{position:relative;box-sizing:border-box;flex:0 0 auto;align-self:center;width:var(--w);min-height:var(--h);zoom:var(--k);margin:18px auto;padding:var(--m) var(--m) var(--pb);border:0;border-radius:0;background:#fff;box-shadow:0 0 0 18px #F4F4F4;overflow:visible;font:var(--pt)/1.65 Arial,Helvetica,'Amiri','Noto Naskh Arabic',sans-serif;color:#1C1917;overflow-wrap:anywhere}
@@ -3039,6 +3066,8 @@ window.addEventListener('DOMContentLoaded', () => {
       const li = document.createElement('li'), b = document.createElement('button'), t = document.createElement('span'), k = document.createElement('small');
       b.type = 'button'; b.className = 'book-open'; b.setAttribute('aria-current', String(d.id === currentDraftId));
       t.textContent = d.title || noTitle();
+      b.title = t.textContent;
+      b.dataset.mark = (d.title || '').split(/\s+/).map(w => w.match(/[\p{L}\p{N}]/u)?.[0] || '').join('').slice(0, 2).toUpperCase() || '?';
       const n = Array.isArray(d.bookChapters) ? d.bookChapters.length : 0;
       k.textContent = L(KIND_NAME[d.kind]?.[0] || 'Document', KIND_NAME[d.kind]?.[1] || 'Dokumen') + (n ? L(` · ${n} chapters`, ` · ${n} bab`) : '') + (d.teamId ? ' · 👥 ' + teamRoleName(d.teamRole) : '');
       b.append(t, k);
@@ -3100,7 +3129,16 @@ window.addEventListener('DOMContentLoaded', () => {
     // the sidebar: "new" buttons always open, then the books of this notebook
     const menu = $('#create-menu'); menu.open = true; menu.addEventListener('toggle', () => { if (!menu.open) menu.open = true; });
     const h = document.querySelector('.sources .col-h'); h.textContent = L('Make a book', 'Buat buku'); h.dataset.en = 'Make a book'; if (h.dataset.idHtml != null) h.dataset.idHtml = 'Buat buku';
-    for (const [id, en, idn] of [['book-new', '+ New book', '+ Buku baru'], ['article-new', '+ New article', '+ Artikel baru'], ['proposal-new', '+ New proposal', '+ Proposal baru']]) { const b = $('#' + id); b.textContent = L(en, idn); b.dataset.en = en; if (b.dataset.idHtml != null) b.dataset.idHtml = idn; }
+    const headRow = Object.assign(document.createElement('div'), {className: 'side-head'}), fold = Object.assign(document.createElement('button'), {type: 'button', className: 'side-fold'});
+    fold.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const paintFoldButton = () => { const mini = document.documentElement.classList.contains('side-mini'); fold.title = mini ? L('Widen the panel', 'Lebarkan panel') : L('Fold the panel', 'Lipat panel'); fold.setAttribute('aria-label', fold.title); fold.setAttribute('aria-expanded', String(!mini)); };
+    fold.addEventListener('click', () => {
+      const mini = document.documentElement.classList.toggle('side-mini');
+      try { localStorage.setItem('mf-side-mini', mini ? '1' : '0'); } catch (e) {}
+      paintFoldButton(); dispatchEvent(new Event('resize'));
+    });
+    h.before(headRow); headRow.append(h, fold); paintFoldButton();
+    for (const [id, en, idn] of [['book-new', '+ New book', '+ Buku baru'], ['article-new', '+ New article', '+ Artikel baru'], ['proposal-new', '+ New proposal', '+ Proposal baru']]) { const b = $('#' + id); b.textContent = L(en, idn); b.title = L(en, idn).replace(/^\+\s*/, ''); b.dataset.en = en; if (b.dataset.idHtml != null) b.dataset.idHtml = idn; }
   }
   // called once the saved session is back (or there is none): an empty book mode starts a new book
   window.MF_BOOK_START = () => { if (window.MF_BOOK_MODE && !drafts.some(inMode)) newStructuredDraft('buku', 'nonfiksi', 'New e-book', 'E-book baru'); else if (window.MF_BOOK_MODE && currentDraft()) viewer.show('draft'); teamBoot(); };
@@ -4315,7 +4353,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const fresh = tm().list.filter(b => !drafts.some(d => d.teamId === b.id));
     head.hidden = list.hidden = !fresh.length;
     list.replaceChildren(...fresh.map(b => {
-      const li = tel('li'), btn = tel('button', 'book-open'); btn.type = 'button';
+      const li = tel('li'), btn = tel('button', 'book-open'); btn.type = 'button'; btn.title = b.title; btn.dataset.mark = b.title.slice(0, 2).toUpperCase();
       btn.append(tel('span', '', b.title), tel('small', '', '👥 ' + teamRoleName(b.role) + (b.openBy ? ' · ' + b.openBy + L(' has it open', ' sedang membuka') : '')));
       btn.onclick = () => teamOpen(b.id).catch(e => status('#draft-status', e.message, true));
       li.append(btn); return li;
