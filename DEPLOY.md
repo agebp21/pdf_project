@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **7e571a3 LIVE (14 Des 2026)**: Halaman depan: Animasi Flipbook diumpetke (HIDDEN ing index.html), kartu Buat Buku memanjang 2 kolom. Mung index.html, tanpa restart.
 - **75e27f7 LIVE (14 Des 2026)**: Halaman depan: kartu "Buat alur kerja" diumpetke sementara (dikomentari ing index.html), diganti kartu "Buat Buku" kanthi latar peteng. index.html + assets/i18n.js, tanpa restart.
 - **a5dc009 LIVE (14 Des 2026)**: Buat Buku: tab Halaman/Edit teks/Pratinjau lan Bagikan tetep sak baris; kolom tengen paling ciut 300px. Mung notebook.html, tanpa restart.
 - **d6efa27 LIVE (14 Des 2026)**: Buat Buku: ikon panel lipat dicilikke (34px, panel 52px). Mung notebook.html, tanpa restart.
