@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **a5dc009 LIVE (14 Des 2026)**: Buat Buku: tab Halaman/Edit teks/Pratinjau lan Bagikan tetep sak baris; kolom tengen paling ciut 300px. Mung notebook.html, tanpa restart.
 - **d6efa27 LIVE (14 Des 2026)**: Buat Buku: ikon panel lipat dicilikke (34px, panel 52px). Mung notebook.html, tanpa restart.
 - **e8f3e65 LIVE (14 Des 2026)**: Buat Buku desktop: panel kiwa iso dilipat dadi kolom ikon (tombol ‹ ›), pilihane disimpen ing browser. Mung notebook.html, tanpa restart.
 - **48f9d25 LIVE (14 Des 2026)**: Buat Buku: aturan gaya bahasa AI (deskripsi bab/sub bab, poin, isi bab, sinopsis): ora dibuka "Bab ini/Subbab ini", tanpa frasa templat. Mung notebook.html, tanpa restart. Durung diuji nganggo AI asli.
