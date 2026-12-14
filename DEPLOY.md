@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **e8f3e65 LIVE (14 Des 2026)**: Buat Buku desktop: panel kiwa iso dilipat dadi kolom ikon (tombol ‹ ›), pilihane disimpen ing browser. Mung notebook.html, tanpa restart.
 - **48f9d25 LIVE (14 Des 2026)**: Buat Buku: aturan gaya bahasa AI (deskripsi bab/sub bab, poin, isi bab, sinopsis): ora dibuka "Bab ini/Subbab ini", tanpa frasa templat. Mung notebook.html, tanpa restart. Durung diuji nganggo AI asli.
 - **dd5208c LIVE (14 Des 2026)**: Buat Buku: saben sub bab nduwe deskripsi (ketik utawa Generate, ora wajib), melu dikirim dadi pedoman nulis bab. Mung notebook.html, tanpa restart.
 - **aa6c758 LIVE (11 Des 2026)**: Buat Buku: bar fase ditipiske (3px) lan ruase diwenehi angka 1-4. Mung notebook.html, tanpa restart.
