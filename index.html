@@ -6,7 +6,7 @@
 <link rel="icon" type="image/png" href="assets/img/favicon.png?v=pro">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=pro">
 <title data-i18n="meta.title">MyFlipbook — Every PDF task, done the chill way</title>
-<script src="assets/i18n.js?v=nav-book"></script>
+<script src="assets/i18n.js?v=make-book"></script>
 <script defer src="/assets/site-header.js?v=4"></script>
 <script src="assets/auth.js?v=tz1" defer></script>
 <script src="assets/home-login-gate.js?v=login-choice-1" defer></script>
@@ -236,7 +236,9 @@
     {id:"organize-pdf", title:"Edit PDF", desc:"Edit text like Word and pictures like PowerPoint, add blank pages, merge, split and compress — scans and photos of documents too.", cat:["Edit & Organize"], color:"#7E22CE", icon:"✎", bg:"#FAE8FF", href:"converter.html?tool=organize-pdf", feat:true},
     {id:"utilities", title:"Utilities", desc:"Every converter and small PDF tool in one place: PDF ↔ Word, Excel, PowerPoint, JPG, HTML, Markdown, plus rotate, crop, page numbers, watermark, sign, redact, OCR and more.", cat:[], color:"#0E7490", icon:"🧰", bg:"#CFFAFE", feat:true, utilities:true},
     {id:"flipbook-animation", title:"Flipbook Animation", desc:"Try moving charts, animated stats, and interactive flows inside a digital book.", cat:["Flipbook & AI"], color:"#1A3C34", icon:"▶", bg:"#FFE3D9", badge:"Demo", href:"animation.html", feat:true},
-    {id:"workflow", title:"Create a workflow", desc:"Create custom workflows with your favorite tools, automate tasks, and reuse them anytime.", cat:["Flipbook & AI"], color:"#9A3412", icon:"↗", bg:"#FFE3D9", workflow:true, soonCard:true, href:"workflow.html"},
+    {id:"make-book", paid:true, dark:true, title:"Make a Book", desc:"Write your theme, let AI draft the chapters, and finish with a print-ready e-book or flipbook.", cat:["Flipbook & AI"], icon:"✎", href:"notebook.html?mode=book"},
+    // taken off the home page for now (owner, 14 Dec 2026); to bring it back, uncomment and add "workflow" to MAIN below
+    // {id:"workflow", title:"Create a workflow", desc:"Create custom workflows with your favorite tools, automate tasks, and reuse them anytime.", cat:["Flipbook & AI"], color:"#9A3412", icon:"↗", bg:"#FFE3D9", workflow:true, soonCard:true, href:"workflow.html"},
     {id:"pdf-to-word", title:"PDF to Word", desc:"Word that looks like your PDF, with text you can edit right on the page.", cat:["Convert PDF"], color:"#1D4ED8", icon:"W", bg:"#DBEAFE"},
     {id:"pdf-to-ppt", title:"PDF to PowerPoint", desc:"Slides that keep the PDF design, every text line an editable text box.", cat:["Convert PDF"], color:"#9A3412", icon:"P", bg:"#FFEDD5"},
     {id:"pdf-to-excel", title:"PDF to Excel", desc:"Pull tables into Excel: real cells, real numbers, pages kept as images.", cat:["Convert PDF"], color:"#15803D", icon:"X", bg:"#DCFCE7"},
@@ -283,7 +285,7 @@
   ];
 
   // The front of the grid: the main tools; every converter and small tool sits in Utilities.
-  const MAIN = new Set(["pdf-to-flipbook","journal-search","notebook","organize-pdf","utilities","flipbook-animation","workflow"]);
+  const MAIN = new Set(["pdf-to-flipbook","journal-search","notebook","organize-pdf","utilities","flipbook-animation","make-book"]);
   const isUtility = t => !MAIN.has(t.id);
   // Tool names in the site language.
   const T = t => (window.I18N && I18N.title ? I18N.title(t.id, t.title) : t.title);
@@ -310,14 +312,15 @@
   function cardHTML(t){
     const href = toolHref(t);
     const D = (window.I18N ? I18N.tool(t.id, t.desc) : t.desc);
-    if(t.workflow){
-      // Not open yet: the same dark card, not clickable, marked "Coming soon".
+    if(t.dark || t.workflow){
+      // The dark card; one that is not open yet is not clickable and marked "Coming soon".
       const soon = !!t.soonCard, tag = soon ? 'div aria-disabled="true"' : `a href="${href}"`, end = soon ? 'div' : 'a';
       return `<${tag} class="card feat p-5 flex flex-col min-h-[170px] overflow-hidden" style="background:#1C1917;color:#FFF7EA;border-color:#1C1917${soon ? ';cursor:not-allowed' : ''}">
         <div class="absolute inset-0 opacity-20 pointer-events-none" style="background:radial-gradient(circle at 80% 20%, #FF5C28 1.5px, transparent 1.5px);background-size:22px 22px"></div>
         ${soon ? `<span class="sticker bg-[#FF5C28] text-white">${soonLabel()}</span>` : ''}
+        ${t.paid?`<span class="crown" title="${T_PAID()}" aria-label="${T_PAID()}">${CROWN}</span>`:''}
         <div class="flex items-center gap-3 relative z-10">
-          <div class="icon-box" style="background:#FF5C28;color:#fff;border-color:rgba(0,0,0,.4)">↗</div>
+          <div class="icon-box" style="background:#FF5C28;color:#fff;border-color:rgba(0,0,0,.4)">${t.icon}</div>
           <h3 class="text-[15px] font-extrabold serif relative z-10" style="color:#FFF7EA">${T(t)}</h3>
         </div>
         <p class="text-[12.5px] leading-relaxed text-white/70 mt-3 relative z-10">${D}</p>
