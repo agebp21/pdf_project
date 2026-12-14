@@ -1196,20 +1196,22 @@
   .side-fold svg{width:16px;height:16px;transition:transform .15s}
   @media(min-width:901px){
     .book-mode .workspace .side-fold{display:grid}
-    html.book-mode.side-mini .workspace{grid-template-columns:64px minmax(0,1fr)!important}
+    html.book-mode.side-mini .workspace{grid-template-columns:52px minmax(0,1fr)!important}
     html.side-mini .workspace>.sources{padding-left:8px!important;padding-right:8px!important;overflow-x:hidden}
     html.side-mini .side-head{justify-content:center}
+    html.side-mini .workspace .side-fold{width:28px;height:28px}
+    html.side-mini .sources .side-acct-av{flex-basis:28px;width:28px;height:28px;font-size:12px}
     html.side-mini .workspace>.sources{position:relative;z-index:60}      /* the account menu opens over the work area */
     html.side-mini .sources .side-acct{z-index:60}
     html.side-mini .side-fold svg{transform:rotate(180deg)}
     html.side-mini .sources :is(.side-head .col-h,.book-list-h,#create-menu summary,#load-status,.book-del,.book-open span,.book-open small,.side-acct-who,.side-acct-dots){display:none!important}
     html.side-mini .sources .create-menu-items{padding-left:0;padding-right:0}
-    html.side-mini .sources :is(#book-new,#library-open,.book-open){position:relative;box-sizing:border-box;width:44px!important;height:44px;min-height:44px;margin-left:auto!important;margin-right:auto!important;padding:0!important;display:grid!important;place-items:center;align-content:center;justify-content:center!important;font-size:0!important}
+    html.side-mini .sources :is(#book-new,#library-open,.book-open){position:relative;box-sizing:border-box;width:34px!important;height:34px;min-height:34px!important;margin-left:auto!important;margin-right:auto!important;padding:0!important;display:grid!important;place-items:center;align-content:center;justify-content:center!important;font-size:0!important}
     html.side-mini .sources :is(#book-new,#library-open)[hidden]{display:none!important}
-    html.side-mini .sources #book-new:before{content:'+';display:block!important;width:auto;height:auto;margin:0;background:none;-webkit-mask:none;mask:none;font:700 22px/1 'Plus Jakarta Sans',sans-serif}
-    html.side-mini .sources #library-open:before{content:'';display:block!important;width:20px;height:20px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4v16M9 4v16M13.5 5l5.5 14.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4v16M9 4v16M13.5 5l5.5 14.5'/%3E%3C/svg%3E") center/contain no-repeat}
+    html.side-mini .sources #book-new:before{content:'+';display:block!important;width:auto;height:auto;margin:0;background:none;-webkit-mask:none;mask:none;font:700 18px/1 'Plus Jakarta Sans',sans-serif}
+    html.side-mini .sources #library-open:before{content:'';display:block!important;width:16px;height:16px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4v16M9 4v16M13.5 5l5.5 14.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4v16M9 4v16M13.5 5l5.5 14.5'/%3E%3C/svg%3E") center/contain no-repeat}
     html.side-mini .sources .book-list li>button.book-open{padding:0!important}
-    html.side-mini .sources .book-open:before{content:attr(data-mark);font:800 13px 'Plus Jakarta Sans',sans-serif}
+    html.side-mini .sources .book-open:before{content:attr(data-mark);font:800 11px 'Plus Jakarta Sans',sans-serif}
     html.side-mini .sources .book-open:not([aria-current=true]){background:#F3EFE6}
     html.side-mini .sources .book-open[aria-current=true]{background:#1E5A36;color:#fff}
     html.side-mini .sources .side-acct{margin-left:-8px;margin-right:-8px;padding-left:8px;padding-right:8px}
