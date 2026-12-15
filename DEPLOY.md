@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **2da9925 LIVE (15 Des 2026)**: Buat Buku: kabeh tombol dicilikke lan disamakake 28px (pensil/Generate/× ing baris bab, baris sub bab, tombol ndhuwur/ngisor, toolbar, popup). Mung CSS notebook.html; node 59/59, sha256 beda 0, ukuran tombol dicek ing live. Backup /root/pdf_project-code-backup-20261215-200826.tgz.
 - **605d747 LIVE (15 Des 2026)**: Edit PDF: tombol Kutipan, Hapus format, lan Cari/Ganti (kabeh kaca, Ctrl+F/H) kaya Edit text ing Buat Buku; Buat Buku: tombol (Generate, referensi, Pages/Edit text/Preview, DOCX/PDF, toolbar, kothak) luwih cilik lan rata. node 59/59, tes Edit PDF lan Cari/Kutipan ing live lulus (Python ora owah). Backup /root/pdf_project-code-backup-20261215-171608.tgz.
 - **8bce843 LIVE (15 Des 2026)**: Edit PDF: Backspace ing wiwitan blok (judul ing pucuk kaca, utawa ngisor baris kosong) mbusak siji baris kosong ing ndhuwure lan blok munggah (kaca sadurunge uga). node 59/59, tes aliran/undo/judul/tabel lokal lan tes Backspace ing live lulus (Python ora owah). Backup /root/pdf_project-code-backup-20261215-145909.tgz.
 - **166f026 LIVE (15 Des 2026)**: Edit PDF: Enter ing wiwitan judul gawe paragraf biasa ing ndhuwure (ora gaya judul; Backspace/undo bali persis); ukuran tanpa sorot mung ngowahi paragraf ing kursor (ora sak kothak); kothak ukuran nuduhake ukuran tulisan ing kursor. node 59/59, tes Edit PDF ing lokal lan live lulus (Python ora owah). Backup /root/pdf_project-code-backup-20261215-141726.tgz.
