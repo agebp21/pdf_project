@@ -388,6 +388,22 @@
 .sf-art.sf-cv .sf-ai{background:#1C1917;color:#fff;font-size:2.4cqh}
 .sf-nums.sf-cv>div{border-top-color:#1C1917}
 .sf-nums.sf-cv b{color:#1C1917}
+/* ---- "Cara mencari jurnal" (the "search" slot, owner 14 Dec 2026): the burgundy and brass of its cover ---- */
+.sj-art{display:flex;flex-direction:column;justify-content:center;gap:1.2cqh;padding:1.8cqh 4cqw}
+.sj-bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:1cqh;padding:.8cqh .8cqh .8cqh 1.6cqh;background:#fff;border:1px solid #DDD5C6;border-radius:99px;font-size:1.5cqh;color:var(--ink)}
+.sj-bar>span{min-width:0}.sj-bar>span>span{display:inline-block;max-width:100%;overflow:hidden;white-space:nowrap;vertical-align:top;animation:tkType 8s steps(30) infinite}
+.sj-bar i{flex:none;display:grid;place-items:center;width:3.2cqh;height:3.2cqh;border-radius:50%;background:#5B1E2D;color:#fff}
+.sj-bar .gd-ic{width:1.8cqh;height:1.8cqh}
+.sj-hit{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.5cqh 1cqh;padding:.9cqh 1.4cqh;background:#fff;border-left:.5cqh solid #5B1E2D;animation:anIn 8s calc(1.8s + var(--i) * .4s) infinite backwards}
+.sj-hit i{grid-column:1;height:.55cqh;border-radius:99px;background:#5B1E2D}.sj-hit i+i{width:62%;background:#DED7C9}
+.sj-hit b{grid-column:2;grid-row:1/span 2;padding:.3cqh .9cqh;border-radius:99px;background:#DCFCE7;color:#166534;font-size:1.05cqh}
+.sf-art.sf-sj .sf-col{gap:1.2cqh}
+.sf-art.sf-sj .sf-arrow{background-image:repeating-linear-gradient(90deg,#5B1E2D 0 .8cqh,transparent .8cqh 1.4cqh)}
+.sf-art.sf-sj .sf-out{background:#5B1E2D}
+.sf-art.sf-sj .sf-ai{background:#E3AE4A;color:#5B1E2D}
+.sf-art.sf-sj .sf-ai .gd-ic{width:4cqh;height:4cqh}
+.sf-nums.sf-sj>div{border-top-color:#E3AE4A}
+.sf-nums.sf-sj b{color:#5B1E2D}
 @media (prefers-reduced-motion:reduce){
   .gd *,.gd *:before,.gd *:after{animation:none!important}
   .gd .gd-cur,.ga-chip,.gs-ring{display:none}

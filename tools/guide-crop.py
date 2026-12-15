@@ -16,7 +16,7 @@ CROPS = {
   'share':      ('7-share',  (180, 120, 640, 480), 1.3),
   'copied':     ('8-copied', (180, 120, 640, 480), 1.3),
   # "Cara membuat e-book" (book-*) "Cara meringkas dokumen" (sum-*) and "Cara konversi PDF" (conv-*): framed by their capture scripts
-  # (tools/guide-book-shots.cjs, guide-summary-shots.cjs, guide-convert-shots.cjs), read from their crops-*-<lang>.json below
+  # (tools/guide-book-shots.cjs, guide-summary-shots.cjs, guide-convert-shots.cjs, guide-journal-shots.cjs: jrn-*), read from their crops-*-<lang>.json below
   # "Cara gabung, pisah, dan atur PDF" (the former Katalog 2 slot): the real Atur PDF and editor screens, taken by tools/guide-organize-shots.cjs
   'org-up-a':    ('o0-empty',     (300, 200, 660, 495), 1.1),
   'org-up-b':    ('o1-files',     (300, 150, 660, 495), 1.1),
@@ -37,7 +37,7 @@ total = 0
 for lang in ('id', 'en'):
     os.makedirs(os.path.join(OUT, lang), exist_ok=True)
     book = {}
-    for part in ('book', 'summary', 'convert'):          # framed by the capture scripts themselves
+    for part in ('book', 'summary', 'convert', 'search'):          # framed by the capture scripts themselves
         framed = os.path.join(SRC, 'crops-%s-%s.json' % (part, lang))
         if os.path.exists(framed): book.update(json.load(open(framed, encoding='utf-8')))
     for name, (src, (x, y, w, h), k) in {**CROPS, **book}.items():
@@ -54,8 +54,8 @@ cover = os.path.join(SRC, 'cover-organize.png')
 if os.path.exists(cover):
     dest = os.path.join(OUT, '..', 'samples', 'organize'); os.makedirs(dest, exist_ok=True)
     Image.open(cover).convert('RGB').save(os.path.join(dest, 'cover.webp'), 'WEBP', quality=86, method=6)
-# the covers of the "AI Ringkasan" and "Konversi PDF" slots (their capture scripts draw them)
-for part in ('summary', 'convert'):
+# the covers of the "AI Ringkasan", "Konversi PDF" and "Cari Jurnal" slots (their capture scripts draw them)
+for part in ('summary', 'convert', 'search'):
     cover = os.path.join(SRC, 'cover-%s.png' % part)
     if not os.path.exists(cover): continue
     dest = os.path.join(OUT, '..', 'samples', part); os.makedirs(dest, exist_ok=True)

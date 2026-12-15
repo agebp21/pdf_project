@@ -82,7 +82,7 @@
 
   var head = function (no, book) {
     return '<div class="gd-head"><span class="gd-brand"><img src="assets/img/logo-icon.png" alt="">MyFlipbook Pro</span>'
-      + '<span class="gd-meta">' + (book === 4 ? T('span', 'Panduan konversi', 'Conversion guide') : book === 3 ? T('span', 'Panduan AI Ringkasan', 'AI Summarizer guide') : book === 2 ? T('span', 'Panduan atur PDF', 'PDF guide') : book ? T('span', 'Panduan e-book', 'E-book guide') : T('span', 'Panduan katalog', 'Catalog guide')) + '<i></i>' + T('span', 'Halaman ' + no, 'Page ' + no) + '</span></div>';
+      + '<span class="gd-meta">' + (book === 5 ? T('span', 'Panduan cari jurnal', 'Search guide') : book === 4 ? T('span', 'Panduan konversi', 'Conversion guide') : book === 3 ? T('span', 'Panduan AI Ringkasan', 'AI Summarizer guide') : book === 2 ? T('span', 'Panduan atur PDF', 'PDF guide') : book ? T('span', 'Panduan e-book', 'E-book guide') : T('span', 'Panduan katalog', 'Catalog guide')) + '<i></i>' + T('span', 'Halaman ' + no, 'Page ' + no) + '</span></div>';
   };
   var foot = '<div class="gd-foot"><span>myflipbookpro.com</span>' + T('span', 'Dari PDF jadi katalog digital', 'From PDF to a digital catalog') + '</div>';
   var footBook = '<div class="gd-foot"><span>myflipbookpro.com</span>' + T('span', 'Dari satu ide jadi e-book', 'From one idea to an e-book') + '</div>';
@@ -547,6 +547,109 @@
       + '<span class="gd-mark">' + icon('book') + '</span><p class="gd-url">myflipbookpro.com</p>']
   ];
 
+  // ---- "Cara mencari jurnal" (the "search" slot, owner 14 Dec 2026: "cari jurnal"): an infographic page, then the real
+  // Cari Jurnal screens (tools/guide-journal-shots.cjs)
+  var footSj = '<div class="gd-foot"><span>myflipbookpro.com</span>' + T('span', 'Dari kata kunci sampai daftar pustaka', 'From a keyword to your references') + '</div>';
+  var SJ = [
+    // 2 title: words typed in a search box, the results arriving under it
+    ['gd-cover gd-ecover', '<div class="gd-head"><span class="gd-brand"><img src="assets/img/logo-icon.png" alt="">MyFlipbook Pro</span>'
+      + '<span class="gd-meta">' + T('span', 'Panduan untuk peneliti', 'For researchers') + '<i></i><span>2026</span></span></div>'
+      + T('p', 'Cara mencari', 'How to find', 'gd-kicker')
+      + T('h2', 'Jurnal<br>&amp; Ebook', 'Journals<br>&amp; Ebooks', 'gd-title') + T('p', 'di Cari Jurnal', 'with Find Journal &amp; Ebook', 'gd-sub') + '<span class="gd-rule"></span>'
+      + T('p', 'Satu kotak pencarian untuk artikel jurnal, ebook, dan majalah. Unduh PDF yang terbuka, jadikan flipbook, dan salin sitasinya.',
+        'One search box for journal articles, ebooks and magazines. Download the open PDFs, turn them into flipbooks and copy their citations.', 'gd-lead')
+      + '<div class="gd-art sj-art" aria-hidden="true"><span class="sj-bar"><span>' + T('span', 'pembelajaran berbasis proyek', 'project based learning') + '</span><i>' + icon('search') + '</i></span>'
+      + [0, 1, 2].map(function (i) { return '<span class="sj-hit" style="--i:' + i + '"><i></i><i></i><b>Open access</b></span>'; }).join('') + '</div>'
+      + '<ol class="gd-steps n6">' + [['Cari', 'Search'], ['Saring', 'Filter'], ['Ambil', 'Get'], ['Kutip', 'Cite'], ['Ebook', 'Ebook'], ['Majalah', 'Magazines']]
+        .map(function (st, i) { return '<li><b>0' + (i + 1) + '</b>' + T('span', st[0], st[1]) + '</li>'; }).join('') + '</ol>' + footSj],
+    // 3 the infographic: where it looks, what you take away
+    ['gd-isi gd-info', head('03', 5) + step('', 'Infografis', 'Infographic', 'Satu kotak cari', 'One search box',
+      'Dari mana datanya, dan apa yang bisa Anda bawa pulang.', 'Where it looks, and what you can take away.')
+      + '<div class="gd-art sf-art sf-sj" aria-hidden="true">'
+      + '<span class="sf-col">' + ['DOAJ', 'Crossref', 'Open Library', 'Internet Archive'].map(function (n, i) { return '<span class="sf-in" style="--i:' + i + '">' + icon(i < 2 ? 'file' : 'book') + '<b>' + n + '</b></span>'; }).join('') + '</span>'
+      + '<span class="sf-arrow"></span><span class="sf-ai">' + icon('search') + '</span><span class="sf-arrow"></span>'
+      + '<span class="sf-col">' + [['save', 'PDF', 'PDF'], ['book', 'Flipbook', 'Flipbook'], ['pen', 'Sitasi', 'Citation']].map(function (o, i) {
+        return '<span class="sf-out" style="--i:' + (i + 4) + '">' + icon(o[0]) + T('b', o[1], o[2]) + '</span>'; }).join('') + '</span></div>'
+      + '<div class="sf-nums sf-sj">'
+      + '<div><b>3</b>' + T('span', 'jenis koleksi', 'kinds of collection') + T('small', 'Jurnal, ebook, majalah', 'Journals, ebooks, magazines') + '</div>'
+      + '<div><b>3</b>' + T('span', 'format sitasi', 'citation formats') + T('small', 'APA, BibTeX, RIS', 'APA, BibTeX, RIS') + '</div>'
+      + '<div><b>DOI</b>' + T('span', 'langsung ketemu', 'goes straight there') + T('small', 'Tempel nomornya di kotak cari', 'Paste it in the search box') + '</div>'
+      + '</div>' + footSj],
+    // 4 step 01: the words
+    ['gd-s1', head('04', 5) + step('01', 'Langkah pertama', 'Step one', 'Ketik kata kuncinya', 'Type your keywords',
+      'Buka Cari Jurnal, ketik kata kunci, judul, topik, atau DOI, lalu tekan Cari.',
+      'Open Find Journal & Ebook, type keywords, a title, a topic or a DOI, then press Search.')
+      + bk(['jrn-find-a', 'jrn-find-b'], [{i: [57.8, 30.5, 5.7, 26.4, 86.9, 6.3], e: [56.6, 30.5, 5.7, 26.4, 84.9, 6.3]}, {i: [92, 32.5, 87.5, 28.1, 7.5, 6.7], e: [91.2, 32.5, 85.4, 28.1, 9.6, 6.7]}])
+      + trio([['search', 'Topik atau judul', 'Topic or title', 'Bahasa Indonesia atau Inggris.', 'In Indonesian or English.'],
+        ['link', 'DOI', 'DOI', 'Tempel satu atau beberapa sekaligus.', 'Paste one or several at once.'],
+        ['file', 'Cari juga di', 'Also search on', 'Scholar, Scopus, dan Garuda.', 'Scholar, Scopus and Garuda.']]) + footSj],
+    // 5 step 02: the filters
+    ['gd-s2', head('05', 5) + step('02', 'Langkah kedua', 'Step two', 'Saring hasilnya', 'Narrow it down',
+      'Pilih jurnal terbitan Indonesia, bahasa, dan tahun, lalu atur urutan hasilnya.',
+      'Choose journals published in Indonesia, a language and years, then set the order.')
+      + bk(['jrn-filter-a', 'jrn-filter-b'], [{i: [40.6, 52.3, 27.4, 50.2, 22, 3.2], e: [42.4, 52.3, 26.2, 50.2, 27, 3.2]}, {i: [26.7, 55.9, 13.9, 52.3, 21.3, 5.5], e: [20.3, 55.9, 11.1, 52.3, 15.4, 5.5]}])
+      + trio([['lock', 'Open access', 'Open access', 'Aktif sejak awal: bebas dibaca.', 'On from the start: free to read.'],
+        ['list', 'Tahun', 'Years', 'Batasi dari dan sampai.', 'Set from and to.'],
+        ['star', 'Urutan', 'Order', 'Relevan, banyak dikutip, atau terbaru.', 'Relevant, most cited or newest.']]) + footSj],
+    // 6 step 03: the article
+    ['gd-s3', head('06', 5) + step('03', 'Langkah ketiga', 'Step three', 'Ambil artikelnya', 'Get the article',
+      'Tekan Unduh PDF, atau Jadikan Flipbook supaya halamannya bisa langsung dibalik.',
+      'Press Download PDF, or Make a flipbook to turn its pages straight away.')
+      + bk(['jrn-get-a', 'jrn-get-b'], [{i: [36.1, 55.9, 28.2, 52.1, 13.2, 5.8], e: [37.3, 55.9, 27.6, 52.1, 16.1, 5.8]}, {i: [19.6, 55.9, 8.3, 52.1, 18.9, 5.8], e: [19.2, 55.9, 8.3, 52.1, 18.2, 5.8]}])
+      + trio([['save', 'Unduh PDF', 'Download PDF', 'Masuk ke folder unduhan.', 'Goes to your downloads.'],
+        ['book', 'Flipbook', 'Flipbook', 'PDF-nya dibuka sebagai buku.', 'The PDF opens as a book.'],
+        ['link', 'Situs penerbit', 'Publisher site', 'Untuk melihat halaman aslinya.', 'To see the original page.']]) + footSj],
+    // 7 step 04: the citation
+    ['gd-s4', head('07', 5) + step('04', 'Langkah keempat', 'Step four', 'Salin sitasinya', 'Copy the citation',
+      'Tekan Kutip pada artikel, lalu salin format APA atau unduh berkas BibTeX dan RIS.',
+      'Press Cite on an article, then copy the APA line or download a BibTeX or RIS file.')
+      + bk(['jrn-cite-a', 'jrn-cite-b'], [{i: [15.9, 55.7, 10.1, 52.9, 9.7, 4.3], e: [16.2, 55.7, 10.1, 52.9, 10.2, 4.3]}, {i: [32.6, 55.7, 29.4, 52.9, 5.4, 4.3], e: [33.1, 55.7, 29.9, 52.9, 5.4, 4.3]}])
+      + trio([['pen', 'APA', 'APA', 'Tinggal tempel ke daftar pustaka.', 'Paste into your references.'],
+        ['file', 'BibTeX', 'BibTeX', 'Untuk penulisan LaTeX.', 'For LaTeX writing.'],
+        ['list', 'RIS', 'RIS', 'Untuk Mendeley dan Zotero.', 'For Mendeley and Zotero.']]) + footSj],
+    // 8 step 05: ebooks
+    ['gd-s5', head('08', 5) + step('05', 'Langkah kelima', 'Step five', 'Cari ebook', 'Find ebooks',
+      'Buka tab Ebook. Pilih buku di rak, atau cari judul dan penulisnya.',
+      'Open the Ebook tab. Pick a book from the shelf, or search by title or author.')
+      + bk(['jrn-book-a', 'jrn-book-b'], [{i: [51.4, 27.7, 43.1, 23.6, 13.9, 6.3], e: [51.3, 27.7, 43, 23.6, 13.9, 6.3]}, {i: [44.3, 63.1, 30.6, 28.4, 22.9, 53.4]}])
+      + trio([['book', 'Rak buku', 'The shelf', 'Buku klasik yang banyak dibaca.', 'Widely read classics.'],
+        ['search', 'Sumber', 'Sources', 'Open Library, Google Books, dan lainnya.', 'Open Library, Google Books and more.'],
+        ['tag', 'Lisensi', 'Licence', 'Tertera di keterangan buku.', 'Shown in the book’s details.']]) + footSj],
+    // 9 step 06: magazines
+    ['gd-s6', head('09', 5) + step('06', 'Langkah keenam', 'Step six', 'Baca majalah', 'Read magazines',
+      'Buka tab Majalah, lalu pilih kategori yang Anda suka.',
+      'Open the Magazines tab, then pick a category you like.')
+      + bk(['jrn-more-a', 'jrn-more-b'], [{i: [51.4, 27.7, 42.4, 23.6, 15, 6.3], e: [51.8, 27.7, 41.2, 23.6, 17.7, 6.3]}, {i: [60.6, 55.8, 54.4, 52.5, 10.3, 5], e: [64.6, 55.8, 56.7, 52.5, 13.2, 5]}])
+      + trio([['photo', 'Kategori', 'Categories', 'Teknologi, foto, sains, dan lainnya.', 'Technology, photography, science and more.'],
+        ['layout', 'Seri', 'Series', 'Edisi satu seri dikelompokkan.', 'Issues of a series are grouped.'],
+        ['mark', 'Cek lisensi', 'Check the licence', 'Dinyatakan oleh pengunggahnya.', 'As stated by the uploader.']]) + footSj],
+    // 10 tips
+    ['gd-tips gd-tk', head('10', 5) + step('', 'Tips', 'Tips', 'Cepat ketemu', 'Find it faster',
+      'Empat kebiasaan kecil saat mencari.', 'Four small habits when searching.')
+      + '<div class="gd-art tk-art" aria-hidden="true"><span class="tk-box">' + T('small', 'Kata kunci yang jelas', 'Clear keywords')
+      + '<span class="tk-txt">' + T('span', 'pembelajaran berbasis proyek SMP', 'project based learning high school') + '</span>'
+      + '<span class="tk-chips">' + T('em', 'Open access', 'Open access') + T('em', '2021–2026', '2021–2026') + T('em', 'Indonesia', 'Indonesia') + '</span></span>'
+      + '<span class="tp-ok">✓</span></div>'
+      + grid([['bulb', 'Dua-tiga kata', 'Two or three words', 'Lebih kena daripada kalimat panjang.', 'Better than a long sentence.'],
+        ['search', 'Coba bahasa Inggris', 'Try English', 'Hasilnya sering lebih banyak.', 'It often finds more.'],
+        ['refresh', 'Hasil sedikit?', 'Too few results?', 'Matikan “Hanya open access”.', 'Turn off “Open access only”.'],
+        ['pen', 'Kutip saat itu juga', 'Cite right away', 'Salin sitasinya sebelum lupa.', 'Copy it before you forget.']]) + footSj],
+    // 11 what people ask
+    ['gd-faq', head('11', 5) + step('', 'Pertanyaan umum', 'Common questions', 'Yang sering ditanyakan', 'What people ask',
+      'Tiga jawaban singkat sebelum Anda mencari.', 'Three short answers before you search.')
+      + '<div class="fq-list" aria-hidden="true">' + [
+        ['save', 'Apakah semua bisa diunduh?', 'Can everything be downloaded?', 'Tidak. Unduh PDF tersedia untuk karya yang aksesnya terbuka; sebagian penerbit hanya mengizinkan dibuka di browser Anda.', 'No. Downloads are for openly available work; some publishers only let it open in your own browser.'],
+        ['search', 'Dari mana datanya?', 'Where does it come from?', 'Artikel dari DOAJ dan Crossref; buku dari Open Library, Google Books, Internet Archive, dan DOAB.', 'Articles from DOAJ and Crossref; books from Open Library, Google Books, Internet Archive and DOAB.'],
+        ['tag', 'Boleh dipakai untuk apa?', 'What may I use it for?', 'Ikuti lisensi yang tertera pada tiap karya, misalnya CC BY, dan selalu sebutkan sumbernya.', 'Follow the licence shown on each work, such as CC BY, and always name the source.']
+      ].map(function (q, i) { return '<div class="fq-row" style="--i:' + i + '"><span class="gd-dot">' + icon(q[0]) + '</span><span>' + T('b', q[1], q[2]) + T('small', q[3], q[4]) + '</span></div>'; }).join('') + '</div>' + footSj],
+    // 12 back cover
+    ['gd-back', '<div class="gd-head"><span class="gd-brand"><img src="assets/img/logo-icon.png" alt="">MyFlipbook Pro</span></div>'
+      + T('h2', 'Siap mencari referensi pertama Anda?', 'Ready to find your first reference?', 'gd-title')
+      + T('p', 'Ketik topiknya, pilih artikelnya, dan salin sitasinya.', 'Type the topic, pick an article and copy its citation.', 'gd-lead')
+      + '<span class="gd-ctas"><a class="gd-cta" href="journals.html">' + T('span', 'Cari sekarang', 'Search now') + '</a></span>'
+      + '<span class="gd-mark">' + icon('book') + '</span><p class="gd-url">myflipbookpro.com</p>']
+  ];
+
   // ---- "Cara gabung, pisah, dan atur PDF" (the former "Katalog 2" slot, owner 7 Dec 2026): the real Atur PDF screens
   var footOrg = '<div class="gd-foot"><span>myflipbookpro.com</span>' + T('span', 'Dari banyak file jadi satu yang rapi', 'From many files to one tidy PDF') + '</div>';
   var JOBS = [['file', 'Gabung', 'Merge', 'Banyak file jadi satu.', 'Many files into one.'], ['list', 'Pisah', 'Split', 'Ambil halaman tertentu.', 'Take out pages.'],
@@ -700,7 +803,14 @@
     var image = document.createElement('img'); image.src = 'assets/samples/convert/cover.webp'; image.alt = 'Konversi PDF · 1'; image.decoding = 'async'; cover.appendChild(image);
     return cover;
   };
+  var searchCover = function () {
+    var cover = document.createElement('div'); cover.className = 'hh-page hh-catalog-page'; cover.dataset.density = 'soft';
+    var image = document.createElement('img'); image.src = 'assets/samples/search/cover.webp'; image.alt = 'Cari Jurnal · 1'; image.decoding = 'async'; cover.appendChild(image);
+    return cover;
+  };
   window.HomeGuide = {
+    // the "search" slot: Cari Jurnal
+    search: { count: SJ.length + 1, pages: function () { return make(SJ, searchCover()); } },
     // the "convert" slot: the converter
     convert: { count: CONV.length + 1, pages: function () { return make(CONV, convertCover()); } },
     // the "summary" slot: AI Ringkasan
@@ -714,7 +824,7 @@
     font: font,
     relabel: function (pages) { pages.forEach(function (p) { if (!p.classList.contains('hh-guide-page')) return; if (window.I18N && I18N.both) I18N.both(p); gsPaint(p); }); }
   };
-  ['interior', 'travel', 'magazine', 'summary', 'convert'].forEach(function (slot) {
+  ['interior', 'travel', 'magazine', 'summary', 'convert', 'search'].forEach(function (slot) {
     var thumb = document.querySelector('.hh-sample[data-sample="' + slot + '"]');
     if (thumb) ['pointerenter', 'focus', 'touchstart'].forEach(function (ev) { thumb.addEventListener(ev, font, {once: true, passive: true}); });
   });
