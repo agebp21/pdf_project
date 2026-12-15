@@ -953,15 +953,16 @@
           // In a list, Enter starts the next item; Enter on an empty item ends the list.
           const m = caretLine(t).match(/^(• |(\d+)\. )(.*)$/);
           if (m && !m[3].trim()) { for (let k = 0; k < m[1].length; k++) document.execCommand('delete'); return; }
-          if (!m && !e.shiftKey && !el.ph && !el.after && !isTyped(page()) && !inTable(el, page()) && getSelection().isCollapsed && textBefore(t).length >= C.plainOf(parasOf(el)).length && String(el.text).trim()) {
-            const body = bodyUnder(el);
-            if (body) { paragraphUnder(el, t, body); return; }
+          if (!m && !e.shiftKey && !el.ph && !el.after && !el.before && !isTyped(page()) && !inTable(el, page()) && getSelection().isCollapsed && String(el.text).trim()) {
+            const before = textBefore(t).length, body = (before === 0 || before >= C.plainOf(parasOf(el)).length) && bodyUnder(el);
+            if (body) { before === 0 ? paragraphAbove(el, t, body) : paragraphUnder(el, t, body); return; }
           }
+          if (!m && !e.shiftKey && plainLineBefore(el, t)) return;
           if (!m && !e.shiftKey && plainLineAfter(el, t)) return;
           document.execCommand('insertLineBreak');
           if (m) document.execCommand('insertText', false, m[2] ? `${Number(m[2]) + 1}. ` : '• ');
         }
-        if (e.key === 'Backspace' && el.after && !t.innerText.trim()) { e.preventDefault(); dropParagraph(el); return; }
+        if (e.key === 'Backspace' && (el.after || el.before) && !String(el.text) && getSelection().isCollapsed) { e.preventDefault(); dropParagraph(el); return; }
         if (e.key === 'Backspace' && el.cont && getSelection().isCollapsed && !textBefore(t).length && joinUp(el)) { e.preventDefault(); return; }
         if (e.key === 'Escape') t.blur();
         // At the edge of a typed page the caret goes on to the page before / after.
@@ -1331,11 +1332,20 @@
     retype(el, t, paras, before.length + 1);
     return true;
   }
-  // A size picked with just a caret in a new document's page: like Word, only the paragraph
-  // the caret is in (on an empty line, what is typed there next), not the whole page.
+  // Enter at the start of a heading line inside a block: the new line above it is ordinary text.
+  function plainLineBefore(el, t) {
+    if (!el.html || !getSelection().isCollapsed) return false;
+    const before = textBefore(t), lines = before.split('\n'), k = lines.length - 1, paras = parasOf(el), para = paras[k];
+    if (lines[k].length || !para || !para.length || !para.every(r => r.scale > 1)) return false;
+    paras.splice(k, 0, []);
+    retype(el, t, paras, before.length);
+    return true;
+  }
+  // A size picked with just a caret: like Word, only the paragraph the caret is in
+  // (on an empty line, what is typed there next), not the whole block or page.
   function paragraphSize(v) {
     const t = paraAt && paraAt.t.isConnected ? paraAt.t : null, box = t && t.closest('.pe-el'), el = box && find(box.dataset.id);
-    if (!el || el.type !== 'text' || !el.ph || el.id !== st.sel) return false;
+    if (!el || el.type !== 'text' || el.fixedLayout || el.id !== st.sel) return false;
     const ratio = Math.round(v / (el.fontSize * page().size[1]) * 1000) / 1000, paras = parasOf(el), a = Math.min(paraAt.a, paraAt.b), b = Math.max(paraAt.a, paraAt.b);
     // (the size box has the focus: the caret's place is the one remembered from the text)
     if (!lastCaret || lastCaret.id !== el.id) return false;
@@ -1368,6 +1378,14 @@
     const r = sel.getRangeAt(0);                                          // the paragraphs the caret / selection is in
     lastCaret = { id: t.closest('.pe-el').dataset.id, off: textUpTo(t, r.startContainer, r.startOffset).length };
     paraAt = { t, a: textUpTo(t, r.startContainer, r.startOffset).split('\n').length - 1, b: textUpTo(t, r.endContainer, r.endOffset).split('\n').length - 1 };
+    // The size box shows the size of the words at the caret (a paragraph can differ from its block).
+    try {
+      const el = find(lastCaret.id), box = $('#pe-size'), node = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
+      if (el && el.type === 'text' && el.id === st.sel && box && document.activeElement !== box && node && t.contains(node)) {
+        const k = parseFloat(getComputedStyle(node).fontSize) / parseFloat(getComputedStyle(t).fontSize);
+        if (k > 0) box.value = Math.round(el.fontSize * page().size[1] * k * 10) / 10;
+      }
+    } catch (e) {}
     for (const [id, cmd] of [['#pe-bold', 'bold'], ['#pe-italic', 'italic'], ['#pe-underline', 'underline']]) {
       try { $(id).classList.toggle('on', document.queryCommandState(cmd)); } catch (e) {}
     }
@@ -1664,7 +1682,7 @@
     measureFor(pg, el); fillText(measurer, el);
     return measurer.scrollHeight / (sheetWidth() * pg.size[1] / pg.size[0]);
   }
-  const heightOf = (pg, el) => el.type === 'text' && (el.text || !el.after) ? textH(pg, el) : el.h;
+  const heightOf = (pg, el) => el.type === 'text' && (el.text || !(el.after || el.before)) ? textH(pg, el) : el.h;
   function pdfFlowAfterTyping() {
     const pg = page(); if (!pg || !pg.ready || isTyped(pg)) return;
     if (follows(pg) || follows(st.pages[st.cur + 1])) { flowFrom(st.cur); return; }
@@ -1900,6 +1918,25 @@
     if (nt) { nt.focus(); setCaret(nt, 0); }
     pdfFlowAfterTyping();
   }
+  // Enter at the very start of a heading: the new line above it is ordinary text too (size, weight),
+  // a block of its own; the heading and everything under it move down. What the user wants bigger or
+  // bolder, they set themselves.
+  function paragraphAbove(el, t, body) {
+    commitTyping(); snapshot(); syncText(el, t);
+    const pg = page(), fontSize = body.size / pg.size[1], lineHeight = body.lineHeight || C.LINE, line = fontSize * lineHeight, gap = line * 0.5;
+    const others = pg.elements.filter(o => !o.pin && !o.under);
+    const x = (el.align || 'left') === 'left' ? el.x : Math.min(el.x, ...others.map(o => o.x));
+    const right = Math.min(0.98, Math.max(el.x + el.w, ...others.map(o => o.x + o.w)));
+    const { moving } = pushedBy({ ...el, x, w: right - x, loose: false }, el.y - 0.001); moving.add(el);
+    const next = { id: newId(), type: 'text', x, y: el.y, w: right - x, h: line, text: '', fontSize, family: body.family || el.family,
+      bold: false, italic: false, color: body.color || el.color, align: 'left', lineHeight, loose: true, before: el.id, push: line + gap };
+    shift(moving, line + gap);
+    pg.elements.splice(pg.elements.indexOf(el), 0, next);
+    pg.edited = true; st.sel = next.id; markDirty(); render(); renderThumbs();
+    const nt = document.querySelector(`#pe-stage [data-id="${next.id}"] .pe-txt`);
+    if (nt) { nt.focus(); setCaret(nt, 0); }
+    pdfFlowAfterTyping();
+  }
   // Backspace at the start of a block's part on the next page, as in Word: the line break (or
   // letter) before it goes, and the block is laid out again.
   function joinUp(el) {
@@ -1918,12 +1955,12 @@
   // Backspace in that paragraph while it is still empty takes it away again.
   function dropParagraph(el) {
     commitTyping(); snapshot();
-    const pg = page(), head = find(el.after), { moving } = pushedBy(el, el.y + el.h);
+    const pg = page(), head = find(el.after || el.before), { moving } = pushedBy(el, el.y + el.h);
     pg.elements.splice(pg.elements.indexOf(el), 1);
     shift(moving, -el.push);
     st.sel = null; markDirty(); render(); renderThumbs();
     const t = head && document.querySelector(`#pe-stage [data-id="${head.id}"] .pe-txt`);
-    if (t) { t.focus(); setCaret(t, C.plainOf(parasOf(head)).length); }
+    if (t) { t.focus(); setCaret(t, el.after ? C.plainOf(parasOf(head)).length : 0); }
     pdfFlowAfterTyping();
   }
   // Like Word: when a text block gets taller (Enter, a longer paragraph) or shorter,
