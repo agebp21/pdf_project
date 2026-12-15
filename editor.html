@@ -19,7 +19,7 @@
 <script defer src="assets/pdf-compress.js"></script>
 <script defer src="assets/page-editor-core.js?v=fit-3"></script>
 <script defer src="assets/editor-templates.js"></script>
-<script defer src="assets/page-editor.js?v=word-11"></script>
+<script defer src="assets/page-editor.js?v=word-12"></script>
 <style>
   body{margin:0;background:#F4F1EA;color:#1C1917;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
   .pe-wrap{max-width:1500px;margin:0 auto;padding:12px 14px 30px}
@@ -32,6 +32,7 @@
   .pe-bar [hidden]{display:none!important}
   .pe-bar input[type=number]{width:62px;padding:0 6px}
   .pe-bar input[type=color]{width:38px;padding:3px}
+  .pe-picbar{display:contents}
   .pe-sep{width:1px;height:24px;background:#E8E2D4;margin:0 2px}
   .pe-findbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;padding-top:6px;border-top:1px solid #EFEAE0}
   .pe-findbar[hidden]{display:none}
@@ -229,6 +230,7 @@
         <span class="pe-sep"></span>
         <label class="pe-btn" title="Ganti gambar" data-en-title="Replace picture"><span data-en="⇄ Replace">⇄ Ganti</span><input id="pe-replace" type="file" accept="image/*" hidden></label>
         <button id="pe-wrap-image" type="button" title="Alirkan teks di sekitar gambar ini" data-en-title="Flow text around this picture" data-en="Flow text">Teks mengalir</button>
+        <span id="pe-pic" class="pe-picbar"><button type="button" data-pic="kiri" title="Gambar di kiri, teks di kanannya" data-en-title="Picture left, text wraps"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><rect x="1" y="3" width="6.5" height="7" rx="1"/><rect x="9" y="3" width="6" height="1.5" rx=".7"/><rect x="9" y="5.75" width="6" height="1.5" rx=".7"/><rect x="9" y="8.5" width="6" height="1.5" rx=".7"/><rect x="1" y="12" width="14" height="1.5" rx=".7"/></svg></button><button type="button" data-pic="tengah" title="Gambar di tengah, teks di atas dan bawahnya" data-en-title="Picture in the middle, text above and below"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><rect x="1" y="1.5" width="14" height="1.5" rx=".7"/><rect x="4" y="4.5" width="8" height="7" rx="1"/><rect x="1" y="13" width="14" height="1.5" rx=".7"/></svg></button><button type="button" data-pic="kanan" title="Gambar di kanan, teks di kirinya" data-en-title="Picture right, text wraps"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><rect x="8.5" y="3" width="6.5" height="7" rx="1"/><rect x="1" y="3" width="6" height="1.5" rx=".7"/><rect x="1" y="5.75" width="6" height="1.5" rx=".7"/><rect x="1" y="8.5" width="6" height="1.5" rx=".7"/><rect x="1" y="12" width="14" height="1.5" rx=".7"/></svg></button><button type="button" data-pic="penuh" title="Gambar selebar halaman" data-en-title="Picture full width"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><rect x="1" y="3" width="14" height="10" rx="1"/></svg></button><button type="button" data-pic="smaller" title="Perkecil gambar" data-en-title="Smaller picture">−</button><button type="button" data-pic="bigger" title="Perbesar gambar" data-en-title="Bigger picture">+</button><button type="button" data-pic="up" title="Naikkan gambar satu paragraf" data-en-title="Move picture up one paragraph">↑</button><button type="button" data-pic="down" title="Turunkan gambar satu paragraf" data-en-title="Move picture down one paragraph">↓</button></span>
         <button id="pe-front" title="Ke depan" data-en-title="Bring forward">⬆</button><button id="pe-back" title="Ke belakang" data-en-title="Send backward">⬇</button>
         <button id="pe-delete" title="Hapus (Delete)" data-en-title="Delete (Delete)">🗑</button>
         <button id="pe-reset" title="Kembalikan halaman ini seperti asli" data-en-title="Put this page back as it was" data-en="↺ Original">↺ Asli</button><button id="pe-find" title="Cari dan ganti (Ctrl+F)" data-en-title="Find and replace (Ctrl+F)" data-en="🔍 Find">🔍 Cari</button>

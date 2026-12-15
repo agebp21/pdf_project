@@ -898,7 +898,7 @@
     const [W, PH] = pg.size, gutter = 5 / W;
     const leftRoom = Math.max(0, pic.x - gutter - el.x), rightRoom = Math.max(0, el.x + el.w - pic.x - pic.w - gutter);
     const floatLeft = rightRoom >= leftRoom;
-    const occupied = floatLeft ? pic.x + pic.w + gutter - el.x : el.x + el.w - pic.x + gutter;
+    const occupied = pic.block ? el.w : floatLeft ? pic.x + pic.w + gutter - el.x : el.x + el.w - pic.x + gutter;
     node.style.setProperty('--pe-flow-side', floatLeft ? 'left' : 'right');
     node.style.setProperty('--pe-flow-width', Math.min(100, Math.max(0, occupied / el.w * 100)) + '%');
     node.style.setProperty('--pe-flow-top', Math.max(0, (pic.y - el.y) * H) + 'px');
@@ -2273,6 +2273,46 @@
     });
   }
 
+  // ---- picture placement (as in Buat Buku): where the text column is, where a picture sits in it -------
+  function textColumn(pg) {
+    const t = pg.elements.filter(o => o.type === 'text' && !o.under && String(o.text || '').trim());
+    if (t.length > 1 || (t.length && t[0].w < .98)) { const l = Math.min(...t.map(o => o.x)), r = Math.max(...t.map(o => o.x + o.w)); if (r - l > .3) return { l, r }; }
+    const m = (st.margin || 72) / pg.size[0]; return { l: m, r: 1 - m };
+  }
+  function picPlace(el) {
+    const pg = page(), c = textColumn(pg), W = c.r - c.l, e = .012;
+    if (el.w >= W * .97) return 'penuh';
+    if (Math.abs(el.x - c.l) < e) return 'kiri';
+    if (Math.abs(el.x + el.w - c.r) < e) return 'kanan';
+    if (Math.abs(el.x + el.w / 2 - (c.l + c.r) / 2) < e) return 'tengah';
+    return '';
+  }
+  function picAct(el, act) {
+    const pg = page(), [W, H] = pg.size, c = textColumn(pg), cw = c.r - c.l, ratio = el.h * H / (el.w * W), now = picPlace(el);
+    const size = w => { el.w = w; el.h = w * ratio * W / H; };
+    if (act === 'up' || act === 'down') {
+      const texts = pg.elements.filter(o => o.type === 'text' && !o.under && o.x < el.x + el.w && o.x + o.w > el.x);
+      const edges = [...new Set(texts.flatMap(o => [o.y, o.y + o.h]))].sort((p, q) => p - q);
+      const step = Math.max(.01, ...texts.map(o => o.fontSize * (o.lineHeight || C.LINE) * 3));
+      const next = act === 'up' ? [...edges].reverse().find(y => y < el.y - .004) : edges.find(y => y > el.y + .004);
+      el.y = Math.max(0, Math.min(1 - el.h, next === undefined ? el.y + (act === 'up' ? -step : step) : next));
+      return;
+    }
+    el.wrapText = true;
+    if (act === 'smaller' || act === 'bigger') {
+      const w = Math.min(cw, Math.max(cw * .2, el.w + (act === 'bigger' ? .1 : -.1) * cw)), cx = el.x + el.w / 2, right = el.x + el.w;
+      size(w);
+      if (now === 'kanan') el.x = right - w; else if (now === 'kiri') el.x = el.x; else el.x = cx - w / 2;
+      if (now === 'penuh') el.block = true; el.x = Math.max(0, Math.min(1 - el.w, el.x)); el.y = Math.min(el.y, Math.max(0, 1 - el.h));
+      return;
+    }
+    const side = act === 'kiri' || act === 'kanan';
+    size(act === 'penuh' ? cw : side ? (now === 'kiri' || now === 'kanan' ? el.w : cw * .45) : Math.min(el.w, cw));
+    el.block = !side;
+    el.x = act === 'kanan' ? c.r - el.w : act === 'tengah' ? c.l + (cw - el.w) / 2 : c.l;
+    el.y = Math.min(el.y, Math.max(0, 1 - el.h));
+  }
+
   // ---- toolbar -------------------------------------------------------------------------------------
   function toolbar() {
     const el = find(st.sel), H = page() ? page().size[1] : 0;
@@ -2281,6 +2321,7 @@
     for (const id of ['#pe-delete', '#pe-front', '#pe-back', '#pe-color']) { const b = $(id); if (b) b.disabled = !el; }
     const fill = $('#pe-fill'); if (fill) fill.disabled = !(el && (el.type === 'rect' || el.type === 'ellipse' || el.type === 'triangle'));
     const rep = $('#pe-replace'); if (rep) rep.parentElement.style.display = el && el.type === 'image' ? '' : 'none';
+    for (const b of document.querySelectorAll('#pe-pic [data-pic]')) { b.disabled = !(el && el.type === 'image'); if (/^(kiri|tengah|kanan|penuh)$/.test(b.dataset.pic)) b.classList.toggle('on', !!el && el.type === 'image' && picPlace(el) === b.dataset.pic); }
     const wrapButton = $('#pe-wrap-image'); if (wrapButton) { wrapButton.disabled = !(el && el.type === 'image'); wrapButton.classList.toggle('on', !!(el && el.wrapText)); }
     if (text && el.type === 'text') {
       fontSelect(el);
@@ -2761,6 +2802,9 @@
       try { const { src, ratio } = await readImage(f); change(el => { if (el.type !== 'image') return; el.src = src; const [W, H] = page().size; el.h = el.w * ratio * W / H; }); }
       catch (err) { status(err.message); }
     };
+    // the picture tools, the same as in Buat Buku (owner, 15 Dec 2026): left or right with the text around it,
+    // middle (text above and below), full width, smaller / bigger, up / down one paragraph
+    $('#pe-pic').onclick = e => { const b = e.target.closest('[data-pic]'); if (b && !b.disabled) change(el => { if (el.type === 'image') picAct(el, b.dataset.pic); }); };
     $('#pe-wrap-image').onclick = () => change(el => { if (el.type === 'image') el.wrapText = !el.wrapText; });
     $('#pe-family').onchange = async e => {
       const v = e.target.value, el = find(st.sel);

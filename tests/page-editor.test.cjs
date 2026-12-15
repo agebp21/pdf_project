@@ -63,6 +63,9 @@ async function main() {
   assert.equal(flowed[0].x, 20, 'first line uses the full width');
   assert.ok(flowed.some(row => row.x >= 113 && row.line), 'rows beside the picture start after its right edge');
   assert.ok(flowed.every(row => !row.line || row.w > 0), 'text never enters a blocked row');
+  const blockLines = E.flowLines('satu dua tiga empat lima enam tujuh delapan sembilan sepuluh sebelas', s => s.length * 6, flowBox, [{ x: 60, y: 40, w: 60, h: 32, block: true }], 14);
+  assert.ok(blockLines.some(row => row.line && row.y === undefined) && blockLines.every(row => !row.line || row.w >= 100), 'a picture in the middle or full width leaves no text beside it: rows next to it stay empty');
+  assert.equal(E.flowSpan(flowBox, [{ x: 60, y: 40, w: 60, h: 32, block: true }], 44, 14).w, 0, 'a block picture takes the whole line');
   const growingText = { type: 'text', x: .1, y: .1, w: .8, h: .02, fontSize: .02, text: 'teks panjang '.repeat(30) };
   assert.ok(E.flowPicture([{ type: 'image', wrapText: true, x: .2, y: .25, w: .25, h: .1 }], growingText, 400, 600), 'edited text that grows toward a picture triggers wrapping');
   const fixed = { type: 'text', x: .1, y: .1, w: .5, h: .06 };

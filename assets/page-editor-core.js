@@ -148,6 +148,7 @@
       if (top + lineHeight <= pic.y - gutter || top >= pic.y + pic.h + gutter) continue;
       const a = pic.x - gutter, b = pic.x + pic.w + gutter;
       if (b <= left || a >= right) continue;
+      if (pic.block) { right = left; continue; }                       // a picture in the middle / full width: no text beside it
       const before = Math.max(0, a - left), after = Math.max(0, right - b);
       if (before >= after) right = Math.min(right, a);
       else left = Math.max(left, b);
@@ -634,7 +635,7 @@
       const page = out.addPage([W, H]);
       // Pictures that sit under the page's design go first, then the design layer, then the rest.
       const all = edit.elements || [], under = all.filter(e => e.under), over = all.filter(e => !e.under);
-      const pictureFor = el => { const pic = flowPicture(all, el, W, H); return pic ? [{ x: pic.x * W, y: pic.y * H, w: pic.w * W, h: pic.h * H }] : []; };
+      const pictureFor = el => { const pic = flowPicture(all, el, W, H); return pic ? [{ x: pic.x * W, y: pic.y * H, w: pic.w * W, h: pic.h * H, block: !!pic.block }] : []; };
       const drawBackground = async () => {
         if (!edit.background) return;
         const bg = bytesOf(edit.background);
