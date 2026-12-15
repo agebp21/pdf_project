@@ -19,7 +19,7 @@
 <script defer src="assets/pdf-compress.js"></script>
 <script defer src="assets/page-editor-core.js?v=fit-3"></script>
 <script defer src="assets/editor-templates.js"></script>
-<script defer src="assets/page-editor.js?v=word-4"></script>
+<script defer src="assets/page-editor.js?v=word-5"></script>
 <style>
   body{margin:0;background:#F4F1EA;color:#1C1917;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
   .pe-wrap{max-width:1500px;margin:0 auto;padding:12px 14px 30px}
@@ -101,7 +101,7 @@
   .pe-el.pe-under.sel{z-index:auto}
   .pe-ghost{pointer-events:none;z-index:6}
   .pe-ghost .pe-h{pointer-events:auto}
-  .pe-text .pe-txt{outline:none;white-space:pre-wrap;word-wrap:break-word;min-height:1em;cursor:text}
+  .pe-text .pe-txt{outline:none;white-space:pre-wrap;word-wrap:break-word;min-height:1em;min-height:1lh;cursor:text}
   .pe-text .pe-txt.pe-flow::before{content:'';display:block;float:var(--pe-flow-side);width:var(--pe-flow-width);height:var(--pe-flow-height);shape-outside:inset(var(--pe-flow-top) 0 0 0);pointer-events:none}
   .pe-text .pe-txt:empty::before{content:attr(data-ph);color:#A8A29E;pointer-events:none}
   .pe-measure{position:fixed;left:-30000px;top:0;visibility:hidden;white-space:pre-wrap;word-wrap:break-word;pointer-events:none}

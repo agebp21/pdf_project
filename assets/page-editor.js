@@ -434,9 +434,10 @@
       }
     } finally { measure.remove(); }
   }
-  // A block of an opened PDF inside a table (ruled cells, a box, one-line pieces side by side) keeps its place and
-  // its type gets smaller as more is typed. Any other text keeps its size and, like in Word, pushes what is under it
-  // down and on to the next page (owner, 14 Dec 2026).
+  // Is this block of an opened PDF inside a table (ruled cells, a box, one-line pieces side by side)?
+  // Then it is typed in like a Word cell (owner, 15 Dec 2026): the words keep their size and wrap
+  // in their column, and the row grows for them. (Words read from a scan stay in place and
+  // shrink: the lines around them are part of the picture.)
   function inTable(el, pg) {
     const line = el.fontSize * (el.lineHeight || C.LINE), cy = el.y + line / 2, cx = el.x + el.w / 2;
     const rects = pg.elements.filter(o => o.type === 'rect');
@@ -457,6 +458,57 @@
     if ((el.fixedSingleLine || el.fit) && (el.align || 'left') === 'left') { el.w = Math.max(el.w, Math.min(0.98, edge) - el.x); el.fit = false; }
     el.fixedLayout = false; el.loose = true; delete el.fixedWidth; delete el.fixedSingleLine;
   }
+  const isRule = r => r.h < 0.006 && r.w >= 0.006, isUpright = r => r.w < 0.006 && r.h >= 0.006;
+  // The cell a block sits in: the shapes around it that say where its row starts and ends.
+  function cellOf(el, pg) {
+    const line = el.fontSize * (el.lineHeight || C.LINE), cx = el.x + el.w / 2, cy = el.y + line / 2;
+    const rects = pg.elements.filter(o => o.type === 'rect' && !o.pin);
+    const boxes = rects.filter(r => !isRule(r) && !isUpright(r) && r.h > line * 0.8 && r.w * r.h < 0.4 && cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h);
+    const across = rects.filter(r => isRule(r) && r.x <= cx && r.x + r.w >= cx);
+    const ends = [...across.filter(r => r.y >= cy).map(r => r.y), ...boxes.map(r => r.y + r.h)];
+    const starts = [...across.filter(r => r.y <= el.y + 0.004).map(r => r.y), ...boxes.map(r => r.y)];
+    return { line, cy, rects, boxes, across, top: starts.length ? Math.max(...starts) : el.y - 0.004, bottom: ends.length ? Math.min(...ends) : null };
+  }
+  // A one-line piece of a cell gets the cell's whole width, so that it wraps where the column ends.
+  function cellText(el, pg) {
+    if (el.fixedFontSize) el.fontSize = el.fixedFontSize;
+    if (el.fixedSingleLine || el.fit) {
+      const { line, cy, rects, boxes, across } = cellOf(el, pg), end = el.x + el.w, cx = el.x + el.w / 2;
+      const upright = rects.filter(r => isUpright(r) && r.y <= cy && r.y + r.h >= cy);
+      const left = Math.max(...[...upright.filter(r => r.x <= el.x + 0.004).map(r => r.x), ...boxes.map(r => r.x), ...across.map(r => r.x)], 0);
+      const pad = Math.min(0.02, Math.max(0.004, el.x - left));
+      const rights = [...upright.filter(r => r.x >= end - 0.006).map(r => r.x - pad), ...boxes.map(r => r.x + r.w - pad), ...across.map(r => r.x + r.w - pad),
+        ...pg.elements.filter(o => o !== el && o.type === 'text' && !o.pin && o.x >= end - 0.005 && o.y < el.y + line && o.y + o.h > el.y).map(o => o.x - 0.008)];
+      if (rights.length) {
+        const right = Math.max(end, Math.min(...rights)), L0 = left ? Math.min(el.x, left + pad) : el.x, align = el.align || 'left';
+        if (align === 'center') { const half = Math.max(el.w / 2, Math.min(cx - L0, right - cx)); el.x = cx - half; el.w = half * 2; }
+        else if (align === 'right') { el.x = L0; el.w = end - L0; }
+        else el.w = right - el.x;
+      }
+    }
+    el.fit = false; el.fixedLayout = false; el.loose = true; el.cell = true; delete el.fixedWidth; delete el.fixedSingleLine;
+  }
+  // A cell got taller (or shorter): when it is now the row's tallest, the row's frame grows with it
+  // and everything under the row moves down (or up).
+  function growRow(el, t, h0) {
+    const H = stageH(), h1 = t.getBoundingClientRect().height, g = (h1 - h0) / H;
+    if (!h0 || Math.abs(h1 - h0) < 1) return;
+    const pg = page(), oldB = el.y + h0 / H, newB = el.y + h1 / H, { line, top, bottom } = cellOf(el, pg);
+    const texts = pg.elements.filter(o => o !== el && o.type === 'text' && !o.pin && (bottom === null ? Math.abs(o.y - el.y) < line * 0.5 : o.y >= top - 0.002 && o.y < bottom - 0.002));
+    const under = texts.filter(o => o.x < el.x + el.w && o.x + o.w > el.x && o.y >= oldB - 0.004);     // lines below, in the same cell
+    const end = list => Math.max(0, ...list.map(o => o.y + o.h)), others = texts.filter(o => !under.includes(o));
+    const was = Math.max(oldB, end(others), end(under));
+    shift(under, g);
+    const d = Math.max(newB, end(others), end(under)) - was;
+    el.h = Math.max(0.005, h1 / H);
+    if (Math.abs(d) < 0.5 / H) return;
+    const edge = bottom === null ? was : bottom, row = new Set([el, ...texts]);
+    const rest = pg.elements.filter(o => !o.pin && !o.under && !row.has(o));
+    const frames = rest.filter(o => o.type !== 'text' && o.w * o.h < 0.4 && o.y < edge - 0.003 && o.y + o.h >= edge - 0.003);
+    shift(rest.filter(o => o.y >= edge - 0.003), d);
+    for (const o of frames) { o.h = Math.max(0.001, o.h + d); document.querySelectorAll(`#pe-stage [data-id="${o.id}"]`).forEach(n => place(n, o)); }
+  }
+  const settle = (el, div, t, h0) => { if (el.cell) growRow(el, t, h0); else reflow(el, div, t, h0); };
   function refitFixedTexts() {
     const pg = page(); if (!pg || !pg.ready) return;
     const rect = $('#pe-stage').getBoundingClientRect();
@@ -878,6 +930,7 @@
         if (replaying) return;
         touched(String(e && e.inputType).startsWith('delete') ? 'del' : 'ins'); syncText(el, t); statusBar(); clearTimeout(thumbTimer); thumbTimer = setTimeout(renderThumbs, 700);
         if (el.fixedLayout && !inTable(el, page())) { freeText(el, page()); styleText(t, el); place(div, el); }
+        else if (el.fixedLayout && !el.ocrSource) { cellText(el, page()); styleText(t, el); place(div, el); }
         if (el.fixedLayout) {
           const rect = $('#pe-stage').getBoundingClientRect();
           fitImportedText([el], page().elements, rect.width, rect.height);
@@ -885,7 +938,7 @@
           h0 = t.getBoundingClientRect().height;
         } else {
           flowAfterTyping(el, t);
-          reflow(el, div, t, h0); h0 = t.getBoundingClientRect().height;
+          settle(el, div, t, h0); h0 = t.getBoundingClientRect().height;
           pdfFlowAfterTyping();
         }
       });
@@ -900,9 +953,15 @@
           // In a list, Enter starts the next item; Enter on an empty item ends the list.
           const m = caretLine(t).match(/^(• |(\d+)\. )(.*)$/);
           if (m && !m[3].trim()) { for (let k = 0; k < m[1].length; k++) document.execCommand('delete'); return; }
+          if (!m && !e.shiftKey && !el.ph && !el.after && !isTyped(page()) && !inTable(el, page()) && getSelection().isCollapsed && textBefore(t).length >= C.plainOf(parasOf(el)).length && String(el.text).trim()) {
+            const body = bodyUnder(el);
+            if (body) { paragraphUnder(el, t, body); return; }
+          }
+          if (!m && !e.shiftKey && plainLineAfter(el, t)) return;
           document.execCommand('insertLineBreak');
           if (m) document.execCommand('insertText', false, m[2] ? `${Number(m[2]) + 1}. ` : '• ');
         }
+        if (e.key === 'Backspace' && el.after && !t.innerText.trim()) { e.preventDefault(); dropParagraph(el); return; }
         if (e.key === 'Escape') t.blur();
         // At the edge of a typed page the caret goes on to the page before / after.
         if (el.ph && isTyped(page()) && !e.shiftKey && !e.ctrlKey && ['Backspace', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'].includes(e.key) && getSelection().isCollapsed) {
@@ -966,12 +1025,18 @@
   // Typing in cells; Tab / Shift+Tab go to the next / previous cell (Tab in the last one adds a row).
   function tableEditing(div, el, tbl) {
     const cellOf = n => n && n.closest && n.closest('.pe-cell');
-    tbl.addEventListener('focusin', e => { const td = cellOf(e.target); if (!td) return; select(el.id, false); st.cell = { id: el.id, r: +td.dataset.r, c: +td.dataset.c }; tableBar(); });
+    let tall = 0;                                                        // the table's height before this keystroke
+    tbl.addEventListener('focusin', e => { const td = cellOf(e.target); if (!td) return; tall = tbl.getBoundingClientRect().height; select(el.id, false); st.cell = { id: el.id, r: +td.dataset.r, c: +td.dataset.c }; tableBar(); });
     tbl.addEventListener('focusout', commitTyping);
     tbl.addEventListener('input', e => {
       const td = cellOf(e.target); if (!td) return;
       touched(String(e.inputType).startsWith('delete') ? 'del' : 'ins'); el.rows[+td.dataset.r][+td.dataset.c] = td.innerText.replace(/\n$/, '');
-      grow(div, el); statusBar(); clearTimeout(thumbTimer); thumbTimer = setTimeout(renderThumbs, 700);
+      const H = stageH(), now = tbl.getBoundingClientRect().height, d = (now - tall) / H;
+      if (tall && Math.abs(now - tall) > 1) {
+        const { moving } = pushedBy(el, el.y + tall / H); moving.delete(el);
+        shift(moving, d); el.h = now / H; place(div, el); pdfFlowAfterTyping();
+      } else grow(div, el);
+      tall = now; statusBar(); clearTimeout(thumbTimer); thumbTimer = setTimeout(renderThumbs, 700);
     });
     tbl.addEventListener('paste', e => { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); });
     tbl.addEventListener('keydown', e => {
@@ -1242,8 +1307,47 @@
     if (/\n$/.test(el.text || '')) t.append(document.createElement('br'));
   }
   function syncText(el, t) {
-    el.text = t.innerText.replace(/\n$/, '');
-    if (C.isRich(t.innerHTML)) el.html = C.tidyRich(t.innerHTML); else delete el.html;
+    el.text = t.innerText.replace(/\u200b/g, '').replace(/\n$/, '');
+    // Inside styled words the browser writes a line break as a plain "\n" (the last one only holds the line open).
+    const html = t.innerHTML.replace(/\u200b/g, '').replace(/\r?\n/g, '<br>').replace(/<br>((?:<\/(?:span|b|i|u|font|strong|em)>)*)$/i, '$1');
+    if (C.isRich(html)) el.html = C.tidyRich(html); else delete el.html;
+  }
+  // Words changed in the model (a new line, a paragraph's size) put back into the block
+  // being typed in, as one undo step, with everything below moving as if typed.
+  function retype(el, t, paras, off) {
+    commitTyping(); snapshot(); typingSnap = true; typedKind = 'ins'; typedAt = performance.now();
+    const blk = C.blockOf(paras); el.text = blk.text; if (blk.html) el.html = blk.html; else delete el.html;
+    fillText(t, el); t.focus(); setCaret(t, off);
+    t.dispatchEvent(new Event('input'));
+    commitTyping();
+  }
+  // Enter at the end of a heading line inside a block: the next line is ordinary text again.
+  function plainLineAfter(el, t) {
+    if (!el.html || !getSelection().isCollapsed) return false;
+    const before = textBefore(t), lines = before.split('\n'), k = lines.length - 1, paras = parasOf(el), para = paras[k];
+    if (!para || !para.length || !para.every(r => r.scale > 1) || lines[k].length < C.plainOf([para]).length) return false;
+    paras.splice(k + 1, 0, []);
+    retype(el, t, paras, before.length + 1);
+    return true;
+  }
+  // A size picked with just a caret in a new document's page: like Word, only the paragraph
+  // the caret is in (on an empty line, what is typed there next), not the whole page.
+  function paragraphSize(v) {
+    const t = paraAt && paraAt.t.isConnected ? paraAt.t : null, box = t && t.closest('.pe-el'), el = box && find(box.dataset.id);
+    if (!el || el.type !== 'text' || !el.ph || el.id !== st.sel) return false;
+    const ratio = Math.round(v / (el.fontSize * page().size[1]) * 1000) / 1000, paras = parasOf(el), a = Math.min(paraAt.a, paraAt.b), b = Math.max(paraAt.a, paraAt.b);
+    // (the size box has the focus: the caret's place is the one remembered from the text)
+    if (!lastCaret || lastCaret.id !== el.id) return false;
+    const off = lastCaret.off;
+    if (a === b && !(paras[a] || []).length) {
+      paras[a] = [{ text: '\u200b', scale: ratio }];                     // holds the size until something is typed
+      retype(el, t, paras, off);
+      setCaret(t, off + 1);
+      return true;
+    }
+    for (let k = a; k <= b && k < paras.length; k++) paras[k] = paras[k].map(r => { const x = { ...r }; if (Math.abs(ratio - 1) < 0.005) delete x.scale; else x.scale = ratio; return x; });
+    retype(el, t, paras, off);
+    return true;
   }
   // Styling selected words (like Word): the selection is remembered so a toolbar
   // control (colour, size, font) can still reach it after taking the focus.
@@ -1542,7 +1646,7 @@
     measureFor(pg, el); fillText(measurer, el);
     return measurer.scrollHeight / (sheetWidth() * pg.size[1] / pg.size[0]);
   }
-  const heightOf = (pg, el) => el.type === 'text' ? textH(pg, el) : el.h;
+  const heightOf = (pg, el) => el.type === 'text' && (el.text || !el.after) ? textH(pg, el) : el.h;
   function pdfFlowAfterTyping() {
     const pg = page(); if (!pg || !pg.ready || isTyped(pg)) return;
     if (follows(pg) || follows(st.pages[st.cur + 1])) { flowFrom(st.cur); return; }
@@ -1712,6 +1816,68 @@
     if (over || room) flowFrom(st.cur);
   }
   function grow(div, el) { el.h = Math.max(el.h, div.getBoundingClientRect().height / stageH()); }
+  // What stands below a block and moves with it: everything, except a parallel column (one
+  // that runs beside the block); whatever shares a row with a moving block moves along.
+  function pushedBy(el, bottom) {
+    // (the lines of an opened PDF sit closer than the editor draws them: what starts just inside the block is below it too)
+    const below = els().filter(o => o !== el && !o.pin && o.y >= bottom - 0.002 - (el.loose ? el.fontSize * 0.6 : 0));
+    const apart = o => o.x >= el.x + el.w || o.x + o.w <= el.x;
+    const beside = els().filter(p => p !== el && apart(p) && p.y < bottom && p.y + p.h > el.y);
+    const parallel = o => apart(o) && beside.some(p => p.x < o.x + o.w && p.x + p.w > o.x);
+    const moving = new Set(below.filter(o => !parallel(o)));
+    const short = o => o.type === 'text' && String(o.text).trim().split(/\s+/).length <= 2;
+    for (const o of below) if (!moving.has(o) && short(o) && [...moving].some(m => Math.abs(m.y - o.y) < 0.004)) moving.add(o);
+    return { moving, apart };
+  }
+  function shift(blocks, d) {
+    for (const o of blocks) {
+      o.y = Math.max(0, o.y + d);
+      document.querySelectorAll(`#pe-stage [data-id="${o.id}"]`).forEach(n => place(n, o));
+    }
+  }
+  // The page's ordinary text (most of its words in a size clearly under this block's): what
+  // a new paragraph after a heading is written in. null when the block is not a heading.
+  function bodyUnder(el) {
+    const pt = (o, pg) => o.fontSize * pg.size[1], mine = pt(el, page());
+    const smaller = pg => pg.ready ? pg.elements.filter(o => o !== el && o.type === 'text' && !o.pin && !o.under && String(o.text).trim() && pt(o, pg) * 1.25 <= mine).map(o => ({ o, size: pt(o, pg) })) : [];
+    let found = smaller(page()); if (!found.length) found = st.pages.flatMap(smaller);
+    if (!found.length) return mine >= 18 ? { size: 11 } : null;
+    const words = new Map();
+    for (const f of found) { const k = Math.round(f.size * 2) / 2; words.set(k, (words.get(k) || 0) + String(f.o.text).length); }
+    const size = [...words].sort((a, b) => b[1] - a[1])[0][0];
+    return { ...found.find(f => Math.round(f.size * 2) / 2 === size).o, size };
+  }
+  // Enter at the end of a heading, like Word: a paragraph of its own starts under it, in the
+  // ordinary size, so changing its size leaves the heading alone. (Shift+Enter: same heading.)
+  function paragraphUnder(el, t, body) {
+    commitTyping(); snapshot(); syncText(el, t);
+    const pg = page(), fontSize = body.size / pg.size[1], lineHeight = body.lineHeight || C.LINE;
+    const line = fontSize * lineHeight, gap = line * 0.5, bottom = el.y + t.getBoundingClientRect().height / stageH();
+    const others = pg.elements.filter(o => !o.pin && !o.under);
+    const x = (el.align || 'left') === 'left' ? el.x : Math.min(el.x, ...others.map(o => o.x));
+    const right = Math.min(0.98, Math.max(el.x + el.w, ...others.map(o => o.x + o.w)));
+    const next = { id: newId(), type: 'text', x, y: bottom + gap, w: right - x, h: line, text: '', fontSize, family: body.family || el.family,
+      bold: false, italic: false, color: body.color || el.color, align: 'left', lineHeight, loose: true, after: el.id, push: gap + line };
+    const { moving } = pushedBy({ ...el, x, w: right - x }, bottom);
+    moving.delete(others.find(o => o.id === el.id));
+    shift(moving, gap + line);
+    pg.elements.splice(pg.elements.indexOf(el) + 1, 0, next);
+    pg.edited = true; st.sel = next.id; markDirty(); render(); renderThumbs();
+    const nt = document.querySelector(`#pe-stage [data-id="${next.id}"] .pe-txt`);
+    if (nt) { nt.focus(); setCaret(nt, 0); }
+    pdfFlowAfterTyping();
+  }
+  // Backspace in that paragraph while it is still empty takes it away again.
+  function dropParagraph(el) {
+    commitTyping(); snapshot();
+    const pg = page(), head = find(el.after), { moving } = pushedBy(el, el.y + el.h);
+    pg.elements.splice(pg.elements.indexOf(el), 1);
+    shift(moving, -el.push);
+    st.sel = null; markDirty(); render(); renderThumbs();
+    const t = head && document.querySelector(`#pe-stage [data-id="${head.id}"] .pe-txt`);
+    if (t) { t.focus(); setCaret(t, C.plainOf(parasOf(head)).length); }
+    pdfFlowAfterTyping();
+  }
   // Like Word: when a text block gets taller (Enter, a longer paragraph) or shorter,
   // everything below it moves down / up with it, except a parallel column (one that
   // runs beside the edited block, as in a two-column layout); whatever shares a row
@@ -1720,14 +1886,7 @@
     const H = stageH(), d = (t.getBoundingClientRect().height - h0) / H;
     if (!h0 || Math.abs(d) < 0.5 / H) { grow(div, el); return; }
     pinFooters(page());
-    // (the lines of an opened PDF sit closer than the editor draws them: what starts just inside the block is below it too)
-    const bottom = el.y + h0 / H, below = els().filter(o => o !== el && !o.pin && o.y >= bottom - 0.002 - (el.loose ? el.fontSize * 0.6 : 0));
-    const apart = o => o.x >= el.x + el.w || o.x + o.w <= el.x;
-    const beside = els().filter(p => p !== el && apart(p) && p.y < bottom && p.y + p.h > el.y);
-    const parallel = o => apart(o) && beside.some(p => p.x < o.x + o.w && p.x + p.w > o.x);
-    const moving = new Set(below.filter(o => !parallel(o)));
-    const short = o => o.type === 'text' && String(o.text).trim().split(/\s+/).length <= 2;
-    for (const o of below) if (!moving.has(o) && short(o) && [...moving].some(m => Math.abs(m.y - o.y) < 0.004)) moving.add(o);
+    const bottom = el.y + h0 / H, { moving, apart } = pushedBy(el, bottom);
     // Enter (or Backspace) before the block's first word moves the whole block, so the picture or
     // table beside it goes along, with its caption; one that belongs to another column of words stays.
     if (t === document.activeElement && /^\n*$/.test(textBefore(t))) {
@@ -1738,10 +1897,7 @@
       for (const o of side) moving.add(o);
       for (const o of els()) if (o !== el && !o.pin && o.type === 'text' && !column(o) && side.some(p => across(p, o) && o.y >= p.y - 0.01 && o.y < p.y + p.h + 0.04)) moving.add(o);
     }
-    for (const o of moving) {
-      o.y = Math.max(0, o.y + d);
-      document.querySelectorAll(`#pe-stage [data-id="${o.id}"]`).forEach(n => place(n, o));
-    }
+    shift(moving, d);
     el.h = Math.max(0.005, el.h + d); place(div, el);
   }
 
@@ -1914,7 +2070,14 @@
     const act = document.activeElement, typing = act && act.classList.contains('pe-txt') && el.type === 'text';
     let line = 0, fromEnd = 0;
     if (typing) { const before = textBefore(act).split('\n'); line = before.length - 1; fromEnd = Math.max(0, (String(el.text).split('\n')[line] || '').length - before[line].length); }
-    commitTyping(); snapshot(); for (const o of all) fn(o); if (all.some(o => o.type === 'image')) refitFixedTexts(); touched(); render();
+    const cell = all.length === 1 && el.type === 'text' && el.fixedLayout && !el.ocrSource && inTable(el, page());
+    const grown = all.length === 1 && el.type === 'text' && (!el.fixedLayout || cell) && document.querySelector(`#pe-stage [data-id="${el.id}"] .pe-txt`);
+    const h0 = grown ? grown.getBoundingClientRect().height : 0, size0 = el.fontSize;
+    commitTyping(); snapshot(); for (const o of all) fn(o); if (cell && el.fontSize !== size0) cellText(el, page()); if (all.some(o => o.type === 'image')) refitFixedTexts(); touched(); render();
+    if (h0) {
+      const box = document.querySelector(`#pe-stage [data-id="${el.id}"]`), now = box && box.querySelector('.pe-txt');
+      if (now && !el.fixedLayout && Math.abs(now.getBoundingClientRect().height - h0) > 1) { settle(el, box, now, h0); pdfFlowAfterTyping(); }
+    }
     if (all.length === 1 && el.type === 'text') {
       const t = document.querySelector(`#pe-stage [data-id="${el.id}"] .pe-txt`);
       if (t) {
@@ -1930,7 +2093,7 @@
     let out = '';
     const walk = n => { for (const c of n.childNodes) { if (c.nodeName === 'BR') out += '\n'; else if (c.nodeType === 3) out += c.nodeValue; else { if (/^(DIV|P)$/.test(c.nodeName) && out) out += '\n'; walk(c); } } };
     walk(r.cloneContents());
-    return out;
+    return out.replace(/\u200b/g, '');
   }
   const caretLine = t => textBefore(t).split('\n').pop();
   function setCaret(t, off) {
@@ -2384,7 +2547,7 @@
       if (inline((t, el) => {
         const ratio = Math.round(v / (el.fontSize * page().size[1]) * 1000) / 1000;
         document.execCommand('fontSize', false, '7'); restyle(t, '[style*="xxx-large"],font[size="7"]', n => { n.style.fontSize = ratio + 'em'; });
-      })) return;
+      }) || paragraphSize(v)) return;
       change(el => { if (el.type === 'text' || el.type === 'table') { el.fontSize = v / page().size[1]; if (el.fixedLayout) el.fixedFontSize = el.fontSize; } });
     };
     // Bold/italic are standard-font styles: the text leaves the PDF's own font.
