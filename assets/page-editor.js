@@ -1859,25 +1859,34 @@
       document.querySelectorAll(`#pe-stage [data-id="${o.id}"]`).forEach(n => place(n, o));
     }
   }
-  // The page's ordinary text (most of its words in a size clearly under this block's): what
-  // a new paragraph after a heading is written in. null when the block is not a heading.
+  // Is this block a heading, and what is ordinary text here? A heading is a short title (never
+  // the end of a paragraph of sentences) that is clearly bigger than the text around it: bold,
+  // or very much bigger. Returns the text a new paragraph under it is written in, else null.
   function bodyUnder(el) {
+    const words = String(el.text).trim();
+    if (words.length > 100 || words.split(/\s+/).length > 14 || /[.!?;,]$/.test(words)) return null;
     const pt = (o, pg) => o.fontSize * pg.size[1], mine = pt(el, page());
-    const smaller = pg => pg.ready ? pg.elements.filter(o => o !== el && o.type === 'text' && !o.pin && !o.under && String(o.text).trim() && pt(o, pg) * 1.25 <= mine).map(o => ({ o, size: pt(o, pg) })) : [];
+    const smaller = pg => pg.ready ? pg.elements.filter(o => o !== el && o.type === 'text' && !o.pin && !o.under && String(o.text).trim() && pt(o, pg) * 1.25 <= mine).map(o => ({ o, pg, size: pt(o, pg) })) : [];
     let found = smaller(page()); if (!found.length) found = st.pages.flatMap(smaller);
     if (!found.length) return mine >= 18 ? { size: 11 } : null;
-    const words = new Map();
-    for (const f of found) { const k = Math.round(f.size * 2) / 2; words.set(k, (words.get(k) || 0) + String(f.o.text).length); }
-    const size = [...words].sort((a, b) => b[1] - a[1])[0][0];
-    return { ...found.find(f => Math.round(f.size * 2) / 2 === size).o, size };
+    const prose = found.filter(f => !inTable(f.o, f.pg)); if (prose.length) found = prose;      // the paragraphs, not the small print of a table
+    const count = new Map();
+    for (const f of found) { const k = Math.round(f.size * 2) / 2; count.set(k, (count.get(k) || 0) + String(f.o.text).length); }
+    const size = [...count].sort((x, y) => y[1] - x[1])[0][0];
+    if (!el.bold && mine < 1.6 * size) return null;
+    const rep = found.find(f => Math.round(f.size * 2) / 2 === size);
+    return { ...rep.o, size: rep.size };
   }
   // Enter at the end of a heading, like Word: a paragraph of its own starts under it, in the
   // ordinary size, so changing its size leaves the heading alone. (Shift+Enter: same heading.)
   function paragraphUnder(el, t, body) {
     commitTyping(); snapshot(); syncText(el, t);
     const pg = page(), fontSize = body.size / pg.size[1], lineHeight = body.lineHeight || C.LINE;
-    const line = fontSize * lineHeight, gap = line * 0.5, bottom = el.y + t.getBoundingClientRect().height / stageH();
+    const line = fontSize * lineHeight, bottom = el.y + t.getBoundingClientRect().height / stageH();
     const others = pg.elements.filter(o => !o.pin && !o.under);
+    // the space the document keeps between this heading and what follows it, else half a line
+    const after = others.filter(o => o !== el && o.type === 'text' && o.y >= bottom - 0.002 && o.x < el.x + el.w && o.x + o.w > el.x).sort((x, y) => x.y - y.y)[0];
+    const gap = after ? Math.min(line * 2, Math.max(line * 0.25, after.y - bottom)) : line * 0.5;
     const x = (el.align || 'left') === 'left' ? el.x : Math.min(el.x, ...others.map(o => o.x));
     const right = Math.min(0.98, Math.max(el.x + el.w, ...others.map(o => o.x + o.w)));
     const next = { id: newId(), type: 'text', x, y: bottom + gap, w: right - x, h: line, text: '', fontSize, family: body.family || el.family,
