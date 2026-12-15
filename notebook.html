@@ -34,7 +34,6 @@
   body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;z-index:-1;
     background:radial-gradient(700px 420px at 50% 0%,#EDE9FE 0%,transparent 60%),radial-gradient(600px 500px at 95% 30%,#F3EFE6 0%,transparent 55%)}
   .wrap{max-width:1700px;margin:0 auto;padding:12px 16px 56px}
-  @media (min-width:2000px){.wrap{max-width:min(94vw,2240px)}}
   .workspace{display:grid;grid-template-columns:300px minmax(0,1fr) 300px;grid-template-areas:"src view studio";gap:12px;align-items:start;margin-top:18px}
   .sources{grid-area:src}.viewer{grid-area:view}.studio{grid-area:studio}
   .scope-bar{display:flex;align-items:center;gap:12px;margin:14px 0 -3px;padding:9px 13px;border:1px solid #E8E2D4;border-radius:13px;background:#fff;color:#57534E;font-size:12px}
@@ -352,6 +351,8 @@
   .book-split>.split-right .draft-pages,.book-split>.split-right .draft-text{min-height:60vh}
   .book-split>.split-right .draft-text{background:#fff}
   .book-mode.split-on .viewer-main{max-width:1440px}
+  /* wide monitors (owner, 15 Dec 2026): Buat Buku takes the whole screen, not 1440px in its middle */
+  @media (min-width:1700px){.book-mode .viewer-main,.book-mode .viewer-top{max-width:1200px}.book-mode.split-on .viewer-main{max-width:none}}
   @media (max-width:1100px){.book-split{grid-template-columns:minmax(0,1fr)}.book-split>:is(.split-left,.split-right){grid-column:1}.book-split>.split-grip{display:none}.book-split>.split-right{position:static;max-height:none;overflow:visible}.book-dock{top:68px}}
   .draft-pages{background:#ECE7DE;border-radius:12px;padding:18px 0;min-height:42vh}
   /* A book's parts: preface, contents, references (owner, 3 Dec 2026) */
