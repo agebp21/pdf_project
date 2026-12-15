@@ -797,7 +797,7 @@
     const busy = document.createElement('div'); busy.id = 'pe-ocr-loading'; busy.className = 'pe-ocr-loading'; busy.setAttribute('aria-label', L('Reading the text', 'Sedang membaca teks')); stage.append(busy);
     if (reading.has(pg)) busy.classList.add('on', 'side');
     // Where its text may run, as the page first shows (before anything was typed).
-    if (!pg.band && !isTyped(pg) && !pg.spill) { pinFooters(pg); pg.band = bandOf(pg); }
+    if (!pg.band && !isTyped(pg) && !pg.spill && !pg.linked) { pinFooters(pg); pg.band = bandOf(pg); }
     // A selected picture under the design keeps its place in the layers; its frame
     // and handles are drawn on top so it can still be resized and turned.
     const sel = find(st.sel);
@@ -1136,7 +1136,7 @@
   }
   async function pack() {
     const head = { v: 1, name: st.name, margin: st.margin || 72, savedAs: !!st.savedAs, savedAt: Date.now(),
-      pages: st.pages.map(pg => pg.ready ? { size: pg.size, blank: !!pg.blank, auto: !!pg.auto, spill: !!pg.spill, pinned: !!pg.pinned, band: pg.band, ready: true, edited: !!pg.edited, layered: !!pg.layered, unread: !!pg.unread,
+      pages: st.pages.map(pg => pg.ready ? { size: pg.size, blank: !!pg.blank, auto: !!pg.auto, spill: !!pg.spill, pinned: !!pg.pinned, linked: !!pg.linked, uid: pg.uid, bodyTop: pg.bodyTop, bodyEnd: pg.bodyEnd, band: pg.band, ready: true, edited: !!pg.edited, layered: !!pg.layered, unread: !!pg.unread,
         elements: pg.elements, bg: pg.bg, original: pg.original, initial: pg.initial, initialBg: pg.initialBg } : { size: pg.size, blank: !!pg.blank }) };
     const json = new TextEncoder().encode(JSON.stringify(head)), len = new Uint8Array(4);
     new DataView(len.buffer).setUint32(0, json.length);
@@ -1429,7 +1429,7 @@
     const top = flow.length ? Math.min(Math.max(Math.min(...flow.map(e => e.y)), 0.03), 0.2) : m;
     const last = Math.max(0, ...flow.map(e => e.y + liveH(pg, e)));
     let floor = 1 - top;
-    const pins = pg.elements.filter(e => e.pin);
+    const pins = pg.elements.filter(e => e.pin && !e.headPin);
     if (pins.length) floor = Math.min(floor, Math.min(...pins.map(e => e.y)) - 0.008);
     return { top, floor: Math.max(Math.min(floor, 0.985), last) };
   }
@@ -1439,6 +1439,89 @@
     pg.initial = '[]'; pg.initialBg = pg.bg;
     return pg;
   }
+  // ---- the PDF's next page takes what runs over, like Word (owner, 15 Dec 2026) ----------------
+  // Its own header and footer stay; its text moves down to make room and comes back when the room
+  // is free again. A page that is artwork, a scan or the start of a chapter is left as it is (a
+  // page is added in front of it instead).
+  const follows = pg => isSpill(pg) || !!(pg && pg.linked && pg.ready);
+  const median = list => [...list].sort((a, b) => a - b)[list.length >> 1];
+  // The running header: what sits above a rule near the top, or a short line right at the top.
+  function headerOf(pg) {
+    const all = pg.elements.filter(flowing), body = median(all.filter(e => e.type === 'text').map(e => e.fontSize)) || 0.015;
+    const small = e => e.type !== 'text' || e.fontSize <= body * 1.05;
+    const rule = all.filter(e => e.type !== 'text' && e.h < 0.006 && e.w > 0.5 && e.y < 0.12).sort((a, b) => a.y - b.y)[0];
+    if (rule) { const above = all.filter(e => e.y < rule.y - 0.002); if (above.length && above.every(small)) return all.filter(e => e.y <= rule.y + 0.002); }
+    const top = all.filter(e => e.y + e.h <= 0.075 && small(e));
+    if (!top.length) return [];
+    const end = Math.max(...top.map(e => e.y + e.h)), next = Math.min(1, ...all.filter(e => !top.includes(e)).map(e => e.y));
+    return next - end >= 0.025 ? top : [];
+  }
+  // Design left in the background (shading, a drawing) cannot move: text pushed there would cover it.
+  async function painted(pg) {
+    const img = new Image(); img.src = pg.bg; await img.decode();
+    const c = Object.assign(document.createElement('canvas'), { width: 80, height: 113 }), g = c.getContext('2d', { willReadFrequently: true });
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 80, 113); g.drawImage(img, 0, 0, 80, 113);
+    const d = g.getImageData(0, 11, 80, 91).data; let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] < 720) n++;
+    return n > d.length / 4 * 0.02;
+  }
+  // Page j's header and text when it can go on from the pages before it; null when it cannot.
+  async function joinable(j, root) {
+    const pg = st.pages[j];
+    if (!pg || pg.blank || pg.spill || pg.index == null || !st.pdf) return null;
+    if (pg.size.some((v, i) => Math.abs(v - root.size[i]) > root.size[i] * 0.01)) return null;
+    try {
+      if (!pg.ready) {
+        const content = await (await st.pdf.getPage(pg.index + 1)).getTextContent();
+        if (!content.items.some(it => it.str && it.str.trim())) return null;
+        await prepare(pg);
+      }
+      if (pg.unread || pg.elements.some(e => e.under || e.ocrSource)) return null;
+      pinFooters(pg);
+      const head = headerOf(pg), body = pg.elements.filter(e => flowing(e) && !head.includes(e));
+      const texts = body.filter(e => e.type === 'text').sort((a, b) => a.y - b.y);
+      if (!texts.length || texts[0].fontSize >= median(texts.map(e => e.fontSize)) * 1.7) return null;      // a chapter's first page
+      if (await painted(pg)) return null;
+      return { head, body };
+    } catch (e) { return null; }
+  }
+  function linkPage(pg, part) {
+    pg.linked = true; pg.uid = pg.uid || newId();
+    for (const e of part.head) { e.pin = true; e.headPin = true; }
+    for (const e of part.body) { e.own = pg.uid; e.home = { y: e.y, h: e.h, t: e.text }; }
+    pg.bodyTop = Math.min(...part.body.map(e => e.y));
+    pg.bodyEnd = Math.max(...part.body.map(e => e.y + e.h));
+  }
+  // Nothing of the page before is on it any more, and all of its own is back: as it was.
+  function unlinkPage(pg) {
+    const mine = pg.elements.filter(e => e.own === pg.uid);
+    if (mine.every(e => e.home && e.home.t === e.text)) for (const e of mine) { e.y = e.home.y; e.h = e.home.h; }
+    for (const e of pg.elements) { if (e.headPin) delete e.pin; delete e.headPin; delete e.own; delete e.home; delete e.flowGap; }
+    delete pg.linked; delete pg.bodyTop; delete pg.bodyEnd;
+  }
+  // Blocks that start on one line go together, and so do a table row's cells and its borders.
+  function rowsOf(items, k, firstGap) {
+    const rows = [];
+    let bottom = null;
+    for (const it of items.sort((a, b) => a.y - b.y || a.e.x - b.e.x)) {
+      let row = rows[rows.length - 1];
+      const rule = it.e.type !== 'text' && it.e.type !== 'image' && it.e.type !== 'table';
+      const inRow = row && (row.own || '') === (it.e.own || '') && (Math.abs(it.y - row.top) < 0.004
+        || (row.reach && (it.y < row.reach - 0.004 || (rule && it.e.h < 0.006 && it.y <= row.reach + 0.004))));
+      if (inRow) { row.items.push(it); bottom = Math.max(bottom, it.y + it.h); }      // (a tall piece of the row counts too)
+      else {
+        rows.push(row = { k, top: it.y, gap: bottom === null ? firstGap(it) : it.y - bottom, items: [it], own: it.e.own });
+        bottom = Math.max(bottom === null ? -Infinity : bottom, it.y + it.h);
+      }
+      if (rule && it.e.w < 0.006 && it.e.h > 0.008 && it.e.h < 0.12) row.reach = Math.max(row.reach || 0, it.y + it.h);      // a cell's upright border
+    }
+    return rows;
+  }
+  // Where each block of a row sits under the row's top.
+  function levelled(rows) {
+    for (const row of rows) { const top = Math.min(...row.items.map(o => o.y)); row.items.forEach(o => { o.dy = o.y - top; }); }
+    return rows;
+  }
   // A text block's height as the editor draws it (what it needs, at least its box).
   function textH(pg, el) {
     measureFor(pg, el); fillText(measurer, el);
@@ -1447,16 +1530,16 @@
   const heightOf = (pg, el) => el.type === 'text' ? textH(pg, el) : el.h;
   function pdfFlowAfterTyping() {
     const pg = page(); if (!pg || !pg.ready || isTyped(pg)) return;
-    if (isSpill(pg) || isSpill(st.pages[st.cur + 1])) { flowFrom(st.cur); return; }
+    if (follows(pg) || follows(st.pages[st.cur + 1])) { flowFrom(st.cur); return; }
     pinFooters(pg); const band = pg.band || (pg.band = bandOf(pg));
     if (pg.elements.some(e => flowing(e) && e.y + liveH(pg, e) > band.floor + 0.003)) flowFrom(st.cur);
   }
   async function flowPdf(i) {
-    let r = i; while (r > 0 && isSpill(st.pages[r])) r--;
+    let r = i; while (r > 0 && follows(st.pages[r])) r--;
     const root = st.pages[r]; if (!root || !root.ready || isTyped(root) || root.spill) return;
     pinFooters(root);
     const band = root.band || (root.band = bandOf(root));
-    const chain = [root]; for (let j = r + 1; isSpill(st.pages[j]); j++) chain.push(st.pages[j]);
+    const chain = [root]; for (let j = r + 1; follows(st.pages[j]); j++) chain.push(st.pages[j]);
     const cur = page(), act = document.activeElement;
     // The caret: which block, and where in its text.
     let caret = null;
@@ -1465,18 +1548,11 @@
     const before = JSON.stringify(chain.map(pg => pg.elements));
     const order = new Map(); chain.forEach(pg => pg.elements.forEach(e => order.set(e, order.size)));
 
-    // Rows (blocks that start on the same line go together), with the space above each.
+    // Rows, with the space above each.
     const rows = [];
     chain.forEach((pg, k) => {
-      const items = pg.elements.filter(flowing).map(e => ({ e, y: e.y, h: heightOf(pg, e) })).sort((a, b) => a.y - b.y || a.e.x - b.e.x);
-      let bottom = null;
-      for (const it of items) {
-        const row = rows.length && rows[rows.length - 1];
-        if (row && row.k === k && Math.abs(it.y - row.top) < 0.004) { row.items.push(it); bottom = Math.max(bottom, it.y + it.h); continue; }      // (a tall piece of the row counts too)
-        const gap = bottom === null ? (k === 0 ? it.y : (it.e.flowGap || 0)) : it.y - bottom;
-        rows.push({ k, top: it.y, gap, items: [it] });
-        bottom = Math.max(bottom === null ? -Infinity : bottom, it.y + it.h);
-      }
+      const items = pg.elements.filter(flowing).map(e => ({ e, y: e.y, h: heightOf(pg, e) }));
+      rows.push(...rowsOf(items, k, it => k === 0 ? it.y : (it.e.flowGap || 0)));
     });
     // A block's text cut over two pages becomes one block again (it is cut afresh below).
     const pieceOf = new Map();
@@ -1493,19 +1569,40 @@
       return false;
     });
     const queue = rows.filter(row => row.items.length);
-    for (const row of queue) { const t = Math.min(...row.items.map(o => o.y)); row.items.forEach(o => { o.dy = o.y - t; }); }
+    levelled(queue);
 
     // Lay the rows out again, page after page.
     const pages = chain.map(() => []);
+    const between = rows.map(row => row.gap).filter((g, j) => j && g > 0);
+    const lead = Math.min(0.03, Math.max(0.006, median(between) || 0.012));      // the usual space between two paragraphs
+    const topOf = k => chain[k] && chain[k].linked ? chain[k].bodyTop : band.top;
+    const floorOf = k => {
+      const pg = chain[k]; if (!pg || !pg.linked) return band.floor;
+      const pins = pg.elements.filter(e => e.pin && !e.headPin);
+      return Math.min(pins.length ? Math.min(...pins.map(e => e.y)) - 0.008 : 0.985, Math.max(band.floor, pg.bodyEnd));
+    };
+    // Past the last page of the flow: the PDF's next page joins it, when it can.
+    const join = async () => {
+      const at = st.pages.indexOf(chain[chain.length - 1]) + 1, part = await joinable(at, root);
+      if (!part) return [];
+      const pg = st.pages[at], k = chain.length;
+      linkPage(pg, part); chain.push(pg);
+      part.body.forEach(e => order.set(e, order.size));
+      return levelled(rowsOf(part.body.map(e => ({ e, y: e.y, h: heightOf(pg, e) })), k, () => lead));
+    };
     const put = (k, it, y) => { it.e.y = Math.max(0, y + it.dy); if (it.e.type === 'text') it.e.h = Math.max(0.005, it.h); (pages[k] = pages[k] || []).push(it.e); };
     let k = 0, cursor = 0, onPage = 0, guard = 0;
     while (queue.length && guard++ < 5000) {
       const row = queue.shift();
-      if (row.next) { k++; cursor = 0; onPage = 0; delete row.next; }
-      // the first row of a page added by the flow starts at its top margin
-      const y = onPage || k === 0 ? cursor + row.gap : band.top;
+      if (row.next) { k++; cursor = 0; onPage = 0; delete row.next; if (k === chain.length) queue.push(...await join()); }
+      // a page's own text never goes back to the pages before it
+      const min = row.own ? chain.findIndex(c => c.uid === row.own) : 0;
+      if (min > k) { k = min; cursor = 0; onPage = 0; }
+      // the first row of a following page starts at its top margin; a page's own first row, where it was
+      const home = row.own && min === k ? Math.min(...row.items.map(o => o.e.home.y)) : null;
+      const y = onPage || k === 0 ? cursor + row.gap : home !== null ? home : topOf(k);
       const rowH = Math.max(...row.items.map(o => o.dy + o.h));
-      const floor = band.floor + 0.003;
+      const limit = floorOf(k), floor = limit + 0.003;
       const place = () => { row.items.forEach(o => { if (onPage || k === 0) delete o.e.flowGap; else o.e.flowGap = row.gap; put(k, o, y); }); cursor = Math.max(cursor, y + rowH); onPage++; };
       if (y + rowH <= floor) { place(); continue; }
       // It runs past the bottom: a text block is cut where its lines stop fitting.
@@ -1513,11 +1610,12 @@
       const crossing = row.items.filter(o => y + o.dy + o.h > floor);
       const cuts = y < floor - 0.01 && crossing.every(o => o.e.type === 'text' && (!o.e.fit || String(o.e.text).includes('\n'))) ? crossing.map(o => {
         const paras = parasOf(o.e), plain = C.plainOf(paras); measureFor(root, o.e);
-        const n = fitLength(paras, (band.floor - y - o.dy) * Hpx);
-        return n > 0 && n < plain.length && plain.slice(0, n).trim() ? { o, paras, plain, n } : null;
+        const room = (limit - y - o.dy) * Hpx, n = fitLength(paras, room);
+        // (room for less than one line: nothing is cut off, the whole block goes on, never a lone letter)
+        return n > 0 && n < plain.length && plain.slice(0, n).trim() && fits(C.splitParas(paras, n)[0], room) ? { o, paras, plain, n } : null;
       }) : [];
       if (cuts.length && cuts.every(Boolean)) {
-        const rest = { k, top: 0, gap: 0, next: true, items: [] };
+        const rest = { k, top: 0, gap: 0, next: true, items: [], own: row.own };
         for (const { o, paras, plain, n } of cuts) {
           let [a, b] = C.splitParas(paras, n), brk = false;
           if (plain[n - 1] === '\n' && a.length > 1 && !a[a.length - 1].length) { a = a.slice(0, -1); brk = true; }
@@ -1543,17 +1641,26 @@
       row.next = true; queue.unshift(row);
     }
     // Back onto the pages, in their drawing order; spill pages left empty go.
-    const out = pages.map((list, j) => {
+    const out = Array.from({ length: Math.max(pages.length, chain.length) }, (_, j) => {
       const pg = chain[j] || spillPageAfter(root);
       const stay = pg.elements.filter(e => !flowing(e));
-      pg.elements = [...stay, ...list].sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
+      pg.elements = [...stay, ...(pages[j] || [])].sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
       return pg;
     });
-    const keep = out.filter((pg, j) => j === 0 || pg.elements.length);
+    const keep = out.filter((pg, j) => j === 0 || !pg.spill || pg.elements.some(flowing));
     for (const pg of out) if (!keep.includes(pg)) pg.elements = [];
+    const restored = new Set();
+    for (const pg of keep.slice(1)) {
+      if (!pg.linked) continue;
+      const borrowed = pg.elements.some(e => flowing(e) && e.own !== pg.uid);
+      const away = keep.some(o => o !== pg && o.elements.some(e => e.own === pg.uid));
+      if (borrowed || away) continue;
+      unlinkPage(pg);
+      if (JSON.stringify(pg.elements) === pg.initial && pg.bg === pg.initialBg) { pg.edited = false; restored.add(pg); }
+    }
     const added = keep.filter(pg => !st.pages.includes(pg)), removed = chain.filter(pg => !keep.includes(pg));
     if (!added.length && !removed.length && JSON.stringify(keep.map(pg => pg.elements)) === before) return;
-    for (const pg of keep) { pg.edited = true; sheets.delete(pg); }
+    for (const pg of keep) { if (!restored.has(pg)) pg.edited = true; sheets.delete(pg); }
     if (keep.some(pg => pg !== cur)) { st.past = []; st.future = []; }      // the pages changed together: no undo of one alone
     markDirty();
     let target = cur;
