@@ -962,6 +962,7 @@
           if (m) document.execCommand('insertText', false, m[2] ? `${Number(m[2]) + 1}. ` : '• ');
         }
         if (e.key === 'Backspace' && el.after && !t.innerText.trim()) { e.preventDefault(); dropParagraph(el); return; }
+        if (e.key === 'Backspace' && el.cont && getSelection().isCollapsed && !textBefore(t).length && joinUp(el)) { e.preventDefault(); return; }
         if (e.key === 'Escape') t.blur();
         // At the edge of a typed page the caret goes on to the page before / after.
         if (el.ph && isTyped(page()) && !e.shiftKey && !e.ctrlKey && ['Backspace', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'].includes(e.key) && getSelection().isCollapsed) {
@@ -1442,10 +1443,27 @@
     return pg;
   }
   let flowBusy = false, flowAgain = false, heldKeys = [], replaying = false;
+  // How far down the window the caret is (an empty line has no box of its own: counted in lines).
+  function caretY() {
+    const a = document.activeElement, s = getSelection();
+    if (!a || !a.matches || !a.matches('#pe-stage .pe-txt') || !s.rangeCount) return null;
+    const r = s.getRangeAt(0).getClientRects()[0];
+    return r && r.height ? r.top : a.getBoundingClientRect().top + (textBefore(a).split('\n').length - 1) * (parseFloat(getComputedStyle(a).lineHeight) || 16);
+  }
+  // The view stays put while the text is laid out again; when the caret went on to another
+  // page, that page comes to where the caret was, instead of the screen jumping.
+  function holdView(from, top, was) {
+    let now = caretY(); if (was === null || now === null) return;
+    if (page() === from) scrollTo({ top, behavior: 'instant' }); else scrollBy({ top: now - was, behavior: 'instant' });
+    now = caretY();
+    const low = innerHeight - 80, high = 170;
+    if (now > low) scrollBy({ top: now - low, behavior: 'instant' }); else if (now < high) scrollBy({ top: now - high, behavior: 'instant' });
+  }
   async function flowFrom(i) {
     if (flowBusy) { flowAgain = true; return; }
     flowBusy = true;
-    try { do { flowAgain = false; if (isTyped(st.pages[i])) await flowOnce(i); else await flowPdf(i); i = st.cur; } while (flowAgain); }
+    const from = page(), top = scrollY, was = caretY();
+    try { do { flowAgain = false; if (isTyped(st.pages[i])) await flowOnce(i); else await flowPdf(i); i = st.cur; } while (flowAgain); holdView(from, top, was); }
     catch (e) { status(e.message || String(e)); }
     finally { flowBusy = false; replayKeys(); }
   }
@@ -1522,7 +1540,7 @@
     if (caret === null) return;
     if (page() !== target) await go(st.pages.indexOf(target));
     const t = document.querySelector(`#pe-stage [data-id="${bodyOf(target).id}"] .pe-txt`);
-    if (t) { t.focus(); setCaret(t, off); const r = getSelection().rangeCount && getSelection().getRangeAt(0).getBoundingClientRect(); if (r && (r.bottom > innerHeight - 40 || r.top < 130)) scrollBy({ top: r.top - innerHeight / 2 }); }
+    if (t) { t.focus(); setCaret(t, off); }
   }
   // ---- PDF pages flow like Word too: what Enter (or a longer paragraph) pushes past the
   // bottom of a page goes on to a page added after it (a "spill" page), and comes back
@@ -1677,10 +1695,12 @@
     // A block's text cut over two pages becomes one block again (it is cut afresh below).
     const pieceOf = new Map();
     for (const row of rows) for (const it of row.items) pieceOf.set(it.e.id, it);
+    const splitAt = new Map();                                            // where a block began its next page
     for (const row of rows) row.items = row.items.filter(it => {
       const head = it.e.cont && pieceOf.get(it.e.cont);
       if (!head || head === it) return true;
       const a = parasOf(head.e), add = C.plainOf(a).length + (it.e.brk ? 1 : 0);
+      if (it.e.lead) splitAt.set(head.e.id, add);
       const b = C.blockOf(it.e.brk ? [...a, ...parasOf(it.e)] : C.joinParas(a, parasOf(it.e)));
       head.e.text = b.text; if (b.html) head.e.html = b.html; else delete head.e.html;
       head.h = textH(root, head.e);
@@ -1742,20 +1762,24 @@
       const cuts = y < floor - 0.01 && crossing.every(o => o.e.type === 'text' && (!o.e.fit || String(o.e.text).includes('\n'))) ? crossing.map(o => {
         const paras = parasOf(o.e), plain = C.plainOf(paras); measureFor(root, o.e);
         const room = (limit - y - o.dy) * Hpx, n = fitLength(paras, room);
+        // Enter before a block until its words no longer fit: the empty lines stay on this page and
+        // the words start at the top of the next one (empty lines typed up there stay with them).
+        const lead = plain.match(/^\n*/)[0].length;
+        if (lead && lead < plain.length && n <= lead) { const at = splitAt.get(o.e.id); return { o, paras, plain, n: at && at <= lead ? at : lead, top: true }; }
         // (room for less than one line: nothing is cut off, the whole block goes on, never a lone letter)
         return n > 0 && n < plain.length && plain.slice(0, n).trim() && fits(C.splitParas(paras, n)[0], room) ? { o, paras, plain, n } : null;
       }) : [];
       if (cuts.length && cuts.every(Boolean)) {
         const rest = { k, top: 0, gap: 0, next: true, items: [], own: row.own };
-        for (const { o, paras, plain, n } of cuts) {
+        for (const { o, paras, plain, n, top } of cuts) {
           let [a, b] = C.splitParas(paras, n), brk = false;
           if (plain[n - 1] === '\n' && a.length > 1 && !a[a.length - 1].length) { a = a.slice(0, -1); brk = true; }
           else if (plain[n] === '\n' && b.length > 1 && !b[0].length) { b = b.slice(1); brk = true; }
           const A = C.blockOf(a), B = C.blockOf(b);
           o.e.text = A.text; if (A.html) o.e.html = A.html; else delete o.e.html;
           o.h = textH(root, o.e);
-          const piece = { ...o.e, id: newId(), text: B.text, cont: o.e.id }; delete piece.html; delete piece.flowGap; delete piece.brk;
-          if (B.html) piece.html = B.html; if (brk) piece.brk = true;
+          const piece = { ...o.e, id: newId(), text: B.text, cont: o.e.id }; delete piece.html; delete piece.flowGap; delete piece.brk; delete piece.lead;
+          if (B.html) piece.html = B.html; if (brk) piece.brk = true; if (top) piece.lead = true;
           order.set(piece, order.get(o.e) + 0.5);
           if (caret && caret.id === o.e.id && caret.off > A.text.length) caret = { id: piece.id, off: caret.off - A.text.length - (brk ? 1 : 0) };
           rest.items.push({ e: piece, y: 0, dy: 0, h: textH(root, piece) });
@@ -1805,7 +1829,7 @@
     if (!caret) return;
     if (page() !== target) await go(st.pages.indexOf(target));
     const t = document.querySelector(`#pe-stage [data-id="${caret.id}"] .pe-txt`);
-    if (t) { t.focus(); setCaret(t, caret.off); const rr = getSelection().rangeCount && getSelection().getRangeAt(0).getBoundingClientRect(); if (rr && (rr.bottom > innerHeight - 40 || rr.top < 130)) scrollBy({ top: rr.top - innerHeight / 2 }); }
+    if (t) { t.focus(); setCaret(t, caret.off); }
   }
   // After typing in a page's body: flow when it runs over, or when the next page could give some back.
   function flowAfterTyping(el, t) {
@@ -1866,6 +1890,21 @@
     const nt = document.querySelector(`#pe-stage [data-id="${next.id}"] .pe-txt`);
     if (nt) { nt.focus(); setCaret(nt, 0); }
     pdfFlowAfterTyping();
+  }
+  // Backspace at the start of a block's part on the next page, as in Word: the line break (or
+  // letter) before it goes, and the block is laid out again.
+  function joinUp(el) {
+    const pg = st.pages.find(p => p.ready && p.elements.some(o => o.id === el.cont)); if (!pg) return false;
+    const head = pg.elements.find(o => o.id === el.cont);
+    commitTyping(); snapshot(); record(pg);
+    if (el.brk) delete el.brk;
+    else {
+      const paras = parasOf(head), n = C.plainOf(paras).length;
+      const blk = C.blockOf(C.splitParas(paras, Math.max(0, n - 1))[0]); head.text = blk.text; if (blk.html) head.html = blk.html; else delete head.html;
+    }
+    pg.edited = true; sheets.delete(pg); markDirty();
+    flowFrom(st.cur);
+    return true;
   }
   // Backspace in that paragraph while it is still empty takes it away again.
   function dropParagraph(el) {
