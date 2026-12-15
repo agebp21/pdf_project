@@ -633,8 +633,8 @@
   .book-mode .book-tools .chap-item .book-chapter .field{background:#fff}
   .book-mode .book-chapter span.chap-title{flex:1 1 0;min-width:0;padding:9px 0;font:600 14px/1.45 'Plus Jakarta Sans',sans-serif;color:#1C1917;overflow-wrap:anywhere;cursor:pointer}
   @media(max-width:600px){.book-mode .book-chapter span.chap-title{flex-basis:calc(100% - 60px)}}
-  .book-mode .book-tools .book-chapter .chap-edit,.book-mode .book-tools .book-chapter .chap-del{flex:none;width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:999px;font-size:17px;line-height:1}
-  .book-mode .book-tools .book-chapter .chap-gen{flex:none;white-space:nowrap;padding:10px 16px}
+  html.book-mode .book-tools .book-chapter .chap-edit,html.book-mode .book-tools .book-chapter .chap-del{flex:none;width:28px;height:28px;padding:0;display:grid;place-items:center;border-radius:999px;font-size:15px;line-height:1}
+  html.book-mode .book-tools .book-chapter .chap-gen{flex:none;white-space:nowrap;height:28px;padding:0 14px;font-size:12px;display:inline-grid;place-items:center;line-height:1}
   .chap-item>.chap-state{margin:0 0 0 54px;font:700 12px/1.4 'Plus Jakarta Sans',sans-serif;color:#15803D}
   .chap-item>.chap-state:empty{display:none}
   .chap-item>.chap-state.working{color:#C2410C}.chap-item>.chap-state.bad{color:#B42318}.chap-item>.chap-state.queued{color:#78716C}
@@ -679,8 +679,8 @@
   .chap-more .cm-kids .cm-num{width:40px;font-weight:500;color:#57534E}
   .book-mode .book-tools .chap-panel textarea.cm-sub,.book-mode .book-tools .chap-panel textarea.cm-subdesc,.book-mode .book-tools .chap-panel textarea.cm-kid{height:auto;min-height:38px;padding:8px 12px;line-height:1.5;resize:none;overflow:hidden;field-sizing:content}
   .book-mode .book-tools .chap-panel textarea.cm-kid{min-height:80px}
-  .book-mode .book-tools .chap-panel .cm-sub-x{flex:none;width:34px;height:34px;padding:0;font-size:16px;line-height:1;display:grid;place-items:center}
-  .book-mode .book-tools .chap-panel .cm-kid-add,.book-mode .book-tools .chap-panel .cm-row-gen{flex:none;height:34px}
+  .book-mode .book-tools .chap-panel .cm-sub-x{flex:none;width:28px;height:28px;padding:0;font-size:15px;line-height:1;display:grid;place-items:center}
+  .book-mode .book-tools .chap-panel .cm-kid-add,.book-mode .book-tools .chap-panel .cm-row-gen{flex:none;height:28px;padding:0 12px;font-size:12px;line-height:1}
   @media(max-width:560px){.chap-more .cm-row{flex-wrap:wrap;justify-content:flex-end}.book-mode .book-tools .chap-panel .cm-row textarea{flex:1 1 calc(100% - 48px)}}      /* a phone: the buttons go under the box */
   .chap-more .cm-subs-add{display:flex}
   .chap-more .cm-pages{display:flex;align-items:center;gap:12px}
@@ -728,14 +728,15 @@
   @container (max-width:330px){.book-mode .draft-view button{padding:8px 6px;font-size:11.5px}}
   .book-mode .draft-actions button:disabled{opacity:.45;cursor:default}
   /* Buat Buku: smaller, even buttons (owner, 15 Dec 2026) */
-  html.book-mode .book-tools button:not(.phase-step):not(.book-open){padding:6px 14px;font-size:12.5px;line-height:1.3}
+  html.book-mode .book-tools button:not(.phase-step):not(.book-open){padding:5px 12px;min-height:28px;font-size:12px;line-height:1.3}
   html.book-mode .book-tools .book-titles{grid-template-columns:minmax(0,1fr) auto}
-  html.book-mode .book-tools .book-titles>button{margin-top:21px;align-self:start;height:34px;padding:0 16px;line-height:1}
-  html.book-mode .book-tools #book-outline.book-whole{padding:9px 20px;font-size:13px!important;border-radius:12px}
+  html.book-mode .book-tools .book-titles>button{margin-top:24px;align-self:start;height:28px;padding:0 14px;line-height:1}
+  html.book-mode .book-tools #book-outline.book-whole{padding:7px 18px;font-size:12.5px!important;border-radius:10px}
   html.book-mode .book-tools :is(input,select).field,html.book-mode .book-tools .book-parts select{min-height:0;height:34px;font-size:13px}
-  html.book-mode .draft-view button,html.book-mode .draft-actions button{padding:6px 14px;font-size:12.5px;line-height:1.3}
+  html.book-mode .draft-view button,html.book-mode .draft-actions button{padding:5px 12px;min-height:28px;font-size:12px;line-height:1.3}
+  :where(html.book-mode .chap-panel,html.book-mode .mfd-card,html.book-mode .team-dlg) button{padding:5px 12px;font-size:12px}
   html.book-mode .ed-bar{gap:2px;padding:5px}
-  html.book-mode .ed-bar button{min-width:30px;height:28px;padding:0 7px;font-size:12.5px}
+  html.book-mode .ed-bar button{min-width:28px;height:28px;padding:0 6px;font-size:12px}
   html.book-mode .ed-bar .ed-sel{height:28px}
   .book-mode .ed-bar{border:0;background:#F7F7F8;border-radius:14px}
   .book-mode .book-split .book-actions{box-shadow:none}
