@@ -181,3 +181,24 @@
 }
 /* Sample book: no note tabs on the page edges (notes stay in the 📝 list). */
 .hh-demo .book-note-stack{display:none}
+
+/* Wide monitors (owner, 15 Dec 2026): the page follows the screen instead of stopping at 1440px.
+   Sizes also watch the height, so the covers never push below the fold. */
+@media (min-width:1700px){
+  .hh{max-width:2300px;padding-left:clamp(80px,6vw,180px);padding-right:clamp(80px,6vw,180px)}
+  .hh-text{max-width:min(40vw,900px)}
+  .hh-lead{font-size:clamp(18px,1.1vw,26px);max-width:34em}
+  .hh-go{font-size:clamp(15px,.9vw,20px)}
+  .hh-all{font-size:clamp(14px,.82vw,19px)}
+  .hh-tags,.hh-samples-label{font-size:clamp(11px,.65vw,15px)}
+  .hh-sample-grid{max-width:clamp(412px,min(28vw,52vh),660px);gap:18px}
+  .hh-sample b{font-size:clamp(11px,.65vw,15px)}
+  .hh-sample-notice{font-size:clamp(11px,.65vw,14px)}
+  .hh-book{width:min(clamp(400px,min(26vw,52vh),680px),100%)}
+  .hh-demo-stage{height:min(960px,calc(100dvh - 240px))}
+  .hh-book-wrap{min-height:calc(max(320px,min(960px,100dvh - 240px)) + 104px)}
+  /* the open spread is 1.44 times as wide as it is tall: never wider than the stage height allows */
+  .hh-demo-book{max-width:calc(min(960px,100dvh - 240px) * 1.44)!important}
+  .hh-demo:fullscreen .hh-demo-book{max-width:calc((100dvh - 200px) * 1.44)!important}
+  .hh-demo-toolbar button{font-size:13px;min-height:40px}
+}

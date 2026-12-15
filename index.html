@@ -89,8 +89,14 @@
   .horde-tile.soon:hover{margin-top:0}
   @media (prefers-reduced-motion:reduce){.card:hover,.btn-tang:hover,.btn-ink:hover{transform:none}}
   .numa-bumper img{min-height:118px;object-fit:cover;object-position:left center}
+  /* wide monitors: tools and footer follow the screen too */
+  @media (min-width:1700px){
+    main#tools,footer.mx-auto{max-width:min(88vw,2140px)}
+    .showcase #filters{max-width:1500px}
+  }
+  @media (min-width:2200px){#tools #grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:20px}}
 </style>
-<link rel="stylesheet" href="assets/home-hero.css?v=search1">
+<link rel="stylesheet" href="assets/home-hero.css?v=wide1">
 <link rel="stylesheet" href="assets/home-guide.css?v=search1">
 <script defer src="assets/home-hero.js?v=search1"></script>
 <script defer src="assets/home-guide.js?v=search1"></script>

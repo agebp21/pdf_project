@@ -34,6 +34,7 @@
   body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;z-index:-1;
     background:radial-gradient(700px 420px at 50% 0%,#EDE9FE 0%,transparent 60%),radial-gradient(600px 500px at 95% 30%,#F3EFE6 0%,transparent 55%)}
   .wrap{max-width:1700px;margin:0 auto;padding:12px 16px 56px}
+  @media (min-width:2000px){.wrap{max-width:min(94vw,2240px)}}
   .workspace{display:grid;grid-template-columns:300px minmax(0,1fr) 300px;grid-template-areas:"src view studio";gap:12px;align-items:start;margin-top:18px}
   .sources{grid-area:src}.viewer{grid-area:view}.studio{grid-area:studio}
   .scope-bar{display:flex;align-items:center;gap:12px;margin:14px 0 -3px;padding:9px 13px;border:1px solid #E8E2D4;border-radius:13px;background:#fff;color:#57534E;font-size:12px}
