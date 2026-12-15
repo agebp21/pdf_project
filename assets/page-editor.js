@@ -964,6 +964,21 @@
         }
         if (e.key === 'Backspace' && (el.after || el.before) && !String(el.text) && getSelection().isCollapsed) { e.preventDefault(); dropParagraph(el); return; }
         if (e.key === 'Backspace' && el.cont && getSelection().isCollapsed && !textBefore(t).length && joinUp(el)) { e.preventDefault(); return; }
+        // Backspace at the very start of a block, right under empty lines (on the same page or at the end of
+        // the page before): as in Word, one of those empty lines goes and the block comes up a line.
+        if (e.key === 'Backspace' && !e.ctrlKey && !e.metaKey && !el.cont && !el.ph && getSelection().isCollapsed && !textBefore(t).length) {
+          const up = blankAbove(el);
+          if (up) {
+            e.preventDefault();
+            const at = st.pages.indexOf(up.pg);
+            (at === st.cur ? Promise.resolve() : go(at)).then(() => {
+              const tt = document.querySelector(`#pe-stage [data-id="${up.el.id}"] .pe-txt`);
+              if (!tt) return;
+              commitTyping(); tt.focus(); setCaret(tt, C.plainOf(parasOf(up.el)).length); document.execCommand('delete');
+            });
+            return;
+          }
+        }
         if (e.key === 'Escape') t.blur();
         // At the edge of a typed page the caret goes on to the page before / after.
         if (el.ph && isTyped(page()) && !e.shiftKey && !e.ctrlKey && ['Backspace', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'].includes(e.key) && getSelection().isCollapsed) {
@@ -1951,6 +1966,23 @@
     pg.edited = true; sheets.delete(pg); markDirty();
     flowFrom(st.cur);
     return true;
+  }
+  // The text block with empty lines at its end that sits right above `el` (same page), or is the
+  // last one on the page before when `el` is first on its page.
+  function blankAbove(el) {
+    if (isTyped(page())) return null;
+    const bottom = o => o.y + o.h, body = pg => pg.elements.filter(o => !o.pin && !o.under && o !== el && o.type !== 'line' && !(o.type === 'rect' && o.h < 0.01));
+    const pick = (pg, limit) => {
+      const list = body(pg).filter(o => bottom(o) <= limit + 0.004);
+      const top = list.reduce((m, o) => Math.max(m, bottom(o)), 0);
+      const last = list.filter(o => bottom(o) >= top - 0.004 && o.type === 'text' && /\n$/.test(String(o.text)) && !(o.fit));
+      return last.length === 1 ? { pg, el: last[0] } : null;
+    };
+    const here = pick(page(), el.y);
+    if (here) return here;
+    const before = st.cur > 0 ? st.pages[st.cur - 1] : null;
+    if (!before || !before.ready || body(page()).some(o => o.y < el.y - 0.004 && o.type !== 'rect')) return null;
+    return pick(before, 1);
   }
   // Backspace in that paragraph while it is still empty takes it away again.
   function dropParagraph(el) {
