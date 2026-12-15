@@ -32,7 +32,7 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'assets/vendor/pdf.worker.min.js';
     const bytes = files.length === 1 && isPdf(files[0]) ? new Uint8Array(await files[0].arrayBuffer()) : await bundle(files);
     st.name = name || ((files[0] && files[0].name) ? files[0].name.replace(/\.[^.]+$/, '') + '.pdf' : 'dokumen.pdf');
-    st.fonts = {}; st.oldDocs = []; st.picked = new Set();
+    st.fonts = {}; st.oldDocs = []; st.picked = new Set(); st.past = []; st.future = [];
     await useBytes(bytes, null);
     if (!files.length) st.pages[0].blank = true;                         // a new document: its page waits for typing
     $('#pe-start').hidden = true; $('#pe-app').hidden = false;
@@ -201,8 +201,9 @@
 
   // ---- page operations: the working PDF is rebuilt in the new order --------------------------------
   const same = () => st.pages.map(pg => ({ pg, index: pg.index }));
-  async function restructure(list, focus) {
+  async function restructure(list, focus, keepHistory) {
     commitTyping(); closeMenu(); markDirty();
+    if (!keepHistory) { st.past = []; st.future = []; }                  // pages added, moved or deleted by hand
     status(L('Updating the pages…', 'Memperbarui halaman…'));
     const lib = PDFLib, out = await lib.PDFDocument.create();
     const cur = await lib.PDFDocument.load(st.bytes, { ignoreEncryption: true });
@@ -413,7 +414,7 @@
         }
         measure.style.width = Math.max(1, el.w * W) + 'px';
         measure.style.whiteSpace = el.fit ? 'pre' : 'pre-wrap';
-        measure.style.fontFamily = el.font ? `"${el.font}", ${CSS_FONT[el.family] || CSS_FONT.sans}` : CSS_FONT[el.family] || CSS_FONT.sans;
+        measure.style.fontFamily = el.font ? pdfFace(el.font) + (CSS_FONT[el.family] || CSS_FONT.sans) : CSS_FONT[el.family] || CSS_FONT.sans;
         measure.style.fontWeight = el.bold ? '700' : '400';
         measure.style.fontStyle = el.italic ? 'italic' : 'normal';
         measure.style.lineHeight = String(el.lineHeight || C.LINE);
@@ -494,9 +495,11 @@
     Object.assign(pg, { layered: work.layered, bg: work.bg, original: work.original, initialBg: work.initialBg, initial: work.initial,
       elements: [...words, ...pg.elements], unread: false, pinned: false, band: null });
     sheets.delete(pg);
+    for (const step of [...st.past, ...st.future]) {                      // undo must not take the words away
+      const kept = step.pages.get(pg); if (!kept) continue;
+      kept.e = [...deep(words), ...kept.e]; kept.pinned = false; kept.band = null; if (kept.bg === old) kept.bg = pg.bg;
+    }
     if (pg === page()) {
-      const join = json => { const o = JSON.parse(json); o.e = [...words, ...o.e]; if (o.bg === old) o.bg = pg.bg; return JSON.stringify(o); };
-      st.past = st.past.map(join); st.future = st.future.map(join);       // undo must not take the words away
       // put in place, not redrawn: a block being typed in keeps its cursor
       const stage = $('#pe-stage'), bg = stage.querySelector('.pe-bg');
       if (bg) {
@@ -532,6 +535,13 @@
       probe.font = `40px "${key}", monospace`; const a = probe.measureText(s).width;
       probe.font = `40px "${key}", serif`; return Math.abs(a - probe.measureText(s).width) < 0.5;
     };
+    // Some subset fonts paint a box for the space (the space is then taken from Arial on screen;
+    // saving already places such words one by one).
+    const boxSpace = key => {
+      const g = Object.assign(document.createElement('canvas'), { width: 60, height: 60 }).getContext('2d', { willReadFrequently: true });
+      g.font = `40px "${key}"`; g.fillText(' ', 10, 45);
+      return g.getImageData(0, 0, 60, 60).data.some((v, i) => i % 4 === 3 && v > 40);
+    };
     for (const it of content.items) {
       if (!it.str || !it.str.trim()) continue;
       const t = pdfjsLib.Util.transform(vp.transform, it.transform);
@@ -548,7 +558,7 @@
         if (fo && fo.data && fo.loadedName && !fo.missingFile) {
           if (!drawable(fo.loadedName, it.str)) continue;
           font = fo.loadedName;
-          st.fonts[font] ||= { data: fo.data, name: String(fo.name || '').replace(/^[A-Z]{6}\+/, '').replace(/-\d+$/, '') };
+          st.fonts[font] ||= { data: fo.data, name: String(fo.name || '').replace(/^[A-Z]{6}\+/, '').replace(/-\d+$/, ''), boxSpace: boxSpace(font) };
         }
       } catch (e) {}
       items.push({ str: it.str, x: t[4], y: t[5] - h * 0.82, w: (it.width || 0) * scale, h, size: h, em: Math.hypot(t[0], t[1]), font, family: C.family(fname),
@@ -709,7 +719,7 @@
     if (i < 0 || i >= st.pages.length) return;
     commitTyping();
     const prev = page(); if (prev) sheets.delete(prev);                  // drawn again with its changes
-    st.cur = i; st.sel = null; st.group = []; st.past = []; st.future = [];
+    st.cur = i; st.sel = null; st.group = [];
     if (!st.picked.has(i)) { st.picked = new Set([i]); anchor = i; }
     renderThumbs();
     const stage = $('#pe-stage');
@@ -817,11 +827,13 @@
     if (el.type === 'text' || el.type === 'table') div.style.minHeight = el.h * 100 + '%'; else div.style.height = el.h * 100 + '%';
     div.style.transform = el.rotation ? `rotate(${el.rotation}deg)` : '';
   }
+  document.fonts.add(new FontFace('mf-space', "local('Arial')", { unicodeRange: 'U+20' }));
+  const pdfFace = key => `${st.fonts && st.fonts[key] && st.fonts[key].boxSpace ? 'mf-space, ' : ''}"${key}", `;
   function styleText(node, el, Hpx) {
     const H = Hpx || stageH();
     // The PDF's own font already is bold/italic where it was: no faux styles on top.
     const own = el.font && st.fonts && st.fonts[el.font];
-    Object.assign(node.style, { fontFamily: (own ? `"${el.font}", ` : '') + (CSS_FONT[el.family] || CSS_FONT.sans), fontSize: el.fontSize * H + 'px', lineHeight: String(el.lineHeight || C.LINE),
+    Object.assign(node.style, { fontFamily: (own ? pdfFace(el.font) : '') + (CSS_FONT[el.family] || CSS_FONT.sans), fontSize: el.fontSize * H + 'px', lineHeight: String(el.lineHeight || C.LINE),
       fontWeight: !own && el.bold ? '700' : '400', fontStyle: !own && el.italic ? 'italic' : 'normal', color: el.color || '#1c1917', textAlign: el.align || 'left',
       textDecoration: el.underline ? 'underline' : 'none', whiteSpace: el.fit ? 'pre' : 'pre-wrap' });
     node.classList.remove('pe-flow');
@@ -862,9 +874,9 @@
       let h0 = 0;                                                         // the text's height before this keystroke
       t.addEventListener('focus', () => { select(el.id, false); h0 = t.getBoundingClientRect().height; });
       t.addEventListener('blur', commitTyping);
-      t.addEventListener('input', () => {
+      t.addEventListener('input', e => {
         if (replaying) return;
-        syncText(el, t); touched(true); statusBar(); clearTimeout(thumbTimer); thumbTimer = setTimeout(renderThumbs, 700);
+        touched(String(e && e.inputType).startsWith('delete') ? 'del' : 'ins'); syncText(el, t); statusBar(); clearTimeout(thumbTimer); thumbTimer = setTimeout(renderThumbs, 700);
         if (el.fixedLayout && !inTable(el, page())) { freeText(el, page()); styleText(t, el); place(div, el); }
         if (el.fixedLayout) {
           const rect = $('#pe-stage').getBoundingClientRect();
@@ -884,7 +896,7 @@
         if (flowBusy && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key === 'Enter' || e.key === 'Backspace')) { e.preventDefault(); heldKeys.push(e.key); return; }
         if ((e.ctrlKey || e.metaKey) && !e.shiftKey && /^[biu]$/i.test(e.key)) { e.preventDefault(); $({ b: '#pe-bold', i: '#pe-italic', u: '#pe-underline' }[e.key.toLowerCase()]).click(); return; }
         if (e.key === 'Enter') {
-          e.preventDefault();
+          e.preventDefault(); commitTyping();
           // In a list, Enter starts the next item; Enter on an empty item ends the list.
           const m = caretLine(t).match(/^(• |(\d+)\. )(.*)$/);
           if (m && !m[3].trim()) { for (let k = 0; k < m[1].length; k++) document.execCommand('delete'); return; }
@@ -902,7 +914,7 @@
           }
         }
       });
-      t.addEventListener('paste', e => { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); });
+      t.addEventListener('paste', e => { e.preventDefault(); commitTyping(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); });
       t.addEventListener('dragstart', e => e.preventDefault());           // a drag from selected text selects on (no drag-and-drop)
     } else if (el.type === 'table') {
       tableEditing(div, el, tableInto(div, el, stageH(), true));
@@ -958,8 +970,8 @@
     tbl.addEventListener('focusout', commitTyping);
     tbl.addEventListener('input', e => {
       const td = cellOf(e.target); if (!td) return;
-      el.rows[+td.dataset.r][+td.dataset.c] = td.innerText.replace(/\n$/, '');
-      touched(true); grow(div, el); statusBar(); clearTimeout(thumbTimer); thumbTimer = setTimeout(renderThumbs, 700);
+      touched(String(e.inputType).startsWith('delete') ? 'del' : 'ins'); el.rows[+td.dataset.r][+td.dataset.c] = td.innerText.replace(/\n$/, '');
+      grow(div, el); statusBar(); clearTimeout(thumbTimer); thumbTimer = setTimeout(renderThumbs, 700);
     });
     tbl.addEventListener('paste', e => { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); });
     tbl.addEventListener('keydown', e => {
@@ -1036,7 +1048,7 @@
     status(L('Table of contents updated. After changing headings or pages, press Contents again to refresh it.',
       'Daftar isi diperbarui. Setelah judul atau halaman berubah, tekan Daftar isi lagi untuk memperbaruinya.'));
   }
-  function snapshotPage(pg, fn) { if (pg === page()) { commitTyping(); snapshot(); } fn(); pg.edited = true; sheets.delete(pg); markDirty(); }
+  function snapshotPage(pg, fn) { commitTyping(); snapshot(); record(pg); fn(); pg.edited = true; sheets.delete(pg); markDirty(); }
 
   // ---- ruler: centimetres along the top and left of the page being edited --------------------
   function ruler(stage) {
@@ -1201,7 +1213,7 @@
   async function restoreDraft(blob) {
     const { head, bytes } = await unpack(blob);
     status(L('Opening…', 'Membuka…'));
-    st.name = head.name || NEW_NAME(); st.margin = head.margin; st.savedAs = !!head.savedAs; st.fonts = {}; st.oldDocs = []; st.picked = new Set();
+    st.name = head.name || NEW_NAME(); st.margin = head.margin; st.savedAs = !!head.savedAs; st.fonts = {}; st.oldDocs = []; st.picked = new Set(); st.past = []; st.future = [];
     const pages = head.pages.map(pg => pg.ready ? { ...fresh(), ...pg } : { ...fresh(), blank: !!pg.blank });
     let top = 0;
     for (const pg of pages) for (const e of pg.elements || []) top = Math.max(top, Number(String(e.id).slice(1)) || 0);
@@ -1249,6 +1261,7 @@
     if (!t) return;
     kept = sel.isCollapsed ? null : { t, range: sel.getRangeAt(0).cloneRange() };
     const r = sel.getRangeAt(0);                                          // the paragraphs the caret / selection is in
+    lastCaret = { id: t.closest('.pe-el').dataset.id, off: textUpTo(t, r.startContainer, r.startOffset).length };
     paraAt = { t, a: textUpTo(t, r.startContainer, r.startOffset).split('\n').length - 1, b: textUpTo(t, r.endContainer, r.endOffset).split('\n').length - 1 };
     for (const [id, cmd] of [['#pe-bold', 'bold'], ['#pe-italic', 'italic'], ['#pe-underline', 'underline']]) {
       try { $(id).classList.toggle('on', document.queryCommandState(cmd)); } catch (e) {}
@@ -1265,9 +1278,10 @@
     if (!el || el.type !== 'text') return false;
     commitTyping(); snapshot();
     t.focus(); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(kept.range);
+    typingSnap = true; typedKind = 'ins'; typedAt = performance.now();   // (the command's own input event is this same step)
     document.execCommand('styleWithCSS', false, true);
     cmd(t, el);
-    syncText(el, t); touched(); grow(box, el); statusBar();
+    syncText(el, t); commitTyping(); touched(); grow(box, el); statusBar();
     kept = sel.rangeCount && !sel.isCollapsed ? { t, range: sel.getRangeAt(0).cloneRange() } : null;
     return true;
   }
@@ -1351,6 +1365,7 @@
     if (!isTyped(st.pages[start])) return;
     const chain = [];
     for (let j = start; j < st.pages.length && isTyped(st.pages[j]); j++) chain.push(st.pages[j]);
+    const step = st.past[st.past.length - 1]; chain.forEach(pg => record(pg, step));
     // The caret, as a place in the whole chain's text.
     const cur = page(), ci = chain.indexOf(cur), act = document.activeElement;
     const curBody = ci >= 0 && bodyOf(cur), curT = curBody && document.querySelector(`#pe-stage [data-id="${curBody.id}"] .pe-txt`);
@@ -1396,7 +1411,7 @@
       const list = same().filter(it => !removed.includes(it.pg));
       const lastKept = out.slice(0, keep).filter(o => st.pages.includes(o.pg)).pop();
       list.splice(list.findIndex(it => it.pg === lastKept.pg) + 1, 0, ...added.map(pg => ({ pg, blank: pg.size.slice() })));
-      await restructure(list, target);
+      await restructure(list, target, true);
     } else if (changedCur && target === cur) render();
     else if (target === cur) { layoutDesk(); return; }
     layoutDesk(); renderThumbs(); statusBar();
@@ -1545,13 +1560,14 @@
     let caret = null;
     const host = act && act.matches && act.matches('#pe-stage .pe-txt') && act.closest('.pe-el');
     if (host && chain.includes(cur)) { const e = cur.elements.find(x => x.id === host.dataset.id); if (e) { syncText(e, act); caret = { id: e.id, off: textBefore(act).length }; } }
+    const step = st.past[st.past.length - 1]; chain.forEach(pg => record(pg, step));
     const before = JSON.stringify(chain.map(pg => pg.elements));
     const order = new Map(); chain.forEach(pg => pg.elements.forEach(e => order.set(e, order.size)));
 
     // Rows, with the space above each.
     const rows = [];
     chain.forEach((pg, k) => {
-      const items = pg.elements.filter(flowing).map(e => ({ e, y: e.y, h: heightOf(pg, e) }));
+      const items = pg.elements.filter(e => flowing(e) && !e.echo).map(e => ({ e, y: e.y, h: heightOf(pg, e) }));
       rows.push(...rowsOf(items, k, it => k === 0 ? it.y : (it.e.flowGap || 0)));
     });
     // A block's text cut over two pages becomes one block again (it is cut afresh below).
@@ -1586,9 +1602,20 @@
       const at = st.pages.indexOf(chain[chain.length - 1]) + 1, part = await joinable(at, root);
       if (!part) return [];
       const pg = st.pages[at], k = chain.length;
-      linkPage(pg, part); chain.push(pg);
+      record(pg, step); linkPage(pg, part); chain.push(pg);
       part.body.forEach(e => order.set(e, order.size));
       return levelled(rowsOf(part.body.map(e => ({ e, y: e.y, h: heightOf(pg, e) })), k, () => lead));
+    };
+    // A table row that opens a page has no line above it (that was the row before's): its
+    // bottom line is drawn once more on top. Such a line is made again at every flow.
+    const lid = row => {
+      const rules = row.items.filter(o => !['text', 'image', 'table'].includes(o.e.type) && o.e.h < 0.006 && o.e.w >= 0.006);
+      if (!row.reach || !rules.length || rules.some(o => o.dy < 0.006)) return;
+      const low = Math.max(...rules.map(o => o.dy));
+      for (const o of rules.filter(o => low - o.dy < 0.004)) {
+        const e = { ...o.e, id: 'echo-' + o.e.id, echo: true };
+        order.set(e, order.get(o.e) - 0.5); row.items.push({ e, dy: 0, h: o.h });
+      }
     };
     const put = (k, it, y) => { it.e.y = Math.max(0, y + it.dy); if (it.e.type === 'text') it.e.h = Math.max(0.005, it.h); (pages[k] = pages[k] || []).push(it.e); };
     let k = 0, cursor = 0, onPage = 0, guard = 0;
@@ -1603,7 +1630,7 @@
       const y = onPage || k === 0 ? cursor + row.gap : home !== null ? home : topOf(k);
       const rowH = Math.max(...row.items.map(o => o.dy + o.h));
       const limit = floorOf(k), floor = limit + 0.003;
-      const place = () => { row.items.forEach(o => { if (onPage || k === 0) delete o.e.flowGap; else o.e.flowGap = row.gap; put(k, o, y); }); cursor = Math.max(cursor, y + rowH); onPage++; };
+      const place = () => { if (!onPage && k > 0) lid(row); row.items.forEach(o => { if (onPage || k === 0) delete o.e.flowGap; else o.e.flowGap = row.gap; put(k, o, y); }); cursor = Math.max(cursor, y + rowH); onPage++; };
       if (y + rowH <= floor) { place(); continue; }
       // It runs past the bottom: a text block is cut where its lines stop fitting.
       const Hpx = sheetWidth() * root.size[1] / root.size[0];
@@ -1661,7 +1688,6 @@
     const added = keep.filter(pg => !st.pages.includes(pg)), removed = chain.filter(pg => !keep.includes(pg));
     if (!added.length && !removed.length && JSON.stringify(keep.map(pg => pg.elements)) === before) return;
     for (const pg of keep) { if (!restored.has(pg)) pg.edited = true; sheets.delete(pg); }
-    if (keep.some(pg => pg !== cur)) { st.past = []; st.future = []; }      // the pages changed together: no undo of one alone
     markDirty();
     let target = cur;
     if (caret) target = keep.find(pg => pg.elements.some(e => e.id === caret.id)) || cur;
@@ -1669,7 +1695,7 @@
       const list = same().filter(it => !removed.includes(it.pg));
       const at = list.findIndex(it => it.pg === keep.filter(pg => st.pages.includes(pg)).pop());
       list.splice(at + 1, 0, ...added.map(pg => ({ pg, blank: pg.size.slice() })));
-      await restructure(list, target);
+      await restructure(list, target, true);
     } else if (keep.includes(cur)) render();
     layoutDesk(); renderThumbs(); statusBar();
     if (!caret) return;
@@ -1702,6 +1728,16 @@
     const moving = new Set(below.filter(o => !parallel(o)));
     const short = o => o.type === 'text' && String(o.text).trim().split(/\s+/).length <= 2;
     for (const o of below) if (!moving.has(o) && short(o) && [...moving].some(m => Math.abs(m.y - o.y) < 0.004)) moving.add(o);
+    // Enter (or Backspace) before the block's first word moves the whole block, so the picture or
+    // table beside it goes along, with its caption; one that belongs to another column of words stays.
+    if (t === document.activeElement && /^\n*$/.test(textBefore(t))) {
+      const column = p => p.type === 'text' && String(p.text).trim().split(/\s+/).length > 12;
+      const across = (p, o) => p.x < o.x + o.w && p.x + p.w > o.x;
+      const side = els().filter(o => (o.type === 'image' || o.type === 'table') && !o.pin && apart(o) && o.y >= el.y - 0.012 && o.y < bottom - 0.002
+        && !els().some(p => p !== el && column(p) && across(p, o) && p.y < o.y + o.h && p.y + p.h > o.y));
+      for (const o of side) moving.add(o);
+      for (const o of els()) if (o !== el && !o.pin && o.type === 'text' && !column(o) && side.some(p => across(p, o) && o.y >= p.y - 0.01 && o.y < p.y + p.h + 0.04)) moving.add(o);
+    }
     for (const o of moving) {
       o.y = Math.max(0, o.y + d);
       document.querySelectorAll(`#pe-stage [data-id="${o.id}"]`).forEach(n => place(n, o));
@@ -1795,24 +1831,57 @@
   }
 
   // ---- history -----------------------------------------------------------------------------------
-  let typingSnap = null;
-  const state = () => JSON.stringify({ e: els(), bg: page().bg });
-  function snapshot() { st.past.push(state()); if (st.past.length > 60) st.past.shift(); st.future = []; }
+  // One list for the whole document. A step keeps every page it touched as it was before,
+  // and the order of the pages: Enter that pushed text over three pages is undone as one.
+  let typingSnap = null, typedAt = 0, typedKind = '', lastCaret = null, travelling = false;
+  // (copied piece by piece: the pictures' long strings are shared, not doubled in memory)
+  const deep = v => Array.isArray(v) ? v.map(deep) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x)])) : v;
+  const KEPT = ['bg', 'linked', 'uid', 'bodyTop', 'bodyEnd', 'edited', 'pinned', 'band'];
+  const pageState = pg => { const s = { e: deep(pg.elements) }; for (const k of KEPT) s[k] = pg[k]; return s; };
+  function record(pg, step = st.past[st.past.length - 1]) { if (step && pg && pg.ready && !step.pages.has(pg)) step.pages.set(pg, pageState(pg)); }
+  const mark = () => {
+    const a = document.activeElement;
+    return { at: page(), list: [...st.pages], pages: new Map(), caret: a && a.matches && a.matches('#pe-stage .pe-txt') && lastCaret ? { ...lastCaret } : null };
+  };
+  function histButtons() { $('#pe-undo').disabled = !st.past.length; $('#pe-redo').disabled = !st.future.length; }
+  function snapshot() { st.past.push(mark()); if (st.past.length > 100) st.past.shift(); st.future = []; record(page()); histButtons(); }
+  // typing: 'ins' or 'del'. A pause, or going from writing to erasing, starts a new step.
   function touched(typing) {
     const pg = page(); if (!pg) return;
     markDirty();
-    if (typing) { if (!typingSnap) { typingSnap = true; snapshot(); } }
+    if (typing) {
+      const now = performance.now();
+      if (now - typedAt > 1500 || typing !== typedKind) typingSnap = null;
+      typedAt = now; typedKind = typing;
+      if (!typingSnap) { typingSnap = true; snapshot(); }
+    }
     if (!pg.edited) { pg.edited = true; renderThumbs(); }
   }
   function commitTyping() { typingSnap = null; }
-  function restore(json) {
-    const s = JSON.parse(json), pg = page();
-    pg.elements = s.e; pg.bg = s.bg; st.sel = null; st.group = [];
-    pg.edited = JSON.stringify(s.e) !== pg.initial || s.bg !== pg.initialBg;
-    render(); renderThumbs();
+  async function travel(from, to) {
+    if (flowBusy || travelling) return;
+    commitTyping();
+    const step = from.pop(); if (!step) return;
+    travelling = true;
+    try {
+      const back = mark();
+      for (const pg of new Set([...step.pages.keys(), ...st.pages.filter(p => !step.list.includes(p))])) if (pg.ready) back.pages.set(pg, pageState(pg));
+      to.push(back);
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      st.sel = null; st.group = [];
+      for (const [pg, { e, ...rest }] of step.pages) { Object.assign(pg, rest); pg.elements = deep(e); sheets.delete(pg); }
+      markDirty();
+      // pages the step added go again, pages it removed (blank ones) come back
+      if (step.list.length !== st.pages.length || step.list.some((pg, i) => pg !== st.pages[i]))
+        await restructure(step.list.map(pg => st.pages.includes(pg) ? { pg, index: pg.index } : { pg, blank: pg.size.slice() }), step.at, true);
+      if (page() !== step.at && st.pages.includes(step.at)) await go(st.pages.indexOf(step.at)); else render();
+      layoutDesk(); renderThumbs(); statusBar();
+      const t = step.caret && document.querySelector(`#pe-stage [data-id="${step.caret.id}"] .pe-txt`);
+      if (t) { t.focus(); setCaret(t, step.caret.off); }
+    } finally { travelling = false; histButtons(); }
   }
-  function undo() { commitTyping(); if (!st.past.length) return; st.future.push(state()); restore(st.past.pop()); }
-  function redo() { if (!st.future.length) return; st.past.push(state()); restore(st.future.pop()); }
+  const undo = () => travel(st.past, st.future).catch(e => status(e.message || String(e)));
+  const redo = () => travel(st.future, st.past).catch(e => status(e.message || String(e)));
 
   // ---- toolbar -------------------------------------------------------------------------------------
   function toolbar() {
@@ -1832,7 +1901,7 @@
       for (const a of ['left', 'center', 'right', 'justify']) $('#pe-align-' + a).classList.toggle('on', (el.align || 'left') === a);
     }
     if (el) { const c = el.type === 'text' ? el.color : el.stroke; if (c && /^#[0-9a-f]{6}$/i.test(c)) $('#pe-color').value = c; if (el.fill && /^#[0-9a-f]{6}$/i.test(el.fill)) $('#pe-fill').value = el.fill; }
-    $('#pe-undo').disabled = !st.past.length; $('#pe-redo').disabled = !st.future.length;
+    histButtons();
     $('#pe-zoom').textContent = Math.round(st.zoom * 100) + '%';
     $('#pe-reset').disabled = !(page() && page().edited);
     if (el && el.type === 'table') { for (const id of ['#pe-size', '#pe-family']) $(id).disabled = false; fontSelect(el); $('#pe-size').value = Math.round(el.fontSize * H * 10) / 10; }
@@ -2184,6 +2253,11 @@
     addEventListener('pointerdown', e => { if (menuEl && !menuEl.contains(e.target)) closeMenu(); });
     addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
     $('#pe-undo').onclick = undo; $('#pe-redo').onclick = redo;
+    // Undo from the browser's menu goes through the same history.
+    addEventListener('beforeinput', e => {
+      if (!/^history(Undo|Redo)$/.test(e.inputType) || !e.target.closest || !e.target.closest('#pe-stage')) return;
+      e.preventDefault(); e.inputType === 'historyUndo' ? undo() : redo();
+    });
     // Like Word's ribbon: clicking a toolbar button keeps the caret in the text.
     $('#pe-bar').addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
     const textOnly = fn => el => { if (el.type === 'text') fn(el); };
@@ -2374,8 +2448,9 @@
         if (align && find(st.sel) && find(st.sel).type === 'text') { e.preventDefault(); $('#pe-align-' + align).click(); return; }
       }
       if (e.key === 'Escape' && st.group.length) { select(null); return; }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); e.shiftKey ? redo() : undo(); }
-      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y' && !typing) { e.preventDefault(); redo(); }
+      const own = !field && (!typing || !!document.activeElement.closest('#pe-stage'));   // (also inside the page's text)
+      if (ctrl && e.key.toLowerCase() === 'z' && own) { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+      else if (ctrl && e.key.toLowerCase() === 'y' && own) { e.preventDefault(); redo(); }
       else if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && st.sel && !/input|select|textarea/i.test(document.activeElement.tagName)) { e.preventDefault(); remove(); }
     });
     addEventListener('resize', () => { if (page() && page().ready) render(); });
