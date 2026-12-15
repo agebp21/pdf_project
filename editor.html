@@ -19,7 +19,7 @@
 <script defer src="assets/pdf-compress.js"></script>
 <script defer src="assets/page-editor-core.js?v=fit-3"></script>
 <script defer src="assets/editor-templates.js"></script>
-<script defer src="assets/page-editor.js?v=word-10"></script>
+<script defer src="assets/page-editor.js?v=word-11"></script>
 <style>
   body{margin:0;background:#F4F1EA;color:#1C1917;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
   .pe-wrap{max-width:1500px;margin:0 auto;padding:12px 14px 30px}
@@ -33,6 +33,12 @@
   .pe-bar input[type=number]{width:62px;padding:0 6px}
   .pe-bar input[type=color]{width:38px;padding:3px}
   .pe-sep{width:1px;height:24px;background:#E8E2D4;margin:0 2px}
+  .pe-findbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;padding-top:6px;border-top:1px solid #EFEAE0}
+  .pe-findbar[hidden]{display:none}
+  .pe-findbar input{flex:1 1 150px;max-width:260px;min-width:0}
+  #pe-fcount{min-width:56px;font-size:12px;font-weight:700;color:#57534e}
+  ::highlight(mf-find){background:#FDE68A;color:inherit}
+  ::highlight(mf-find-now){background:#FB923C;color:#1C1917}
   .pe-bar .pe-save{background:linear-gradient(180deg,#FF7A45,#FF5C28);color:#fff;border-color:#E04E1F;font-weight:800}
   .pe-bar .pe-save:hover:not(:disabled){color:#fff;filter:brightness(1.05)}
   .pe-main{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:start;padding-bottom:34px}
@@ -219,13 +225,13 @@
         <input id="pe-fill" type="color" title="Warna isi bentuk" data-en-title="Shape fill colour" value="#ffffff">
         <span class="pe-sep"></span>
         <button id="pe-align-left" title="Rata kiri (Ctrl+L)" data-en-title="Align left (Ctrl+L)">⟸</button><button id="pe-align-center" title="Rata tengah (Ctrl+E)" data-en-title="Center (Ctrl+E)">≡</button><button id="pe-align-right" title="Rata kanan (Ctrl+R)" data-en-title="Align right (Ctrl+R)">⟹</button><button id="pe-align-justify" title="Rata kiri-kanan (Ctrl+J)" data-en-title="Justify (Ctrl+J)">☰</button>
-        <button id="pe-list-bullet" title="Daftar berpoin" data-en-title="Bulleted list">•≡</button><button id="pe-list-number" title="Daftar bernomor" data-en-title="Numbered list">1.≡</button>
+        <button id="pe-list-bullet" title="Daftar berpoin" data-en-title="Bulleted list">•≡</button><button id="pe-list-number" title="Daftar bernomor" data-en-title="Numbered list">1.≡</button><button id="pe-quote" title="Kutipan (menjorok dan miring)" data-en-title="Quote (indented, italic)">❝</button><button id="pe-clear" title="Hapus format teks" data-en-title="Clear text formatting">T̸</button>
         <span class="pe-sep"></span>
         <label class="pe-btn" title="Ganti gambar" data-en-title="Replace picture"><span data-en="⇄ Replace">⇄ Ganti</span><input id="pe-replace" type="file" accept="image/*" hidden></label>
         <button id="pe-wrap-image" type="button" title="Alirkan teks di sekitar gambar ini" data-en-title="Flow text around this picture" data-en="Flow text">Teks mengalir</button>
         <button id="pe-front" title="Ke depan" data-en-title="Bring forward">⬆</button><button id="pe-back" title="Ke belakang" data-en-title="Send backward">⬇</button>
         <button id="pe-delete" title="Hapus (Delete)" data-en-title="Delete (Delete)">🗑</button>
-        <button id="pe-reset" title="Kembalikan halaman ini seperti asli" data-en-title="Put this page back as it was" data-en="↺ Original">↺ Asli</button>
+        <button id="pe-reset" title="Kembalikan halaman ini seperti asli" data-en-title="Put this page back as it was" data-en="↺ Original">↺ Asli</button><button id="pe-find" title="Cari dan ganti (Ctrl+F)" data-en-title="Find and replace (Ctrl+F)" data-en="🔍 Find">🔍 Cari</button>
       </div>
       <div class="pe-ribbon" data-panel="insert" hidden>
         <button id="pe-tpl" title="Mulai dari template: skripsi, artikel jurnal, laporan" data-en-title="Start from a template: thesis, journal article, report" data-en="📄 Template ▾">📄 Template ▾</button>
@@ -256,6 +262,14 @@
         <button id="pe-zoom-fit" title="Ukuran normal" data-en-title="Normal size">100%</button>
         <span class="pe-sep"></span>
         <button id="pe-ruler" title="Tampilkan penggaris (cm); seret penanda oranye untuk mengubah lebar blok" data-en-title="Show the ruler (cm); drag the orange markers to change a block's width" data-en="📏 Ruler">📏 Penggaris</button>
+      </div>
+      <div class="pe-findbar" id="pe-findbar" hidden>
+        <input id="pe-q" type="search" autocomplete="off" aria-label="Cari" data-en-aria="Find">
+        <input id="pe-r" type="text" autocomplete="off" aria-label="Ganti dengan" data-en-aria="Replace with">
+        <button id="pe-fprev" title="Sebelumnya (Shift+Enter)" data-en-title="Previous (Shift+Enter)">↑</button><button id="pe-fnext" title="Berikutnya (Enter)" data-en-title="Next (Enter)">↓</button>
+        <span id="pe-fcount" aria-live="polite"></span>
+        <button id="pe-fone" data-en="Replace">Ganti</button><button id="pe-fall" data-en="Replace all">Ganti semua</button>
+        <button id="pe-fclose" title="Tutup (Esc)" data-en-title="Close (Esc)">✕</button>
       </div>
     </div>
     <div class="pe-status" id="pe-status"></div>

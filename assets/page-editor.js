@@ -785,7 +785,7 @@
       status(reading.has(pg) ? L('Reading the words… · the page can be used already', 'Membaca teks… · halaman sudah bisa dipakai') : L('Click any text to type. Drag pictures to move them.', 'Klik teks mana saja untuk mengetik. Seret gambar untuk memindahkan.'));
     }
     catch (e) { status(L('This page could not be prepared: ', 'Halaman ini tidak bisa disiapkan: ') + (e.message || e)); }
-    if (st.cur === i) { render(); caretOnBlank(); }
+    if (st.cur === i) { render(); caretOnBlank(); paintFind(); }
   }
 
   // ---- drawing the stage --------------------------------------------------------------------
@@ -872,6 +872,7 @@
     }
     ruler(stage);
     toolbar();
+    paintFind();
   }
 
   function place(div, el) {
@@ -2156,11 +2157,127 @@
   const undo = () => travel(st.past, st.future).catch(e => status(e.message || String(e)));
   const redo = () => travel(st.future, st.past).catch(e => status(e.message || String(e)));
 
+  // ---- find and replace (like Edit text in Buat Buku), over every page ----------------------------
+  const canLight = !!(window.CSS && CSS.highlights && window.Highlight);
+  let finds = [], findAt = -1;
+  const findOpen = () => { const bar = $('#pe-findbar'); return !!bar && !bar.hidden; };
+  const needle = () => ($('#pe-q') ? $('#pe-q').value : '').toLowerCase();
+  // Where the words are, from the model: [{ pi: page, id: block, k: which one in that block }]
+  function findHits() {
+    const q = needle(), out = []; if (!q) return out;
+    st.pages.forEach((pg, pi) => {
+      if (!pg.ready) return;
+      for (const e of pg.elements) {
+        if (e.type !== 'text') continue;
+        const low = String(e.text).toLowerCase(); let k = 0;
+        for (let i = low.indexOf(q); i >= 0 && out.length < 5000; i = low.indexOf(q, i + q.length)) out.push({ pi, id: e.id, k: k++ });
+      }
+    });
+    return out;
+  }
+  // The same words as ranges in a block that is on the screen.
+  function rangesIn(t, q) {
+    const segs = []; let all = '';
+    const walk = n => { for (const c of n.childNodes) { if (c.nodeName === 'BR') all += '\n'; else if (c.nodeType === 3) { segs.push({ n: c, s: all.length, e: all.length + c.nodeValue.length }); all += c.nodeValue; } else walk(c); } };
+    walk(t);
+    const low = all.toLowerCase(), out = [];
+    const at = (o, end) => { const g = segs.find(x => (end ? o > x.s && o <= x.e : o >= x.s && o < x.e)); return g ? [g.n, o - g.s] : null; };
+    for (let i = low.indexOf(q); q && i >= 0; i = low.indexOf(q, i + q.length)) { const a = at(i, false), z = at(i + q.length, true); if (a && z) { const r = document.createRange(); r.setStart(...a); r.setEnd(...z); out.push(r); } }
+    return out;
+  }
+  const blockText = id => document.querySelector(`#pe-stage [data-id="${id}"] .pe-txt`);
+  // Colours on the page that is drawn now (called after every drawing of it).
+  function marks() {
+    if (!canLight) return;
+    CSS.highlights.delete('mf-find'); CSS.highlights.delete('mf-find-now');
+    if (!findOpen() || !needle()) return;
+    const all = [], now = [], hit = finds[findAt];
+    for (const t of document.querySelectorAll('#pe-stage .pe-txt')) {
+      const id = t.closest('.pe-el').dataset.id;
+      rangesIn(t, needle()).forEach((r, k) => { all.push(r); if (hit && hit.pi === st.cur && hit.id === id && hit.k === k) now.push(r); });
+    }
+    if (all.length) CSS.highlights.set('mf-find', new Highlight(...all));
+    if (now.length) CSS.highlights.set('mf-find-now', new Highlight(...now));
+  }
+  function paintFind(rescan = true) {
+    if (!findOpen()) return;
+    if (rescan) { finds = findHits(); findAt = finds.length ? Math.min(Math.max(findAt, 0), finds.length - 1) : -1; }
+    $('#pe-fcount').textContent = !needle() ? '' : finds.length ? `${findAt + 1} / ${finds.length}` : L('not found', 'tidak ada');
+    for (const id of ['#pe-fprev', '#pe-fnext', '#pe-fone', '#pe-fall']) $(id).disabled = !finds.length;
+    marks();
+  }
+  async function showFind() {
+    const hit = finds[findAt]; if (!hit) { marks(); return; }
+    if (hit.pi !== st.cur) await go(hit.pi);
+    paintFind(false);
+    const t = blockText(hit.id); if (t) t.closest('.pe-el').scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  const stepFind = dir => { if (!finds.length) return; findAt = (findAt + dir + finds.length) % finds.length; showFind(); };
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+  const settled = async () => { await pause(250); while (flowBusy) await pause(120); };
+  async function replaceOne() {
+    const hit = finds[findAt]; if (!hit) return;
+    if (hit.pi !== st.cur) await go(hit.pi);
+    const t = blockText(hit.id), r = t && rangesIn(t, needle())[hit.k]; if (!r) return;
+    commitTyping(); t.focus();
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    if ($('#pe-r').value) document.execCommand('insertText', false, $('#pe-r').value); else document.execCommand('delete');
+    await settled(); paintFind(); showFind(); $('#pe-r').focus();
+  }
+  async function replaceAll() {
+    const q = needle(), w = $('#pe-r').value, pages = [...new Set(findHits().map(h => h.pi))]; if (!q || !pages.length) return;
+    let n = 0;
+    for (const pi of pages) {
+      if (pi !== st.cur) await go(pi);
+      commitTyping();
+      for (const t of document.querySelectorAll('#pe-stage .pe-txt')) {
+        const list = rangesIn(t, q); if (!list.length) continue;
+        t.focus();
+        for (let k = list.length - 1; k >= 0; k--) { const r = list[k]; r.deleteContents(); if (w) r.insertNode(document.createTextNode(w)); n++; }
+        t.normalize(); t.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      await settled();
+    }
+    commitTyping(); findAt = 0; paintFind(); status(L(`${n} replaced.`, `${n} diganti.`));
+  }
+  async function openFind() {
+    const bar = $('#pe-findbar'); bar.hidden = false;
+    const sel = getSelection().toString().trim(); if (sel && sel.length < 80 && !sel.includes('\n')) $('#pe-q').value = sel;
+    $('#pe-q').placeholder = L('Find', 'Cari'); $('#pe-r').placeholder = L('Replace with', 'Ganti dengan');
+    $('#pe-q').focus(); $('#pe-q').select(); findAt = 0; paintFind();
+    // the pages not opened yet are opened (one by one) so their words can be found too
+    for (const [i, pg] of st.pages.entries()) {
+      if (pg.ready || !findOpen()) continue;
+      status(L(`Preparing page ${i + 1} of ${st.pages.length} for searching…`, `Menyiapkan halaman ${i + 1} dari ${st.pages.length} untuk pencarian…`));
+      try { await openPage(pg); } catch (e) {}
+      paintFind();
+    }
+    status('');
+  }
+  function closeFind() { $('#pe-findbar').hidden = true; finds = []; findAt = -1; marks(); }
+  function wireFind() {
+    $('#pe-find').onclick = () => (findOpen() ? closeFind() : openFind());
+    $('#pe-fclose').onclick = closeFind;
+    $('#pe-fprev').onclick = () => stepFind(-1); $('#pe-fnext').onclick = () => stepFind(1);
+    $('#pe-fone').onclick = replaceOne; $('#pe-fall').onclick = replaceAll;
+    $('#pe-q').addEventListener('input', () => { findAt = 0; paintFind(); showFind(); });
+    $('#pe-q').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); stepFind(e.shiftKey ? -1 : 1); } if (e.key === 'Escape') closeFind(); });
+    $('#pe-r').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); replaceOne(); } if (e.key === 'Escape') closeFind(); });
+    $('#pe-stage').addEventListener('input', () => { if (findOpen()) { clearTimeout(wireFind.t); wireFind.t = setTimeout(() => paintFind(), 400); } });
+    document.addEventListener('keydown', e => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || !['f', 'h'].includes(e.key.toLowerCase())) return;
+      const a = document.activeElement;
+      if (!a || !(a.classList.contains('pe-txt') || $('#pe-findbar').contains(a))) return;
+      e.preventDefault(); if (findOpen() && $('#pe-findbar').contains(a) && e.key.toLowerCase() === 'f') { $('#pe-q').select(); return; }
+      openFind().then(() => { if (e.key.toLowerCase() === 'h') $('#pe-r').focus(); });
+    });
+  }
+
   // ---- toolbar -------------------------------------------------------------------------------------
   function toolbar() {
     const el = find(st.sel), H = page() ? page().size[1] : 0;
     const text = el && (el.type === 'text' || selected().some(o => o.type === 'text'));
-    for (const id of ['#pe-family', '#pe-size', '#pe-bold', '#pe-italic', '#pe-underline', '#pe-list-bullet', '#pe-list-number', '#pe-align-left', '#pe-align-center', '#pe-align-right', '#pe-align-justify']) { const b = $(id); if (b) b.disabled = !text; }
+    for (const id of ['#pe-family', '#pe-size', '#pe-bold', '#pe-italic', '#pe-underline', '#pe-list-bullet', '#pe-list-number', '#pe-quote', '#pe-clear', '#pe-align-left', '#pe-align-center', '#pe-align-right', '#pe-align-justify']) { const b = $(id); if (b) b.disabled = !text; }
     for (const id of ['#pe-delete', '#pe-front', '#pe-back', '#pe-color']) { const b = $(id); if (b) b.disabled = !el; }
     const fill = $('#pe-fill'); if (fill) fill.disabled = !(el && (el.type === 'rect' || el.type === 'ellipse' || el.type === 'triangle'));
     const rep = $('#pe-replace'); if (rep) rep.parentElement.style.display = el && el.type === 'image' ? '' : 'none';
@@ -2168,6 +2285,7 @@
     if (text && el.type === 'text') {
       fontSelect(el);
       $('#pe-size').value = Math.round(el.fontSize * H * 10) / 10;
+      $('#pe-quote').classList.toggle('on', !!el.quote);
       $('#pe-bold').classList.toggle('on', !!el.bold); $('#pe-italic').classList.toggle('on', !!el.italic); $('#pe-underline').classList.toggle('on', !!el.underline);
       const lines = String(el.text).split('\n');
       $('#pe-list-bullet').classList.toggle('on', lines.every(l => /^• /.test(l))); $('#pe-list-number').classList.toggle('on', lines.every(l => /^\d+\. /.test(l)));
@@ -2667,6 +2785,21 @@
       }) || paragraphSize(v)) return;
       change(el => { if (el.type === 'text' || el.type === 'table') { el.fontSize = v / page().size[1]; if (el.fixedLayout) el.fixedFontSize = el.fontSize; } });
     };
+    // Quote: indented and in italics, like Buat Buku's quote; once more takes it back.
+    $('#pe-quote').onclick = async () => {
+      const el = find(st.sel); if (!el || el.type !== 'text') return;
+      const on = !el.quote, italic = on ? true : !!(el.quote && el.quote.italic), dent = 0.04;
+      const key = el.font && st.fonts[el.font] && st.fonts[el.font].family ? await styleFont(el, !!el.bold, italic) : null;
+      change(textOnly(o => {
+        if (on) { o.quote = { italic: !!o.italic }; o.x += dent; o.w = Math.max(0.1, o.w - dent); } else { o.x -= dent; o.w += dent; delete o.quote; }
+        o.italic = italic; if (key) o.font = key; else delete o.font;
+      }));
+    };
+    // Clear formatting: the selected words (or the whole block) lose bold, italics, underline, colour and size marks.
+    $('#pe-clear').onclick = () => {
+      if (inline(() => document.execCommand('removeFormat'))) return;
+      change(textOnly(o => { o.bold = false; o.italic = false; o.underline = false; delete o.html; }));
+    };
     // Bold/italic are standard-font styles: the text leaves the PDF's own font.
     // With several blocks, all follow the first one (all on, or all off).
     const styled = async (prop) => {
@@ -2689,6 +2822,7 @@
     $('#pe-delete').onclick = remove;
     $('#pe-zoom-in').onclick = () => { st.zoom = Math.min(3, st.zoom + 0.25); render(); };
     $('#pe-zoom-out').onclick = () => { st.zoom = Math.max(0.5, st.zoom - 0.25); render(); };
+    wireFind();
     $('#pe-reset').onclick = () => { if (!page()) return; snapshot(); page().elements = JSON.parse(page().initial); page().bg = page().initialBg; page().edited = false; st.sel = null; st.group = []; render(); renderThumbs(); };
     $('#pe-ocr-area').onclick = () => { cutting = cutting === 'ocr' ? false : 'ocr'; $('#pe-ocr-area').classList.toggle('on', !!cutting); $('#pe-cut').classList.remove('on'); $('#pe-stage').style.cursor = cutting ? 'crosshair' : '';
       if (cutting) status(L('Drag a box around words in a picture: they become text you can edit.', 'Seret kotak di sekitar tulisan pada gambar: tulisan itu menjadi teks yang bisa diedit.')); };

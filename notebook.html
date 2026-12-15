@@ -727,6 +727,16 @@
   @container (max-width:440px){.book-mode .draft-view{gap:4px}.book-mode .draft-view button{padding:8px 9px;font-size:12px}}
   @container (max-width:330px){.book-mode .draft-view button{padding:8px 6px;font-size:11.5px}}
   .book-mode .draft-actions button:disabled{opacity:.45;cursor:default}
+  /* Buat Buku: smaller, even buttons (owner, 15 Dec 2026) */
+  html.book-mode .book-tools button:not(.phase-step):not(.book-open){padding:6px 14px;font-size:12.5px;line-height:1.3}
+  html.book-mode .book-tools .book-titles{grid-template-columns:minmax(0,1fr) auto}
+  html.book-mode .book-tools .book-titles>button{margin-top:21px;align-self:start;height:34px;padding:0 16px;line-height:1}
+  html.book-mode .book-tools #book-outline.book-whole{padding:9px 20px;font-size:13px!important;border-radius:12px}
+  html.book-mode .book-tools :is(input,select).field,html.book-mode .book-tools .book-parts select{min-height:0;height:34px;font-size:13px}
+  html.book-mode .draft-view button,html.book-mode .draft-actions button{padding:6px 14px;font-size:12.5px;line-height:1.3}
+  html.book-mode .ed-bar{gap:2px;padding:5px}
+  html.book-mode .ed-bar button{min-width:30px;height:28px;padding:0 7px;font-size:12.5px}
+  html.book-mode .ed-bar .ed-sel{height:28px}
   .book-mode .ed-bar{border:0;background:#F7F7F8;border-radius:14px}
   .book-mode .book-split .book-actions{box-shadow:none}
   .book-mode .book-split .book-actions:not(:has(>#draft-docx)){display:none}      /* its buttons are up in Fase 4: no empty strip */
