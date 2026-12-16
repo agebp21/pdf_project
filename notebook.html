@@ -728,9 +728,9 @@
      Not a button to look at: a book's name in the list, the account row, the text editor's format bar (its pressed state must show). */
   html.book-mode :is(.workspace,.mfd-card,.team-dlg) button:not(#_):not(.book-open):not(.side-acct-row):not(.phase-step):not(.ed-bar button):not(.cm-untag),html.book-mode .chap-panel select.cm-pick:not(#_){background:#1E5A36!important;border-color:#1E5A36!important;color:#fff!important;box-shadow:none!important}
   html.book-mode :is(.workspace,.mfd-card,.team-dlg) button:not(#_):not(.book-open):not(.side-acct-row):not(.phase-step):not(.ed-bar button):not(.cm-untag):is(:hover,:active):not(:disabled),html.book-mode .chap-panel select.cm-pick:not(#_):is(:hover,:active){background:#FF5C28!important;border-color:#FF5C28!important;color:#fff!important}
-  /* a chapter's own button: green, orange once the chapter is written (owner, 17 Dec 2026). The sub-chapter and point buttons stay as they are. */
-  html.book-mode .book-tools .book-chapter button.chap-gen.again:not(#_):not(#_){background:#FF5C28!important;border-color:#FF5C28!important;color:#fff!important}
-  html.book-mode .book-tools .book-chapter button.chap-gen.again:not(#_):not(#_):is(:hover,:active):not(:disabled){background:#E04E1F!important;border-color:#E04E1F!important}
+  /* a chapter's own button: green (also once written), orange only while its card is being edited (owner, 17 Dec 2026). The sub-chapter and point buttons stay as they are. */
+  html.book-mode .book-tools .book-chapter button.chap-gen.editing:not(#_):not(#_){background:#FF5C28!important;border-color:#FF5C28!important;color:#fff!important}
+  html.book-mode .book-tools .book-chapter button.chap-gen.editing:not(#_):not(#_):is(:hover,:active):not(:disabled){background:#E04E1F!important;border-color:#E04E1F!important}
   html.book-mode .workspace .draft-view button:not(#_)[aria-pressed="true"]:not(:hover):not(:active){background:#fff!important;color:#1E5A36!important;box-shadow:inset 0 0 0 2px #1E5A36!important}      /* the open tab */
   .book-mode .chap-panel select.cm-pick option{background:#fff;color:#0D0D0D}
   .book-mode .book-tools .f2-actions #book-write-all{padding:13px 24px;font:600 14px 'Plus Jakarta Sans',sans-serif}
@@ -1745,8 +1745,8 @@ window.addEventListener('DOMContentLoaded', () => {
     return 2 + (hasBack(d) ? 1 : 0) + (d.bookFront?.pengantar ? 2 : 0) + (d.bookFront?.toc ? Math.ceil((n + 3) / 25) : 0) + Math.ceil(n * 0.5) + (refs ? 1 + Math.ceil(refs / 12) + Math.ceil(n / 3) : 0); };
   // what a chapter holds besides its title (owner, 9 Dec 2026): what it covers (desc) and its pages; keyed by the chapter title, like chapterLit
   const cleanChapterInfo = v => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).slice(0, 60)
-    .map(([k, x]) => [String(k).slice(0, 100), {desc: String(x?.desc || '').slice(0, 1500), paras: Math.min(200, Math.max(0, Math.round(+x?.paras || (+x?.pages || 0) * 4 || 0))), subs: cleanSubs(x?.subs), ext: !!x?.ext, extRefs: Array.isArray(x?.extRefs) ? x.extRefs.filter(r => typeof r === 'string').slice(0, 8) : []}])      // (pages: saved before paragraphs, about 4 each)
-    .filter(([, x]) => x.desc.trim() || x.paras || x.subs.length || x.ext || x.extRefs.length)) : {};
+    .map(([k, x]) => [String(k).slice(0, 100), {desc: String(x?.desc || '').slice(0, 1500), paras: Math.min(200, Math.max(0, Math.round(+x?.paras || (+x?.pages || 0) * 4 || 0))), subs: cleanSubs(x?.subs), ext: !!x?.ext, extRefs: Array.isArray(x?.extRefs) ? x.extRefs.filter(r => typeof r === 'string').slice(0, 8) : [], ...(x?.redo ? {redo: true} : {})}])      // (pages: saved before paragraphs, about 4 each)
+    .filter(([, x]) => x.desc.trim() || x.paras || x.subs.length || x.ext || x.extRefs.length || x.redo)) : {};
   // the sub-chapters a writer adds to a chapter (owner, 10 Dec 2026): up to 12 (1.1, 1.2…), each with up to 10 points (1.1.1…); {t, kids[]}
   const cleanTitle = t => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 300);
   const cleanSubs = v => Array.isArray(v) ? v.map(x => typeof x === 'string' ? {t: cleanTitle(x), desc: '', kids: []}
@@ -1771,7 +1771,8 @@ window.addEventListener('DOMContentLoaded', () => {
   function setChapterInfo(d, i, patch) {
     d.chapterInfo = d.chapterInfo && typeof d.chapterInfo === 'object' ? d.chapterInfo : {};
     const k = chapKey(d, i), next = {...(d.chapterInfo[k] || {}), ...patch};
-    if (!String(next.desc || '').trim() && !next.paras && !cleanSubs(next.subs).length && !next.ext && !next.extRefs?.length) delete d.chapterInfo[k]; else d.chapterInfo[k] = next;
+    if (!next.redo) delete next.redo;
+    if (!String(next.desc || '').trim() && !next.paras && !cleanSubs(next.subs).length && !next.ext && !next.extRefs?.length && !next.redo) delete d.chapterInfo[k]; else d.chapterInfo[k] = next;
   }
   // the words of one chapter: its own paragraphs when set; else its share of the target (what the other chapters did not take); i missing = the plain share
   const chapterWords = (d, i) => {
@@ -2152,7 +2153,11 @@ window.addEventListener('DOMContentLoaded', () => {
     box.innerHTML = '<div class="cp-foot"><p class="cmd-msg" role="status"></p><button type="button" class="cmd-done">Save</button></div>';
     const msg = box.querySelector('.cmd-msg'), details = chapterMore(d, i);
     box.prepend(details);
-    box.querySelector('.cmd-done').addEventListener('click', () => toggleChapter(d, i));      // everything is kept as it is typed
+    box.querySelector('.cmd-done').addEventListener('click', () => {      // everything is kept as it is typed
+      // after Save a written chapter waits for Generate again; "Done" comes back when that has finished (owner, 17 Dec 2026)
+      if (window.MF_BOOK_MODE && !teamHolder(d, i) && chapterHasText(d, i)) setChapterInfo(d, i, {redo: true});
+      toggleChapter(d, i);
+    });
     chapPanel = {d, i,
       say(text, bad, upgrade) { msg.textContent = text || ''; msg.classList.toggle('error', !!bad);
         if (upgrade) msg.append(' ', Object.assign(document.createElement('a'), {href: upgrade, className: 'upgrade-link', textContent: L('Upgrade to Pro →', 'Upgrade ke Pro →')})); },
@@ -3069,6 +3074,7 @@ window.addEventListener('DOMContentLoaded', () => {
       else d.text = d.text.trimEnd() + '\n\n' + head + '\n\n' + body + '\n\n';
       if (refsOf(d).length) insertBibliography(d);      // the references list stays current at the end
       applyFront(d);
+      setChapterInfo(d, at, {redo: false});
       setEditor(d.text); remember(); status('#draft-status', L(`Section ${i + 1} is ready. Review and edit it below.`, `Bagian ${i + 1} siap. Periksa dan edit isinya di bawah.`));
       return true;
     } catch (e) { chapterFail.add(d.id + ':' + i); failed('#draft-status', e); return false; }
@@ -3090,14 +3096,14 @@ window.addEventListener('DOMContentLoaded', () => {
       row.classList.toggle('is-writing', busy);
       const ready = !busy && !failedRow && !queued && chapterHasText(d, i);
       const seeking = chapterSeeking.has(d.id + ':' + i);
-      const again = window.MF_BOOK_MODE && ready, rewrite = again && isChapOpen(d, i);
-      state.className = 'chap-state' + (busy || seeking ? ' working' : failedRow ? ' bad' : queued ? ' queued' : rewrite ? ' rewrite' : ready ? ' done' : '');
+      const editing = !!window.MF_BOOK_MODE && isChapOpen(d, i), rewrite = editing && ready, done = ready && !(window.MF_BOOK_MODE && chapterInfo(d, i).redo);
+      state.className = 'chap-state' + (busy || seeking ? ' working' : failedRow ? ' bad' : queued ? ' queued' : rewrite ? ' rewrite' : done ? ' done' : '');
       const note = row.closest('.chap-item')?.querySelector(':scope > .chap-foot > .chap-ext-note'); if (note) note.textContent = chapterExtNote.get(d.id + ':' + i) || '';
-      // Buat Buku, a written chapter: its Generate turns orange, and while the card is being edited the "Done" line beside the source tags reads "Rewrite" - a note, not a button (owner, 17 Dec 2026)
+      // Buat Buku: while a written chapter is edited the "Done" line beside the source tags reads "Rewrite" - a note, not a button. After Save there is no "Done" until it is written again (owner, 17 Dec 2026)
       state.textContent = seeking ? L('Looking for literature…', 'Mencari literatur…') : busy ? L(`Writing… ${sec}s`, `Menulis… ${sec} dtk`) + (sec >= 25 ? L(' · queued, keep this page open', ' · antre, biarkan halaman terbuka') : '')
-        : failedRow ? L('Failed, try again', 'Gagal, coba lagi') : queued ? L('Waiting its turn', 'Menunggu giliran') : rewrite ? L('Rewrite', 'Tulis ulang') : ready ? (window.MF_BOOK_MODE ? L('Done', 'Selesai') : L('✓ Done', '✓ Selesai')) : '';
+        : failedRow ? L('Failed, try again', 'Gagal, coba lagi') : queued ? L('Waiting its turn', 'Menunggu giliran') : rewrite ? L('Rewrite', 'Tulis ulang') : done ? (window.MF_BOOK_MODE ? L('Done', 'Selesai') : L('✓ Done', '✓ Selesai')) : '';
       const gen = row._gen || row.querySelector('.chap-gen'); if (gen) gen.disabled = busy || seeking;      // not while "Otomatis" is still searching: it would search (and charge) twice
-      if (gen && window.MF_BOOK_MODE) gen.classList.toggle('again', again);
+      if (gen && window.MF_BOOK_MODE) gen.classList.toggle('editing', editing);
       if (window.MF_BOOK_MODE) paintChapterWriting(d, i, row.closest('.chap-item'), busy);
     });
     paintPhases();
