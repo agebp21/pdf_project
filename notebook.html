@@ -2178,41 +2178,32 @@ window.addEventListener('DOMContentLoaded', () => {
     };
     // browsers without field-sizing (Firefox): the box is grown by hand
     const fitText = el => { if (CSS.supports('field-sizing', 'content')) return; el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; };
-    // "Generate" on a row: the AI words that sub-chapter or point, from what is typed there if anything (owner, 10 Dec 2026)
-    const suggestRow = async (input, button) => {
-      const key = chapKey(d, i), idea = cleanTitle(input.value), kid = input.classList.contains('cm-kid'), about2 = input.classList.contains('cm-subdesc');
-      const parent = kid ? cleanTitle(input.closest('.cm-kids').parentElement.querySelector('.cm-sub').value) : about2 ? cleanTitle(input.closest('li').querySelector('.cm-sub').value) : '';
-      if (about2 && !parent && !idea) { status('#draft-status', L('Write the sub-chapter title first.', 'Isi judul sub bab dulu.'), true); return; }
-      const others = about2 ? [] : [...(kid ? input.closest('.cm-kids') : subsList).querySelectorAll(kid ? '.cm-kid' : '.cm-sub')].filter(x => x !== input).map(x => cleanTitle(x.value)).filter(Boolean);
+    // "Generate" under a sub-chapter's title: the AI words what it covers, from what is typed there if anything (owner, 10 Dec 2026)
+    const suggestDesc = async (input, button) => {
+      const key = chapKey(d, i), idea = cleanTitle(input.value), parent = cleanTitle(input.closest('li').querySelector('.cm-sub').value);
+      if (!parent && !idea) { status('#draft-status', L('Write the sub-chapter title first.', 'Isi judul sub bab dulu.'), true); return; }
       button.disabled = true; button.classList.add('working');
       status('#draft-status', L('Writing a suggestion…', 'Menyusun usulan…'));
       try {
         const c = await caps(); if (c.paywall && !c.entitlements?.includes('ai')) { location.href = '/harga'; return; }
         const desc = (chapterInfo(d, i).desc || '').trim();
         const about = `bab ke-${i + 1} "${d.bookChapters[i]}" pada ${kindWord(d)} berjudul "${d.title}". ` + (desc ? `Yang dibahas bab ini: ${desc} ` : '')
-          + (others.length ? `Sudah ada: ${others.join('; ')}. Jangan mengulang itu. ` : '') + (idea ? `Ide penulis: "${idea}". Ikuti maksudnya dan perjelas. ` : '');
-        const r = await post('/api/ask', {createFromPrompt: kid || about2 ? 'section' : 'outline', prompt: (d.prompt || d.title || d.bookChapters[i]).padEnd(8, '.'),
-          question: about2 ? `Tulis deskripsi singkat tentang yang dibahas sub bab "${parent}" di ${about}Satu atau dua kalimat, paling banyak 35 kata. Hanya deskripsinya, tanpa judul, tanpa nomor dan tanpa tanda kutip.${HUMAN_VOICE}`
-            : kid ? `Tulis SATU pokok pembahasan ${parent ? `untuk sub bab "${parent}" di ` : 'untuk '}${about}Satu kalimat, 12 sampai 25 kata. Hanya kalimat itu, tanpa nomor dan tanpa tanda kutip.${HUMAN_VOICE}`
-            : `Buat SATU judul sub bab untuk ${about}Paling banyak 10 kata. Hasilkan tepat 1 judul.`,
+          + (idea ? `Ide penulis: "${idea}". Ikuti maksudnya dan perjelas. ` : '');
+        const r = await post('/api/ask', {createFromPrompt: 'section', prompt: (d.prompt || d.title || d.bookChapters[i]).padEnd(8, '.'),
+          question: `Tulis deskripsi singkat tentang yang dibahas sub bab "${parent}" di ${about}Satu atau dua kalimat, paling banyak 35 kata. Hanya deskripsinya, tanpa judul, tanpa nomor dan tanpa tanda kutip.${HUMAN_VOICE}`,
           title: d.title, language: d.bookLanguage});
-        const first = about2 ? String(r.answer || '') : kid ? String(r.answer || '').split(/\r?\n/).find(line => line.trim()) || '' : outlineTitles(r.answer, 1)[0] || '';
-        const text = cleanTitle(first.replace(/^\s*(?:[-*•#]+\s*|\d+(?:\.\d+)+\.?\s+|\d+[.)]\s+)/, '').replace(/^["“]+|["”]+$/g, '').replace(/\*\*/g, ''));
+        const text = cleanTitle(String(r.answer || '').replace(/^\s*(?:[-*•#]+\s*|\d+(?:\.\d+)+\.?\s+|\d+[.)]\s+)/, '').replace(/^["“]+|["”]+$/g, '').replace(/\*\*/g, ''));
         if (!text) throw Error(L('The AI gave no suggestion. Try again.', 'AI belum memberi usulan. Coba lagi.'));
         const at = d.bookChapters.findIndex((t, k) => chapKey(d, k) === key);
         if (at < 0 || currentDraftId !== d.id) return;
         if (input.isConnected) { input.value = text; input.dispatchEvent(new Event('input')); status('#draft-status', ''); return; }
         // the panel was closed while the AI worked: the suggestion goes into the saved details
-        const subs = chapterSubs(d, at), list = kid ? subs.find(x => x.t === parent)?.kids : subs;
-        if (about2) { const own = subs.find(x => x.t === parent); if (own) { own.desc = text; setChapterInfo(d, at, {subs}); remember(); renderBookChapters(); } return; }
-        if (!list) return;
-        const k = idea ? list.findIndex(x => (kid ? x : x.t) === idea) : -1;
-        if (k >= 0) { if (kid) list[k] = text; else list[k].t = text; } else if (list.length < (kid ? 10 : 12)) list.push(kid ? text : {t: text, kids: []});
-        setChapterInfo(d, at, {subs}); remember(); renderBookChapters();
+        const subs = chapterSubs(d, at), own = subs.find(x => x.t === parent);
+        if (own) { own.desc = text; setChapterInfo(d, at, {subs}); remember(); renderBookChapters(); }
       } catch (e) { failed('#draft-status', e); }
       finally { button.disabled = false; button.classList.remove('working'); }
     };
-    // one row: number, title, Generate, remove; Enter adds the next row of the same level
+    // one row: number, title, remove (no Generate on titles and points: owner, 16 Dec 2026); Enter adds the next row of the same level
     const subRow = (cls, value, name, next, remove, extra) => {
       const row = document.createElement('div'), num = document.createElement('span'), input = document.createElement('textarea'), del = document.createElement('button');
       row.className = 'cm-row'; num.className = 'cm-num';
@@ -2222,9 +2213,7 @@ window.addEventListener('DOMContentLoaded', () => {
       input.addEventListener('input', () => { keepSubs(); fitText(input); });
       input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (input.value.trim()) next(); } });
       del.addEventListener('click', remove);
-      const gen = Object.assign(document.createElement('button'), {type: 'button', className: 'cm-ai cm-row-gen', textContent: 'Generate'});
-      gen.setAttribute('aria-label', 'Generate ' + name.toLowerCase()); gen.addEventListener('click', () => suggestRow(input, gen));
-      row.append(num, input, gen, ...(extra ? [extra] : []), del);
+      row.append(num, input, ...(extra ? [extra] : []), del);
       requestAnimationFrame(() => fitText(input));
       return {row, input};
     };
@@ -2243,7 +2232,7 @@ window.addEventListener('DOMContentLoaded', () => {
       row.className = 'cm-row cm-about'; input.className = 'field cm-subdesc'; input.rows = 2; input.maxLength = 600; input.value = value; input.placeholder = name; input.setAttribute('aria-label', name);
       input.addEventListener('input', () => { keepSubs(); fitText(input); });
       const gen = Object.assign(document.createElement('button'), {type: 'button', className: 'cm-ai cm-row-gen', textContent: 'Generate'});
-      gen.setAttribute('aria-label', L('Generate the description', 'Generate deskripsi sub bab')); gen.addEventListener('click', () => suggestRow(input, gen));
+      gen.setAttribute('aria-label', L('Generate the description', 'Generate deskripsi sub bab')); gen.addEventListener('click', () => suggestDesc(input, gen));
       row.append(input, gen);
       requestAnimationFrame(() => fitText(input));
       return row;
@@ -2421,7 +2410,7 @@ window.addEventListener('DOMContentLoaded', () => {
         toggleChapter(d, i);
       });
       item.addEventListener('keydown', e => { if (e.key === 'Escape' && open) { e.preventDefault(); toggleChapter(d, i); } });
-      row.append(drag, number, input, ...(window.MF_BOOK_MODE ? [more, generate, remove] : [more, enhance, stateEl, lit, up, down, generate, remove]));
+      row.append(drag, number, input, ...(window.MF_BOOK_MODE ? [more, remove] : [more, enhance, stateEl, lit, up, down, generate, remove]));      // Buat Buku has no per-chapter Generate (owner, 16 Dec 2026)
       let foot = null;
       if (window.MF_BOOK_MODE) {      // under the card head: what is happening to the chapter, and "Literatur luar" (owner, 16 Dec 2026)
         foot = Object.assign(document.createElement('div'), {className: 'chap-foot'});
@@ -2431,12 +2420,12 @@ window.addEventListener('DOMContentLoaded', () => {
         box.type = 'checkbox'; box.checked = !!chapterInfo(d, i).ext;
         box.addEventListener('change', () => {
           setChapterInfo(d, i, {ext: box.checked}); remember();
-          chapterExtNote.set(d.id + ':' + i, box.checked && chapterHasText(d, i) ? L('press Generate to use it', 'klik Generate untuk memakainya') : ''); paintChapterRows();
+          chapterExtNote.set(d.id + ':' + i, ''); paintChapterRows();
         });
         ext.append(box, L('Outside literature', 'Literatur luar'));
         foot.append(stateEl, ext, Object.assign(document.createElement('span'), {className: 'chap-ext-note'}));
       }
-      item.append(row, ...(foot ? [foot] : []), sum, ...(open ? [chapterPanel(d, i)] : [])); item.classList.toggle('open', open); list.append(item);      // Buat Buku: edit, write and delete are all the card head has
+      item.append(row, ...(foot ? [foot] : []), sum, ...(open ? [chapterPanel(d, i)] : [])); item.classList.toggle('open', open); list.append(item);      // Buat Buku: edit and delete are all the card head has
     });
     paintChapterBits();
     paintChapterRows();
