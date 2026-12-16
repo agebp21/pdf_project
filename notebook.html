@@ -639,9 +639,14 @@
   .chap-foot>.chap-state{font:700 12px/1.4 'Plus Jakarta Sans',sans-serif;color:#15803D}
   .chap-foot>.chap-state:empty,.chap-ext-note:empty{display:none}
   .chap-foot>.chap-state.working{color:#C2410C}.chap-foot>.chap-state.bad{color:#B42318}.chap-foot>.chap-state.queued{color:#78716C}
-  html.book-mode .book-tools .chap-foot>.chap-ext{display:inline-flex;align-items:center;gap:5px;margin:0;font:600 12px/1.4 'Plus Jakarta Sans',sans-serif;color:#57534E;cursor:pointer}
-  html.book-mode .book-tools .chap-foot>.chap-ext input{width:14px;height:14px;min-height:0;margin:0;padding:0;accent-color:#1E5A36;cursor:pointer}
+  html.book-mode .book-tools .chap-panel .chap-ext{display:inline-flex;align-items:center;gap:5px;margin:0;font:600 12px/1.4 'Plus Jakarta Sans',sans-serif;color:#57534E;cursor:pointer}
+  html.book-mode .book-tools .chap-panel .chap-ext input{width:14px;height:14px;min-height:0;margin:0;padding:0;accent-color:#1E5A36;cursor:pointer}
   .chap-ext-note{font:500 12px/1.4 'Plus Jakarta Sans',sans-serif;color:#78716C}
+  .chap-tags{display:contents;list-style:none}
+  .chap-tags li{display:flex;align-items:center;gap:8px;max-width:min(340px,100%);min-width:0;min-height:26px;padding:0 0 0 9px;background:#fff;font:500 12px/1.35 'Plus Jakarta Sans',sans-serif}
+  .chap-tags li>.cm-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chap-tags li>.cm-tag{flex:none;font:600 11px 'Plus Jakarta Sans',sans-serif;color:#57534E}.chap-tags li>.cm-tag:last-child{margin-right:8px}
+  .book-mode .book-tools .chap-tags .cm-untag{flex:none;display:grid;place-items:center;width:26px;height:26px;min-height:0;padding:0;border:0;font-size:14px;line-height:1;cursor:pointer}
   .book-mode .book-chapter .chap-lit{display:none!important}      /* the sources are chosen inside the chapter's popup now */
   @media(max-width:560px){.chap-foot{margin-left:0}.chap-item .chap-sum{padding-left:0}}
   /* a chapter being written: its outline with grey lines where the text will be */
@@ -700,6 +705,11 @@
   .book-mode .book-tools .chap-panel .cm-untag{flex:none;width:28px;height:28px;padding:0;font-size:15px;line-height:1;display:grid;place-items:center}
   .book-mode .book-tools .chap-panel select.cm-pick{width:auto;max-width:100%;height:36px;cursor:pointer}
   .book-mode .book-tools .chap-panel select.cm-pick[hidden]{display:none}
+  /* the chapter's reading sources sit beside the "Yang dibahas" Generate (owner, 16 Dec 2026); on a phone they go under it */
+  .chap-more .cm-head{align-items:flex-start}.chap-more .cm-head>.cm-label{flex:none;line-height:28px}.chap-more .cm-head>.cm-src{flex:1;justify-content:flex-end}
+  .chap-more .cm-head .cm-tags li{min-height:28px;max-width:min(340px,100%);padding:0 0 0 10px}
+  .book-mode .book-tools .chap-panel .cm-head select.cm-pick{width:88px;height:28px;padding:0 8px;font-size:12px}
+  @media(max-width:560px){.chap-more .cm-head{flex-wrap:wrap}.chap-more .cm-head>.cm-src{order:1;flex-basis:100%;justify-content:flex-start}}
   .cp-foot{display:flex;align-items:center;justify-content:flex-end;gap:12px}
   .cmd-msg{flex:1;min-width:0;margin:0;font:600 12.5px/1.4 'Plus Jakarta Sans',sans-serif;color:#15803D}
   .cmd-msg.error{color:#B42318}.cmd-msg .upgrade-link{color:#C2410C}
@@ -2080,7 +2090,7 @@ window.addEventListener('DOMContentLoaded', () => {
       if ((info.desc || '').trim()) line(info.desc.replace(/\s+/g, ' ').trim());
       chapterSubs(d, i).forEach((x, a) => { line(x.t, 'sub', `${i + 1}.${a + 1}`); x.kids.forEach((k, b) => line(k, 'kid', `${i + 1}.${a + 1}.${b + 1}`)); });
       if (info.paras) line(L(`${info.paras} paragraphs`, `${info.paras} paragraf`));
-      if (chapLitList.length) { const on = chapterLitChosen(d, i, chapLitList); if (on.size && (window.MF_BOOK_MODE || rows.length || on.size < chapLitList.length)) line(chapLitList.filter(x => on.has(x.key)).map(x => x.name).join(', ')); }
+      if (!window.MF_BOOK_MODE && chapLitList.length) { const on = chapterLitChosen(d, i, chapLitList); if (on.size && (rows.length || on.size < chapLitList.length)) line(chapLitList.filter(x => on.has(x.key)).map(x => x.name).join(', ')); }
       const sum = item.querySelector('.chap-sum'); sum.replaceChildren(...rows); sum.hidden = !rows.length;
     });
     chapPanel?.paint();
@@ -2132,7 +2142,7 @@ window.addEventListener('DOMContentLoaded', () => {
     box.innerHTML = '<div class="cp-foot"><p class="cmd-msg" role="status"></p><button type="button" class="cmd-done">Save</button></div>';
     const msg = box.querySelector('.cmd-msg'), details = chapterMore(d, i);
     box.prepend(details);
-    box.querySelector('.cmd-done').addEventListener('click', () => toggleChapter(d, i));      // everything is kept as it is typed; the card's Generate button writes with it
+    box.querySelector('.cmd-done').addEventListener('click', () => toggleChapter(d, i));      // everything is kept as it is typed
     chapPanel = {d, i,
       say(text, bad, upgrade) { msg.textContent = text || ''; msg.classList.toggle('error', !!bad);
         if (upgrade) msg.append(' ', Object.assign(document.createElement('a'), {href: upgrade, className: 'upgrade-link', textContent: L('Upgrade to Pro →', 'Upgrade ke Pro →')})); },
@@ -2142,10 +2152,9 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   function chapterMore(d, i) {
     const box = document.createElement('div'); box.className = 'chap-more';
-    box.innerHTML = '<div class="cm-block"><div class="cm-head"><span class="cm-label cm-dl"></span><button type="button" class="cm-ai cm-desc-ai"></button></div><textarea class="field cm-desc" rows="3" maxlength="1500"></textarea></div>'
+    box.innerHTML = '<div class="cm-block"><div class="cm-head"><span class="cm-label cm-dl"></span><div class="cm-src"><span class="cm-label cm-sl"></span><ul class="cm-tags"></ul><select class="field cm-pick"></select><span class="cm-note cm-sn"></span></div><button type="button" class="cm-ai cm-desc-ai"></button></div><textarea class="field cm-desc" rows="3" maxlength="1500"></textarea></div>'
       + '<div class="cm-block"><span class="cm-label cm-bl"></span><p class="cm-note cm-bn"></p><ul class="cm-subs"></ul><div class="cm-subs-add"><button type="button" class="cm-sub-add"></button></div></div>'
-      + '<div class="cm-block cm-pages"><label class="cm-label cm-pl" for="cm-n"></label><input class="field cm-n" id="cm-n" type="number" min="1" max="200" inputmode="numeric"></div>'
-      + '<div class="cm-block"><span class="cm-label cm-sl"></span><div class="cm-src"><ul class="cm-tags"></ul><select class="field cm-pick"></select></div><p class="cm-note cm-sn"></p></div>';
+      + '<div class="cm-block cm-pages"><label class="cm-label cm-pl" for="cm-n"></label><input class="field cm-n" id="cm-n" type="number" min="1" max="200" inputmode="numeric"></div>';
     const q = sel => box.querySelector(sel);
     q('.cm-dl').textContent = L('What it covers', 'Yang dibahas');
     const ai = q('.cm-desc-ai'); ai.textContent = 'Generate';
@@ -2256,42 +2265,55 @@ window.addEventListener('DOMContentLoaded', () => {
     const paras = q('.cm-n'); paras.value = chapterInfo(d, i).paras || ''; paras.setAttribute('aria-label', L(`Paragraphs of section ${i + 1}`, `Paragraf bagian ${i + 1}`));
     paras.addEventListener('change', () => { const v = Math.min(200, Math.max(0, Math.round(+paras.value || 0))); paras.value = v || ''; setChapterInfo(d, i, {paras: v}); remember(); paintChapterBits(); });
     // the reading sources of this chapter: all of them unless some are unticked (the same choice the 📚 popup kept)
-    q('.cm-sl').textContent = L('Reading sources', 'Sumber bacaan');
-    const items = chapLitList, note = q('.cm-sn'), tags = q('.cm-tags'), pick = q('.cm-pick');
-    const kind = x => x.tag === 'abs' ? L('abstract', 'abstrak') : x.tag === 'up' ? L('uploaded', 'unggahan') : L('full text', 'teks lengkap');
-    // each source used is a tag; the dropdown lists the others (owner, 10 Dec 2026)
-    const chip = (x, remove) => {
-      const li = document.createElement('li');
-      li.append(Object.assign(document.createElement('span'), {className: 'cm-name', textContent: x.name, title: x.title || x.name}),
-        Object.assign(document.createElement('span'), {className: 'cm-tag', textContent: kind(x)}));
-      if (remove) {
-        const del = document.createElement('button'); del.type = 'button'; del.className = 'cm-untag'; del.textContent = '×';
-        del.title = L('Do not use this source', 'Jangan pakai sumber ini'); del.setAttribute('aria-label', del.title + ': ' + x.name);
-        del.addEventListener('click', remove); li.append(del);
-      }
-      return li;
-    };
-    if (items.length < (window.MF_BOOK_MODE ? 1 : 2)) {
-      pick.hidden = true; tags.append(...items.map(x => chip(x)));
-      note.textContent = items.length ? '' : L('No reading sources yet. Add them under "Reading sources" at the top.', 'Belum ada sumber bacaan. Tambahkan di "Sumber bacaan" di bagian atas.');
-      return box;
-    }
-    const on = chapterLitChosen(d, i, items);
-    pick.setAttribute('aria-label', L('Add a reading source', 'Add sumber bacaan'));
-    const paintSrc = () => {
-      tags.replaceChildren(...items.filter(x => on.has(x.key)).map(x => chip(x, window.MF_BOOK_MODE || on.size > 1 ? () => { on.delete(x.key); keep(); (tags.querySelector('.cm-untag') || pick).focus(); } : null)));
-      const rest = items.filter(x => !on.has(x.key));
-      pick.replaceChildren(new Option('+ Add', ''), ...rest.map(x => new Option(`${x.name} (${kind(x)})`, x.key)));
-      pick.hidden = !rest.length;
-    };
-    const keep = () => {
-      d.chapterLit = d.chapterLit && typeof d.chapterLit === 'object' ? d.chapterLit : {};
-      if (window.MF_BOOK_MODE ? !on.size : on.size === items.length) delete d.chapterLit[chapKey(d, i)]; else d.chapterLit[chapKey(d, i)] = [...on];
-      remember(); paintSrc(); paintChapterBits();
-    };
-    pick.addEventListener('change', () => { if (pick.value) { on.add(pick.value); keep(); } });
-    paintSrc();
+    q('.cm-sl').textContent = L('Reading sources', 'Sumber bacaan'); q('.cm-sl').hidden = !chapLitList.length && !window.MF_BOOK_MODE;
+    const note = q('.cm-sn'), pick = q('.cm-pick'), book = window.MF_BOOK_MODE;
+    pick.hidden = true; pick.setAttribute('aria-label', L('Add a reading source', 'Add sumber bacaan'));      // filled once the card is in the list
+    pick.addEventListener('change', () => { if (pick.value) keepChapterSources(d, i, chapterLitChosen(d, i, chapLitList).add(pick.value)); });
+    if (book) {      // "Otomatis", after the dropdown: the AI adds what fits this chapter from outside the writer's own sources (owner, 16 Dec 2026)
+      q('.cm-tags').remove(); note.remove();
+      const ext = Object.assign(document.createElement('label'), {className: 'chap-ext'}), tick = document.createElement('input');
+      ext.title = L('Tick it and the AI looks for journal articles outside your sources that fit what this chapter covers, then adds them here (200 credits). Fill in “What it covers” first.',
+        'Centang, lalu AI mencari artikel jurnal di luar sumbermu yang relevan dengan yang dibahas bab ini dan menambahkannya (200 kredit). Isi “Yang dibahas” dulu.');
+      tick.type = 'checkbox'; tick.checked = !!chapterInfo(d, i).ext; tick.disabled = chapterSeeking.has(d.id + ':' + i);
+      tick.addEventListener('change', () => {
+        setChapterInfo(d, i, {ext: tick.checked}); remember(); chapterExtNote.delete(d.id + ':' + i);
+        if (tick.checked) seekOutsideSources(d, i); else paintChapterRows();
+      });
+      ext.append(tick, L('Auto', 'Otomatis')); pick.after(ext);
+    } else if (!chapLitList.length) note.textContent = L('No reading sources yet. Add them under "Reading sources" at the top.', 'Belum ada sumber bacaan. Tambahkan di "Sumber bacaan" di bagian atas.');
     return box;
+  }
+  const sourceKind = x => x.tag === 'abs' ? L('abstract', 'abstrak') : x.tag === 'up' ? L('uploaded', 'unggahan') : L('full text', 'teks lengkap');
+  function sourceTag(x, remove) {
+    const li = document.createElement('li');
+    li.append(Object.assign(document.createElement('span'), {className: 'cm-name', textContent: x.name, title: x.title || x.name}),
+      Object.assign(document.createElement('span'), {className: 'cm-tag', textContent: sourceKind(x)}));
+    if (remove) {
+      const del = document.createElement('button'); del.type = 'button'; del.className = 'cm-untag'; del.textContent = '×';
+      del.title = L('Do not use this source', 'Jangan pakai sumber ini'); del.setAttribute('aria-label', del.title + ': ' + x.name);
+      del.addEventListener('click', remove); li.append(del);
+    }
+    return li;
+  }
+  // one chapter's reading sources: a tag for each one used (Buat Buku: on its card, beside "Selesai"), the others in "+ Add"
+  function paintChapterSources(d, i, card = document.querySelectorAll('#book-chapters .chap-item')[i]) {
+    if (!card) return;
+    const items = chapLitList, on = chapterLitChosen(d, i, items), book = window.MF_BOOK_MODE;
+    const tags = card.querySelector('.chap-tags') || card.querySelector('.cm-tags'), pick = card.querySelector('.cm-pick');
+    const several = items.length >= (book ? 1 : 2);      // otherwise there is nothing to choose
+    tags?.replaceChildren(...items.filter(x => !several || on.has(x.key)).map(x => sourceTag(x, several && (book || on.size > 1)
+      ? () => { on.delete(x.key); keepChapterSources(d, i, on); (tags.querySelector('.cm-untag') || card.querySelector('.cm-pick'))?.focus(); } : null)));
+    if (pick) {
+      const rest = several ? items.filter(x => !on.has(x.key)) : [];
+      pick.replaceChildren(new Option('+ Add', ''), ...rest.map(x => new Option(`${x.name} (${sourceKind(x)})`, x.key)));
+      pick.hidden = !rest.length;
+    }
+  }
+  function keepChapterSources(d, i, on) {
+    const k = chapKey(d, i);
+    d.chapterLit = d.chapterLit && typeof d.chapterLit === 'object' ? d.chapterLit : {};
+    if (window.MF_BOOK_MODE ? !on.size : on.size === chapLitList.length) delete d.chapterLit[k]; else d.chapterLit[k] = [...on];
+    remember(); paintChapterSources(d, i); paintChapterBits();
   }
   // a short description of what the chapter covers, from the theme + the chapter's title (the writer's own words are kept in mind)
   async function describeChapter(d, i, button) {
@@ -2405,27 +2427,18 @@ window.addEventListener('DOMContentLoaded', () => {
       more.addEventListener('click', () => toggleChapter(d, i));
       // a click on the card's head (number, status, summary, the edge) opens or closes it; the buttons, the drag handle and the open panel keep their own clicks
       item.addEventListener('click', e => {
-        if (e.target.closest('button, a, label, .book-drag, .chap-panel')) return;
+        if (e.target.closest('button, a, label, .book-drag, .chap-panel, .chap-tags')) return;
         if (e.target.closest('input, textarea, select')) return;      // a title being typed into
         toggleChapter(d, i);
       });
       item.addEventListener('keydown', e => { if (e.key === 'Escape' && open) { e.preventDefault(); toggleChapter(d, i); } });
       row.append(drag, number, input, ...(window.MF_BOOK_MODE ? [more, remove] : [more, enhance, stateEl, lit, up, down, generate, remove]));      // Buat Buku has no per-chapter Generate (owner, 16 Dec 2026)
       let foot = null;
-      if (window.MF_BOOK_MODE) {      // under the card head: what is happening to the chapter, and "Literatur luar" (owner, 16 Dec 2026)
+      if (window.MF_BOOK_MODE) {      // under the card head: what is happening to the chapter, and the reading sources it uses, as tags (owner, 16 Dec 2026)
         foot = Object.assign(document.createElement('div'), {className: 'chap-foot'});
-        const ext = Object.assign(document.createElement('label'), {className: 'chap-ext'}), box = document.createElement('input');
-        ext.title = L('Short on sources? When generating, AI looks for related journal articles outside yours, adds them to References and cites them',
-          'Kurang referensi? Saat Generate, AI mencari artikel jurnal di luar sumber Anda yang relevan dengan bab ini, menambahkannya ke Referensi, lalu mengutipnya');
-        box.type = 'checkbox'; box.checked = !!chapterInfo(d, i).ext;
-        box.addEventListener('change', () => {
-          setChapterInfo(d, i, {ext: box.checked}); remember();
-          chapterExtNote.set(d.id + ':' + i, ''); paintChapterRows();
-        });
-        ext.append(box, L('Outside literature', 'Literatur luar'));
-        foot.append(stateEl, ext, Object.assign(document.createElement('span'), {className: 'chap-ext-note'}));
+        foot.append(stateEl, Object.assign(document.createElement('ul'), {className: 'chap-tags'}), Object.assign(document.createElement('span'), {className: 'chap-ext-note'}));
       }
-      item.append(row, ...(foot ? [foot] : []), sum, ...(open ? [chapterPanel(d, i)] : [])); item.classList.toggle('open', open); list.append(item);      // Buat Buku: edit and delete are all the card head has
+      item.append(row, ...(foot ? [foot] : []), sum, ...(open ? [chapterPanel(d, i)] : [])); item.classList.toggle('open', open); list.append(item); paintChapterSources(d, i, item);      // Buat Buku: edit and delete are all the card head has
     });
     paintChapterBits();
     paintChapterRows();
@@ -2870,6 +2883,7 @@ window.addEventListener('DOMContentLoaded', () => {
   async function findExternalLit(d, i) {
     const kept = (chapterInfo(d, i).extRefs || []).filter(id => refsOf(d).some(r => r.id === id));
     if (kept.length) return kept;
+    const key = chapKey(d, i);      // the chapter may move while the AI works
     const theme = (d.prompt || '').trim().length >= 8 ? d.prompt : `Karya berjudul ${d.title}`;
     // what is really discussed: the chapter's description and its sub-chapters with their points (owner, 16 Dec 2026: "relevan karo sing dibahas")
     const talk = [chapterInfo(d, i).desc, ...chapterSubs(d, i).flatMap(x => [x.t, x.desc, ...x.kids])].map(t => String(t || '').replace(/\s+/g, ' ').trim()).filter(Boolean).join('; ').slice(0, 1200);
@@ -2892,10 +2906,30 @@ window.addEventListener('DOMContentLoaded', () => {
     const picked = [...new Set((reply.trim().split('\n')[0].match(/\d+/g) || []).map(Number))].filter(n => n >= 1 && n <= list.length).slice(0, 3);
     const added = picked.map(n => journalRef(list[n - 1]));
     refsOf(d).push(...added);
-    setChapterInfo(d, i, {extRefs: added.map(r => r.id)});
+    const at = d.bookChapters.findIndex((t, k) => chapKey(d, k) === key);
+    if (at >= 0) setChapterInfo(d, at, {extRefs: added.map(r => r.id)});
     if (added.length) { syncFront(d); paintRefs(); }
     remember();
     return added.map(r => r.id);
+  }
+  // "Otomatis" ticked: the search runs now and what it finds joins this chapter's reading sources
+  async function seekOutsideSources(d, i) {
+    const busyKey = d.id + ':' + i, key = chapKey(d, i);
+    if (chapterSeeking.has(busyKey)) return;
+    const holder = teamHolder(d, i); if (holder) { teamHeldNote(holder); return; }
+    const tick = () => document.querySelectorAll('#book-chapters .chap-item')[i]?.querySelector('.chap-ext input');
+    chapterSeeking.add(busyKey); if (tick()) tick().disabled = true; paintChapterRows();
+    try {
+      const c = await caps(); if (c.paywall && !c.entitlements?.includes('ai')) { location.href = '/harga'; return; }
+      const ids = await findExternalLit(d, i);
+      const at = d.bookChapters.findIndex((t, k) => chapKey(d, k) === key);      // the chapter may have moved while the AI worked
+      if (at < 0 || currentDraftId !== d.id) return;
+      if (!ids.length) { chapterExtNote.set(d.id + ':' + at, L('nothing related found', 'tidak ada literatur luar yang relevan')); return; }
+      refreshChapterSources();
+      keepChapterSources(d, at, new Set([...chapterLitChosen(d, at, chapLitList), ...ids.map(id => 'r:' + id)]));
+    } catch (e) {
+      chapterExtNote.set(busyKey, L('literature search failed', 'pencarian literatur gagal')); failed('#draft-status', e);
+    } finally { chapterSeeking.delete(busyKey); if (tick()) tick().disabled = false; paintChapterRows(); }
   }
   async function generateBookChapter(i, button, opts = {}) {
     const d = currentDraft(), allRefPack = d ? refsPayload(d) : [];
@@ -3027,10 +3061,10 @@ window.addEventListener('DOMContentLoaded', () => {
       const sec = busy ? Math.round((Date.now() - chapterBusy.get(d.id + ':' + i)) / 1000) : 0;
       row.classList.toggle('is-writing', busy);
       const ready = !busy && !failedRow && !queued && chapterHasText(d, i);
-      state.className = 'chap-state' + (busy ? ' working' : failedRow ? ' bad' : queued ? ' queued' : ready ? ' done' : '');
-      const seeking = busy && chapterSeeking.has(d.id + ':' + i);
+      const seeking = chapterSeeking.has(d.id + ':' + i);
+      state.className = 'chap-state' + (busy || seeking ? ' working' : failedRow ? ' bad' : queued ? ' queued' : ready ? ' done' : '');
       const note = row.closest('.chap-item')?.querySelector(':scope > .chap-foot > .chap-ext-note'); if (note) note.textContent = chapterExtNote.get(d.id + ':' + i) || '';
-      state.textContent = seeking ? L(`Looking for literature… ${sec}s`, `Mencari literatur… ${sec} dtk`) : busy ? L(`Writing… ${sec}s`, `Menulis… ${sec} dtk`) + (sec >= 25 ? L(' · queued, keep this page open', ' · antre, biarkan halaman terbuka') : '')
+      state.textContent = seeking ? L('Looking for literature…', 'Mencari literatur…') : busy ? L(`Writing… ${sec}s`, `Menulis… ${sec} dtk`) + (sec >= 25 ? L(' · queued, keep this page open', ' · antre, biarkan halaman terbuka') : '')
         : failedRow ? L('Failed, try again', 'Gagal, coba lagi') : queued ? L('Waiting its turn', 'Menunggu giliran') : ready ? (window.MF_BOOK_MODE ? L('Done', 'Selesai') : L('✓ Done', '✓ Selesai')) : '';
       const gen = row._gen || row.querySelector('.chap-gen'); if (gen) gen.disabled = busy;
       if (window.MF_BOOK_MODE) paintChapterWriting(d, i, row.closest('.chap-item'), busy);
@@ -4292,7 +4326,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (!tag) { tag = tel('span', 'chap-who'); item.prepend(tag); }
         tag.textContent = p.name + L(' is editing', ' sedang mengedit');
       } else tag?.remove();
-      for (const b of item.querySelectorAll('.chap-gen, .chap-edit, .chap-del')) {
+      for (const b of item.querySelectorAll('.chap-gen, .chap-edit, .chap-del, .chap-tags .cm-untag')) {
         if (p) { b.disabled = true; b.dataset.held = '1'; } else if (b.dataset.held) { b.disabled = false; delete b.dataset.held; }
       }
       const drag = item.querySelector('.book-drag'); if (drag) drag.draggable = !p;
