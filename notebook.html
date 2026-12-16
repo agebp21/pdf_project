@@ -648,7 +648,7 @@
   .chap-tags li>.cm-tag{flex:none;font:600 11px 'Plus Jakarta Sans',sans-serif;color:#57534E}.chap-tags li>.cm-tag:last-child,.chap-tags li>.cm-name:last-child{margin-right:8px}
   /* the × on a source tag is quiet and small, so it is not hit by accident (owner, 16 Dec 2026) */
   html.book-mode .book-tools .chap-foot .chap-tags button.cm-untag{flex:none;display:grid;place-items:center;width:20px;height:20px;min-height:0;margin:0 3px 0 -3px;padding:0;border:0;background:transparent;color:#A8A29E;font-size:15px;line-height:1;cursor:pointer;position:relative;top:-2px}
-  html.book-mode .book-tools .chap-foot .chap-tags button.cm-untag:hover:not(:disabled){color:#B42318}
+  html.book-mode .book-tools .chap-foot .chap-tags button.cm-untag:is(:hover,:active):not(:disabled){color:#FF5C28}
   .book-mode .book-chapter .chap-lit{display:none!important}      /* the sources are chosen inside the chapter's popup now */
   @media(max-width:560px){.chap-foot{margin-left:0}.chap-item .chap-sum{padding-left:0}}
   /* a chapter being written: its outline with grey lines where the text will be */
