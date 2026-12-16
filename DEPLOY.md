@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **779eedf LIVE (16 Des 2026)**: Buat Buku "Literatur luar": pencarian lan pilihan artikel nganggo pokok bahasan, sub bab, lan poin bab (dudu judul tok). node 59/59, sha256 beda 0, tes sub bab ing live lulus (AI tiruan); AI asli durung dites. Mung notebook.html. Backup /root/pdf_project-code-backup-20261216-123357.tgz.
 - **8bfd64a LIVE (16 Des 2026)**: Buat Buku: centhang "Literatur luar" ing saben kertu bab. Nalika Generate, AI nggawe kata kunci, golek artikel jurnal (DOAJ/Crossref), milih paling akeh 3 sing relate, mlebu Referensi lan dikutip; dienggo maneh tanpa golek ulang. +2 panggilan /api/ask sepisan per bab. node 59/59, tes browser ing live lulus (AI tiruan, jurnal asli); AI asli durung dites. Mung notebook.html. Backup /root/pdf_project-code-backup-20261216-113609.tgz.
 - **6ab390c LIVE (15 Des 2026)**: Edit PDF: tombol gambar kaya Buat Buku (kiri/tengah/kanan/selebar kaca, cilik/gedhe, munggah/mudhun); gambar tengah lan selebar kaca ora ana teks ing sisihe (ing editor lan ekspor PDF). node 59/59, sha256 beda 0, tes gambar ing live lulus (Python ora owah). Backup /root/pdf_project-code-backup-20261215-230027.tgz.
 - **2da9925 LIVE (15 Des 2026)**: Buat Buku: kabeh tombol dicilikke lan disamakake 28px (pensil/Generate/× ing baris bab, baris sub bab, tombol ndhuwur/ngisor, toolbar, popup). Mung CSS notebook.html; node 59/59, sha256 beda 0, ukuran tombol dicek ing live. Backup /root/pdf_project-code-backup-20261215-200826.tgz.
