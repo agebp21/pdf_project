@@ -634,7 +634,7 @@
   .book-mode .book-chapter span.chap-title{flex:1 1 0;min-width:0;padding:9px 0;font:600 14px/1.45 'Plus Jakarta Sans',sans-serif;color:#1C1917;overflow-wrap:anywhere;cursor:pointer}
   @media(max-width:600px){.book-mode .book-chapter span.chap-title{flex-basis:calc(100% - 60px)}}
   html.book-mode .book-tools .book-chapter .chap-edit,html.book-mode .book-tools .book-chapter .chap-del{flex:none;width:28px;height:28px;padding:0;display:grid;place-items:center;border-radius:999px;font-size:15px;line-height:1}
-  html.book-mode .book-tools .book-chapter .chap-gen{flex:none;white-space:nowrap;height:28px;padding:0 14px;font-size:12px;display:inline-grid;place-items:center;line-height:1}
+  html.book-mode .book-tools .chap-item .chap-gen{flex:none;white-space:nowrap;height:28px;padding:0 14px;font-size:12px;display:inline-grid;place-items:center;line-height:1}
   .chap-foot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:0 0 0 54px}
   .chap-foot>.chap-state{font:700 12px/1.4 'Plus Jakarta Sans',sans-serif;color:#15803D}
   .chap-foot>.chap-state:empty,.chap-ext-note:empty{display:none}
@@ -729,8 +729,8 @@
   html.book-mode :is(.workspace,.mfd-card,.team-dlg) button:not(#_):not(.book-open):not(.side-acct-row):not(.phase-step):not(.ed-bar button):not(.cm-untag),html.book-mode .chap-panel select.cm-pick:not(#_){background:#1E5A36!important;border-color:#1E5A36!important;color:#fff!important;box-shadow:none!important}
   html.book-mode :is(.workspace,.mfd-card,.team-dlg) button:not(#_):not(.book-open):not(.side-acct-row):not(.phase-step):not(.ed-bar button):not(.cm-untag):is(:hover,:active):not(:disabled),html.book-mode .chap-panel select.cm-pick:not(#_):is(:hover,:active){background:#FF5C28!important;border-color:#FF5C28!important;color:#fff!important}
   /* a chapter's own button: green, orange once the chapter is written (owner, 17 Dec 2026). The sub-chapter and point buttons stay as they are. */
-  html.book-mode .book-tools .book-chapter button.chap-gen.again:not(#_):not(#_){background:#FF5C28!important;border-color:#FF5C28!important;color:#fff!important}
-  html.book-mode .book-tools .book-chapter button.chap-gen.again:not(#_):not(#_):is(:hover,:active):not(:disabled){background:#E04E1F!important;border-color:#E04E1F!important}
+  html.book-mode .book-tools .chap-item button.chap-gen.again:not(#_):not(#_){background:#FF5C28!important;border-color:#FF5C28!important;color:#fff!important}
+  html.book-mode .book-tools .chap-item button.chap-gen.again:not(#_):not(#_):is(:hover,:active):not(:disabled){background:#E04E1F!important;border-color:#E04E1F!important}
   html.book-mode .workspace .draft-view button:not(#_)[aria-pressed="true"]:not(:hover):not(:active){background:#fff!important;color:#1E5A36!important;box-shadow:inset 0 0 0 2px #1E5A36!important}      /* the open tab */
   .book-mode .chap-panel select.cm-pick option{background:#fff;color:#0D0D0D}
   .book-mode .book-tools .f2-actions #book-write-all{padding:13px 24px;font:600 14px 'Plus Jakarta Sans',sans-serif}
@@ -3092,13 +3092,15 @@ window.addEventListener('DOMContentLoaded', () => {
       const seeking = chapterSeeking.has(d.id + ':' + i);
       state.className = 'chap-state' + (busy || seeking ? ' working' : failedRow ? ' bad' : queued ? ' queued' : ready ? ' done' : '');
       const note = row.closest('.chap-item')?.querySelector(':scope > .chap-foot > .chap-ext-note'); if (note) note.textContent = chapterExtNote.get(d.id + ':' + i) || '';
-      // Buat Buku, a written chapter: its button turns orange, and while the card is being edited it says "Rewrite" instead of the "Done" line (owner, 17 Dec 2026)
+      // Buat Buku, a written chapter: its button turns orange, and while the card is being edited it says "Rewrite" and takes the place of "Done", beside the source tags (owner, 17 Dec 2026)
       const again = window.MF_BOOK_MODE && ready, rewrite = again && isChapOpen(d, i);
       state.textContent = seeking ? L('Looking for literature…', 'Mencari literatur…') : busy ? L(`Writing… ${sec}s`, `Menulis… ${sec} dtk`) + (sec >= 25 ? L(' · queued, keep this page open', ' · antre, biarkan halaman terbuka') : '')
         : failedRow ? L('Failed, try again', 'Gagal, coba lagi') : queued ? L('Waiting its turn', 'Menunggu giliran') : ready && !rewrite ? (window.MF_BOOK_MODE ? L('Done', 'Selesai') : L('✓ Done', '✓ Selesai')) : '';
       const gen = row._gen || row.querySelector('.chap-gen'); if (gen) gen.disabled = busy || seeking;      // not while "Otomatis" is still searching: it would search (and charge) twice
       if (gen && window.MF_BOOK_MODE) {
         gen.classList.toggle('again', again);
+        if (rewrite) { if (gen.parentElement !== state.parentElement) state.before(gen); }      // moved only on a change, so it keeps the focus
+        else if (gen.parentElement !== row) row.querySelector('.chap-del')?.before(gen);
         const label = rewrite ? L('Rewrite', 'Tulis ulang') : 'Generate';
         if (gen.textContent !== label) {      // only on a change: the row is repainted every second while another chapter is written
           gen.textContent = label;
