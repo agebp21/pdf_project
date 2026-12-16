@@ -6,6 +6,7 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **b657927 LIVE (16 Des 2026)**: Buat Buku: × ing tag sumber bacaan dadi oranye pas hover lan dipencet (sakdurunge abang). node 59/59, sha256 beda 0, warna dicek ing live (AI lan jurnal tiruan). Mung notebook.html. Backup /root/pdf_project-code-backup-20261216-213945.tgz.
 - **d980e41 LIVE (16 Des 2026)**: Buat Buku: × ing tag sumber bacaan dicilikke lan diabu-abu (tanpa kothak ijo; abang mung pas hover) ben ora kepencet. node 59/59, sha256 beda 0, dicek ing live. Mung notebook.html. Backup /root/pdf_project-code-backup-20261216-160937.tgz.
 - **3343b88 LIVE (16 Des 2026)**: Buat Buku: label 'teks lengkap' dicopot saka tag sumber bacaan lan pilihan "+ Add" ('abstrak'/'unggahan' tetep). node 59/59, sha256 beda 0, tag dicek ing lokal. Mung notebook.html. Backup /root/pdf_project-code-backup-20261216-155106.tgz.
 - **edb8568 LIVE (16 Des 2026)**: Buat Buku: sumber bacaan sing dipilih dadi tag ing kertu bab (sandhing "Selesai"); dropdown "+ Add" pindhah ing baris "Yang dibahas", diterusake centhang "Otomatis" (ganti "Literatur luar"): dicenthang langsung golek artikel jurnal sing relate lan nambahake. node 59/59, sha256 beda 0, tes ing live lulus (AI lan jurnal tiruan); AI asli durung dites. Mung notebook.html. Backup /root/pdf_project-code-backup-20261216-154655.tgz.
