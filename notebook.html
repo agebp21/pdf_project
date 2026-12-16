@@ -840,7 +840,7 @@
   .draft-text:focus{border-color:#FF5C28}
   /* Edit teks like a word processor (owner, 4 Dec 2026) */
   .draft-text p{margin:0 0 .9em}.draft-text h2{font-size:1.3em;font-weight:800;margin:1.3em 0 .55em;color:#1A3C34}.draft-text h2:first-child{margin-top:0}
-  .draft-text h3.sh{text-align:left;padding-left:2.36em;text-indent:-2.36em}.draft-text h3.sh>.sn{display:inline-block;width:2.36em;text-indent:0}.draft-text h4.sh{text-align:left;margin-left:2.6em;padding-left:3em;text-indent:-3em}.draft-text h4.sh>.sn{display:inline-block;width:3em;text-indent:0}.draft-text .in1{margin-left:2.6em}.draft-text .in2{margin-left:5.6em}
+  .draft-text h3.sh{display:table;width:100%;text-align:left}.draft-text h3.sh>.sn{display:table-cell;width:2.35em;padding-right:.3em}.draft-text h4.sh{display:table;width:calc(100% - 2.97em);text-align:left;margin-left:2.97em}.draft-text h4.sh>.sn{display:table-cell;width:3.35em;padding-right:.4em}.draft-text .in1{margin-left:2.97em}.draft-text .in2{margin-left:6.72em}
   .draft-text h3{font-size:1.1em;font-weight:800;margin:1.1em 0 .45em}.draft-text h4{font-size:1em;font-weight:800;margin:1em 0 .4em}.draft-text ul,.draft-text ol{margin:0 0 .9em;padding-left:1.6em}.draft-text li{margin:.15em 0}
   .draft-text blockquote{margin:0 0 .9em;padding:.1em 0 .1em 1em;border-left:3px solid #D6D3D1;color:#44403C;font-style:italic}
   .draft-text .ed-media{display:inline-block;margin:0 0 .9em;padding:6px 12px;border:1px dashed #A8A29E;border-radius:10px;background:#FAF7F0;color:#57534E;font-size:13px;user-select:none}
@@ -1245,8 +1245,6 @@
   html #draft-text.ed-paged p{margin:0 0 1em}
   html #draft-text.ed-paged h3{font-size:1.12em;margin:1em 0 .45em}
   html #draft-text.ed-paged h4{font-size:1em;margin:.9em 0 .4em}
-  html #draft-text.ed-paged h3.sh{padding-left:2.32em;text-indent:-2.32em}
-  html #draft-text.ed-paged h3.sh>.sn{width:2.32em}
   html #draft-text.ed-paged :is(ul,ol,blockquote){margin-top:0;margin-bottom:1em}
   html #draft-text.ed-paged li{margin:.2em 0}
   html #draft-text .ed-fig{display:block;margin:0;padding:0;border:0;background:none;font-size:inherit;color:inherit;cursor:pointer}
@@ -3513,7 +3511,7 @@ window.addEventListener('DOMContentLoaded', () => {
     return '';
   }
   const MD_CSS = 'h3{font-size:1.12em;font-weight:800;margin:1em 0 .45em;break-after:avoid}h4{font-size:1em;font-weight:800;margin:.9em 0 .4em;break-after:avoid}ul,ol{margin:0 0 1em;padding-left:1.6em}li{margin:.2em 0}'
-    + 'h3.sh{text-align:left;padding-left:2.32em;text-indent:-2.32em}h3.sh>.sn{display:inline-block;width:2.32em;text-indent:0}h4.sh{text-align:left;margin-left:2.6em;padding-left:3em;text-indent:-3em}h4.sh>.sn{display:inline-block;width:3em;text-indent:0}.in1{margin-left:2.6em}.in2{margin-left:5.6em}ul.in1,ol.in1{margin-left:2.6em}ul.in2,ol.in2{margin-left:5.6em}'
+    + 'h3.sh{display:table;width:100%;text-align:left}h3.sh>.sn{display:table-cell;width:2.35em;padding-right:.3em}h4.sh{display:table;width:calc(100% - 2.97em);text-align:left;margin-left:2.97em}h4.sh>.sn{display:table-cell;width:3.35em;padding-right:.4em}.in1{margin-left:2.97em}.in2{margin-left:6.72em}ul.in1,ol.in1{margin-left:2.97em}ul.in2,ol.in2{margin-left:6.72em}'
     + 'blockquote{margin:0 0 1em;padding:.15em 0 .15em 1em;border-left:3px solid #D6D3D1;color:#44403C;font-style:italic}';
   // ---- Edit teks: the text shown with its formatting, read back into marks ----
   const escAttr = t => escHtml(t).replace(/"/g, '&quot;');
