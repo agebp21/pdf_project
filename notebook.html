@@ -711,7 +711,9 @@
   .chap-more .cm-head{align-items:flex-start}.chap-more .cm-head>.cm-label{flex:none;line-height:28px}.chap-more .cm-head>.cm-src{flex:1;justify-content:flex-end}
   .chap-more .cm-head .cm-tags li{min-height:28px;max-width:min(340px,100%);padding:0 0 0 10px}
   .book-mode .book-tools .chap-panel .cm-head select.cm-pick{width:88px;height:28px;padding:0 8px;font-size:12px}
-  @media(max-width:560px){.chap-more .cm-head{flex-wrap:wrap}.chap-more .cm-head>.cm-src{order:1;flex-basis:100%;justify-content:flex-start}}
+  .chap-more .cm-src>.cm-pages{display:inline-flex;align-items:center;gap:6px;margin-left:8px}
+  .book-mode .book-tools .chap-panel .cm-src input.cm-n{width:76px;height:28px;min-height:0;padding:0 8px;font-size:12px}
+  @media(max-width:560px){.chap-more .cm-head{flex-wrap:wrap}.chap-more .cm-head>.cm-src{order:1;flex-basis:100%;justify-content:flex-start}.chap-more .cm-src>.cm-pages{margin-left:0}}
   .cp-foot{display:flex;align-items:center;justify-content:flex-end;gap:12px}
   .cmd-msg{flex:1;min-width:0;margin:0;font:600 12.5px/1.4 'Plus Jakarta Sans',sans-serif;color:#15803D}
   .cmd-msg.error{color:#B42318}.cmd-msg .upgrade-link{color:#C2410C}
@@ -1633,7 +1635,7 @@ window.addEventListener('DOMContentLoaded', () => {
   // whichever one is currently shown in the viewer — always the same object as its entry in
   // `sources`, so code that reads/writes `doc.xxx` keeps working unchanged for the open source.
   let sources = [];          // [{id, name, blob, pages, text: {page: [lines]}, lang, chapters, highlights, translations, ocrDone, ocred, active}]
-  let doc = null, openId = null, nextId = 1;
+  let doc = null, openId = null, nextId = Date.now();      // a file's number is its time: two tabs never give two files the same one
   let drafts = [], currentDraftId = null;
   let selectedDraftText = '';
   let notebookTitle = '';
@@ -2189,32 +2191,41 @@ window.addEventListener('DOMContentLoaded', () => {
     };
     // browsers without field-sizing (Firefox): the box is grown by hand
     const fitText = el => { if (CSS.supports('field-sizing', 'content')) return; el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; };
-    // "Generate" under a sub-chapter's title: the AI words what it covers, from what is typed there if anything (owner, 10 Dec 2026)
-    const suggestDesc = async (input, button) => {
-      const key = chapKey(d, i), idea = cleanTitle(input.value), parent = cleanTitle(input.closest('li').querySelector('.cm-sub').value);
-      if (!parent && !idea) { status('#draft-status', L('Write the sub-chapter title first.', 'Isi judul sub bab dulu.'), true); return; }
+    // "Generate" on a row: the AI words that sub-chapter or point, from what is typed there if anything (owner, 10 Dec 2026)
+    const suggestRow = async (input, button) => {
+      const key = chapKey(d, i), idea = cleanTitle(input.value), kid = input.classList.contains('cm-kid'), about2 = input.classList.contains('cm-subdesc');
+      const parent = kid ? cleanTitle(input.closest('.cm-kids').parentElement.querySelector('.cm-sub').value) : about2 ? cleanTitle(input.closest('li').querySelector('.cm-sub').value) : '';
+      if (about2 && !parent && !idea) { status('#draft-status', L('Write the sub-chapter title first.', 'Isi judul sub bab dulu.'), true); return; }
+      const others = about2 ? [] : [...(kid ? input.closest('.cm-kids') : subsList).querySelectorAll(kid ? '.cm-kid' : '.cm-sub')].filter(x => x !== input).map(x => cleanTitle(x.value)).filter(Boolean);
       button.disabled = true; button.classList.add('working');
       status('#draft-status', L('Writing a suggestion…', 'Menyusun usulan…'));
       try {
         const c = await caps(); if (c.paywall && !c.entitlements?.includes('ai')) { location.href = '/harga'; return; }
         const desc = (chapterInfo(d, i).desc || '').trim();
         const about = `bab ke-${i + 1} "${d.bookChapters[i]}" pada ${kindWord(d)} berjudul "${d.title}". ` + (desc ? `Yang dibahas bab ini: ${desc} ` : '')
-          + (idea ? `Ide penulis: "${idea}". Ikuti maksudnya dan perjelas. ` : '');
-        const r = await post('/api/ask', {createFromPrompt: 'section', prompt: (d.prompt || d.title || d.bookChapters[i]).padEnd(8, '.'),
-          question: `Tulis deskripsi singkat tentang yang dibahas sub bab "${parent}" di ${about}Satu atau dua kalimat, paling banyak 35 kata. Hanya deskripsinya, tanpa judul, tanpa nomor dan tanpa tanda kutip.${HUMAN_VOICE}`,
+          + (others.length ? `Sudah ada: ${others.join('; ')}. Jangan mengulang itu. ` : '') + (idea ? `Ide penulis: "${idea}". Ikuti maksudnya dan perjelas. ` : '');
+        const r = await post('/api/ask', {createFromPrompt: kid || about2 ? 'section' : 'outline', prompt: (d.prompt || d.title || d.bookChapters[i]).padEnd(8, '.'),
+          question: about2 ? `Tulis deskripsi singkat tentang yang dibahas sub bab "${parent}" di ${about}Satu atau dua kalimat, paling banyak 35 kata. Hanya deskripsinya, tanpa judul, tanpa nomor dan tanpa tanda kutip.${HUMAN_VOICE}`
+            : kid ? `Tulis SATU pokok pembahasan ${parent ? `untuk sub bab "${parent}" di ` : 'untuk '}${about}Satu kalimat, 12 sampai 25 kata. Hanya kalimat itu, tanpa nomor dan tanpa tanda kutip.${HUMAN_VOICE}`
+            : `Buat SATU judul sub bab untuk ${about}Paling banyak 10 kata. Hasilkan tepat 1 judul.`,
           title: d.title, language: d.bookLanguage});
-        const text = cleanTitle(String(r.answer || '').replace(/^\s*(?:[-*•#]+\s*|\d+(?:\.\d+)+\.?\s+|\d+[.)]\s+)/, '').replace(/^["“]+|["”]+$/g, '').replace(/\*\*/g, ''));
+        const first = about2 ? String(r.answer || '') : kid ? String(r.answer || '').split(/\r?\n/).find(line => line.trim()) || '' : outlineTitles(r.answer, 1)[0] || '';
+        const text = cleanTitle(first.replace(/^\s*(?:[-*•#]+\s*|\d+(?:\.\d+)+\.?\s+|\d+[.)]\s+)/, '').replace(/^["“]+|["”]+$/g, '').replace(/\*\*/g, ''));
         if (!text) throw Error(L('The AI gave no suggestion. Try again.', 'AI belum memberi usulan. Coba lagi.'));
         const at = d.bookChapters.findIndex((t, k) => chapKey(d, k) === key);
         if (at < 0 || currentDraftId !== d.id) return;
         if (input.isConnected) { input.value = text; input.dispatchEvent(new Event('input')); status('#draft-status', ''); return; }
         // the panel was closed while the AI worked: the suggestion goes into the saved details
-        const subs = chapterSubs(d, at), own = subs.find(x => x.t === parent);
-        if (own) { own.desc = text; setChapterInfo(d, at, {subs}); remember(); renderBookChapters(); }
+        const subs = chapterSubs(d, at), list = kid ? subs.find(x => x.t === parent)?.kids : subs;
+        if (about2) { const own = subs.find(x => x.t === parent); if (own) { own.desc = text; setChapterInfo(d, at, {subs}); remember(); renderBookChapters(); } return; }
+        if (!list) return;
+        const k = idea ? list.findIndex(x => (kid ? x : x.t) === idea) : -1;
+        if (k >= 0) { if (kid) list[k] = text; else list[k].t = text; } else if (list.length < (kid ? 10 : 12)) list.push(kid ? text : {t: text, kids: []});
+        setChapterInfo(d, at, {subs}); remember(); renderBookChapters();
       } catch (e) { failed('#draft-status', e); }
       finally { button.disabled = false; button.classList.remove('working'); }
     };
-    // one row: number, title, remove (no Generate on titles and points: owner, 16 Dec 2026); Enter adds the next row of the same level
+    // one row: number, title, Generate, remove; Enter adds the next row of the same level
     const subRow = (cls, value, name, next, remove, extra) => {
       const row = document.createElement('div'), num = document.createElement('span'), input = document.createElement('textarea'), del = document.createElement('button');
       row.className = 'cm-row'; num.className = 'cm-num';
@@ -2224,7 +2235,9 @@ window.addEventListener('DOMContentLoaded', () => {
       input.addEventListener('input', () => { keepSubs(); fitText(input); });
       input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (input.value.trim()) next(); } });
       del.addEventListener('click', remove);
-      row.append(num, input, ...(extra ? [extra] : []), del);
+      const gen = Object.assign(document.createElement('button'), {type: 'button', className: 'cm-ai cm-row-gen', textContent: 'Generate'});
+      gen.setAttribute('aria-label', 'Generate ' + name.toLowerCase()); gen.addEventListener('click', () => suggestRow(input, gen));
+      row.append(num, input, gen, ...(extra ? [extra] : []), del);
       requestAnimationFrame(() => fitText(input));
       return {row, input};
     };
@@ -2243,7 +2256,7 @@ window.addEventListener('DOMContentLoaded', () => {
       row.className = 'cm-row cm-about'; input.className = 'field cm-subdesc'; input.rows = 2; input.maxLength = 600; input.value = value; input.placeholder = name; input.setAttribute('aria-label', name);
       input.addEventListener('input', () => { keepSubs(); fitText(input); });
       const gen = Object.assign(document.createElement('button'), {type: 'button', className: 'cm-ai cm-row-gen', textContent: 'Generate'});
-      gen.setAttribute('aria-label', L('Generate the description', 'Generate deskripsi sub bab')); gen.addEventListener('click', () => suggestDesc(input, gen));
+      gen.setAttribute('aria-label', L('Generate the description', 'Generate deskripsi sub bab')); gen.addEventListener('click', () => suggestRow(input, gen));
       row.append(input, gen);
       requestAnimationFrame(() => fitText(input));
       return row;
@@ -2282,6 +2295,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (tick.checked) seekOutsideSources(d, i); else paintChapterRows();
       });
       ext.append(tick, L('Auto', 'Otomatis')); pick.after(ext);
+      ext.after(q('.cm-pages'));      // "Jumlah paragraf" beside the literature dropdown (owner, 16 Dec 2026)
     } else if (!chapLitList.length) note.textContent = L('No reading sources yet. Add them under "Reading sources" at the top.', 'Belum ada sumber bacaan. Tambahkan di "Sumber bacaan" di bagian atas.');
     return box;
   }
@@ -2434,13 +2448,13 @@ window.addEventListener('DOMContentLoaded', () => {
         toggleChapter(d, i);
       });
       item.addEventListener('keydown', e => { if (e.key === 'Escape' && open) { e.preventDefault(); toggleChapter(d, i); } });
-      row.append(drag, number, input, ...(window.MF_BOOK_MODE ? [more, remove] : [more, enhance, stateEl, lit, up, down, generate, remove]));      // Buat Buku has no per-chapter Generate (owner, 16 Dec 2026)
+      row.append(drag, number, input, ...(window.MF_BOOK_MODE ? [more, generate, remove] : [more, enhance, stateEl, lit, up, down, generate, remove]));      // Buat Buku: the card's Generate writes the chapter with its sub-chapters (owner, 16 Dec 2026)
       let foot = null;
       if (window.MF_BOOK_MODE) {      // under the card head: what is happening to the chapter, and the reading sources it uses, as tags (owner, 16 Dec 2026)
         foot = Object.assign(document.createElement('div'), {className: 'chap-foot'});
         foot.append(stateEl, Object.assign(document.createElement('ul'), {className: 'chap-tags'}), Object.assign(document.createElement('span'), {className: 'chap-ext-note'}));
       }
-      item.append(row, ...(foot ? [foot] : []), sum, ...(open ? [chapterPanel(d, i)] : [])); item.classList.toggle('open', open); list.append(item); paintChapterSources(d, i, item);      // Buat Buku: edit and delete are all the card head has
+      item.append(row, ...(foot ? [foot] : []), sum, ...(open ? [chapterPanel(d, i)] : [])); item.classList.toggle('open', open); list.append(item); paintChapterSources(d, i, item);      // Buat Buku: edit, write and delete are all the card head has
     });
     paintChapterBits();
     paintChapterRows();
@@ -2880,12 +2894,13 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   // "Literatur luar" (owner, 16 Dec 2026: a beginner short of literature): AI words the search, the journal search (DOAJ / Crossref,
   // real articles with links) answers, AI keeps only the related ones; they join Referensi and this chapter's literature.
-  // Once found for a chapter they are used again, not searched again, while they stay in Referensi.
+  // Only what is not in the writer's list yet, neither a reference nor an uploaded file (owner, 16 Dec 2026: "di luar yang ada di dropdown").
   const chapterSeeking = new Set(), chapterExtNote = new Map();
   async function findExternalLit(d, i) {
-    const kept = (chapterInfo(d, i).extRefs || []).filter(id => refsOf(d).some(r => r.id === id));
-    if (kept.length) return kept;
     const key = chapKey(d, i);      // the chapter may move while the AI works
+    const plain = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const uploaded = [...bookActives(d, []), ...refsOf(d).map(refSource).filter(Boolean)].map(s => plain(s.name + ' ' + allText(s).slice(0, 3000)));      // an article's own PDF names it on page 1
+    const owned = a => plain(a.title).length > 20 && uploaded.some(t => t.includes(plain(a.title)));
     const theme = (d.prompt || '').trim().length >= 8 ? d.prompt : `Karya berjudul ${d.title}`;
     // what is really discussed: the chapter's description and its sub-chapters with their points (owner, 16 Dec 2026: "relevan karo sing dibahas")
     const talk = [chapterInfo(d, i).desc, ...chapterSubs(d, i).flatMap(x => [x.t, x.desc, ...x.kids])].map(t => String(t || '').replace(/\s+/g, ' ').trim()).filter(Boolean).join('; ').slice(0, 1200);
@@ -2898,7 +2913,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const found = [], seen = new Set(), same = (a, b) => (a.doi && a.doi === b.doi) || String(a.title || '').toLowerCase() === String(b.title || '').toLowerCase();
     for (let k = 0; k < 10; k++) for (const l of lists) {      // turn by turn, so every keyword gets a say
       const a = l.status === 'fulfilled' && l.value[k];
-      if (!a || !a.title || String(a.abstract || '').split(/\s+/).length < 40 || found.some(x => same(x, a)) || refsOf(d).some(x => same(x, a))) continue;
+      if (!a || !a.title || String(a.abstract || '').split(/\s+/).length < 40 || found.some(x => same(x, a)) || refsOf(d).some(x => same(x, a)) || owned(a)) continue;
       found.push(a);
     }
     const list = found.slice(0, 16);
@@ -2909,7 +2924,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const added = picked.map(n => journalRef(list[n - 1]));
     refsOf(d).push(...added);
     const at = d.bookChapters.findIndex((t, k) => chapKey(d, k) === key);
-    if (at >= 0) setChapterInfo(d, at, {extRefs: added.map(r => r.id)});
+    if (at >= 0) setChapterInfo(d, at, {extRefs: [...added.map(r => r.id), ...(chapterInfo(d, at).extRefs || [])].slice(0, 8)});      // that the chapter has searched, for Generate
     if (added.length) { syncFront(d); paintRefs(); }
     remember();
     return added.map(r => r.id);
@@ -2964,7 +2979,8 @@ window.addEventListener('DOMContentLoaded', () => {
     try {
       const c = await caps(); if (c.paywall && !c.entitlements?.includes('ai')) { location.href = '/harga'; return; }
       chapterExtNote.delete(busyKey);
-      if (window.MF_BOOK_MODE && chapterInfo(d, i).ext) {
+      // searched only when "Otomatis" has nothing yet: what it found is already among the tags, and one the writer removed stays removed
+      if (window.MF_BOOK_MODE && chapterInfo(d, i).ext && !(chapterInfo(d, i).extRefs || []).some(id => refsOf(d).some(r => r.id === id))) {
         chapterSeeking.add(busyKey); paintChapterRows();
         try {
           const ids = await findExternalLit(d, i);
@@ -3068,7 +3084,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const note = row.closest('.chap-item')?.querySelector(':scope > .chap-foot > .chap-ext-note'); if (note) note.textContent = chapterExtNote.get(d.id + ':' + i) || '';
       state.textContent = seeking ? L('Looking for literature…', 'Mencari literatur…') : busy ? L(`Writing… ${sec}s`, `Menulis… ${sec} dtk`) + (sec >= 25 ? L(' · queued, keep this page open', ' · antre, biarkan halaman terbuka') : '')
         : failedRow ? L('Failed, try again', 'Gagal, coba lagi') : queued ? L('Waiting its turn', 'Menunggu giliran') : ready ? (window.MF_BOOK_MODE ? L('Done', 'Selesai') : L('✓ Done', '✓ Selesai')) : '';
-      const gen = row._gen || row.querySelector('.chap-gen'); if (gen) gen.disabled = busy;
+      const gen = row._gen || row.querySelector('.chap-gen'); if (gen) gen.disabled = busy || seeking;      // not while "Otomatis" is still searching: it would search (and charge) twice
       if (window.MF_BOOK_MODE) paintChapterWriting(d, i, row.closest('.chap-item'), busy);
     });
     paintPhases();
@@ -7259,8 +7275,65 @@ window.addEventListener('DOMContentLoaded', () => {
     } finally { db.close(); }
   }
   let saveTimer = 0;
-  function remember() { if (!teamQuiet) teamQueue(); clearTimeout(saveTimer); saveTimer = setTimeout(saveSession, 600); if (draftView === 'pages' && !$('#draft-pages').hidden) schedulePages(); else if (draftView === 'text') scheduleEdPages(); }
+  function remember() { if (!teamQuiet) teamQueue(); clearTimeout(saveTimer); saveTimer = setTimeout(() => { saveTimer = 0; saveSession(); }, 600); if (draftView === 'pages' && !$('#draft-pages').hidden) schedulePages(); else if (draftView === 'text') scheduleEdPages(); }
   const bookKey = id => `book:${sessionOwner}:${id}`;
+  // Two tabs hold the same books, and each used to write its whole copy: a tab left open from before erased a book made in another
+  // one (a user's book was lost, owner 16 Dec 2026). A save now joins what is stored: a tab writes over only what it changed itself,
+  // and a book or file leaves only when a tab removed it on purpose (gone, goneFiles).
+  let base = {drafts: new Map(), files: new Set()}, seen = new Map(), restored = false;      // what this tab held at its last load or save, and what it saw stored
+  function joinStored(old, mine) {
+    const now = {drafts: new Map(mine.drafts.map(d => [d.id, JSON.stringify(d)])), files: new Set(mine.sources.map(s => s.id))};
+    const join = (list, stored, had, goneBefore, keepStored) => {
+      const gone = new Set(goneBefore || []), here = new Set(list.map(x => x.id)), there = new Map((stored || []).filter(x => x?.id).map(x => [x.id, x]));
+      for (const id of had.keys()) if (!here.has(id)) gone.add(id);      // removed in this tab
+      for (const id of here) if (!had.has(id)) gone.delete(id);      // made in this tab
+      const out = list.filter(x => !gone.has(x.id)).map(x => there.has(x.id) && keepStored(x) ? there.get(x.id) : x);
+      for (const [id, x] of there) if (!here.has(id) && !gone.has(id)) out.push(x);      // made in another tab
+      return [out, [...gone].slice(-300)];
+    };
+    const [books, gone] = join(mine.drafts, old?.drafts, base.drafts, old?.gone, d => base.drafts.get(d.id) === now.drafts.get(d.id));
+    const [files, goneFiles] = join(mine.sources, old?.sources, base.files, old?.goneFiles, () => false);
+    return {record: {...mine, drafts: books, sources: files, gone, goneFiles}, now};
+  }
+  const storedSource = s => ({id: s.id, name: s.name, blob: s.blob, pages: s.pages, text: s.text, originUrl: s.originUrl || '', chapters: s.chapters || [],
+    highlights: s.highlights || [], translations: s.translations || {}, ocrDone: !!s.ocrDone, ocred: s.ocred || 0, active: s.active !== false, bookOnly: !!s.bookOnly, status: ''});
+  const usableDraft = d => d && typeof d.id === 'string' && ['laporan','proposal','jurnal','artikel','buku','usulan'].includes(d.kind);
+  // coming back to this tab: what other tabs saved meanwhile is taken over, except what was changed here
+  async function catchUp() {
+    if (!restored || !sessionOwner || !currentNotebookId) return;
+    let saved;
+    try { saved = await sessionDo('readonly', st => st.get(bookKey(currentNotebookId))); } catch (e) { return; }
+    if (!Array.isArray(saved?.drafts)) return;
+    const gone = new Set(saved.gone || []), shown = currentDraftId;
+    let listed = false, opened = false, filed = false;
+    for (const s of saved.sources || []) if (s?.blob && s.text && !base.files.has(s.id) && !sources.some(x => x.id === s.id)) { sources.push(storedSource(s)); base.files.add(s.id); filed = true; }
+    for (const raw of saved.drafts.filter(usableDraft)) {
+      const mine = drafts.find(d => d.id === raw.id), json = JSON.stringify(raw);
+      // nothing new, changed here, or removed here and not saved yet
+      if (mine ? json === seen.get(raw.id) || JSON.stringify(mine) !== base.drafts.get(raw.id) : base.drafts.has(raw.id)) continue;
+      const theirs = cleanDraft(raw);
+      if (mine) { Object.keys(mine).forEach(k => delete mine[k]); Object.assign(mine, theirs); opened = opened || mine.id === shown; }      // the same object: what is running on it goes on
+      else drafts.push(theirs);
+      base.drafts.set(raw.id, JSON.stringify(mine || theirs)); seen.set(raw.id, json); listed = true;
+    }
+    if (drafts.some(d => gone.has(d.id) && base.drafts.has(d.id))) {
+      if (gone.has(shown)) opened = true;
+      drafts = drafts.filter(d => !(gone.has(d.id) && base.drafts.has(d.id))); listed = true;
+      if (!drafts.some(d => d.id === currentDraftId)) currentDraftId = drafts.find(inMode)?.id || null;
+    }
+    if (filed) { renderSources(); paintRefs(); }
+    if (!listed) return;
+    if (window.MF_BOOK_MODE && !drafts.some(inMode)) return newStructuredDraft('buku', 'nonfiksi', 'New e-book', 'E-book baru');
+    if (!opened && window.MF_BOOK_MODE) return renderBookList();
+    const view = draftView; renderDrafts();
+    if (view !== draftView && currentDraft()?.text.trim()) { draftView = view; paintDraftView(); }
+  }
+  let catchTimer = 0;
+  const catchSoon = () => { clearTimeout(catchTimer); catchTimer = setTimeout(catchUp, 400); };      // after the tab being left has saved
+  const saveNow = () => { if (!saveTimer) return; clearTimeout(saveTimer); saveTimer = 0; saveSession(); };
+  addEventListener('blur', saveNow);
+  addEventListener('focus', catchSoon);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); else catchSoon(); });
   function renderNotebookList() {
     const select = $('#notebook-switch');
     select.replaceChildren(...notebookIndex.map(item => Object.assign(document.createElement('option'),
@@ -7273,11 +7346,21 @@ window.addEventListener('DOMContentLoaded', () => {
       if (scopeKey) scopeStates[scopeKey] = {summary, asked: asked.slice()};
       const item = notebookIndex.find(x => x.id === currentNotebookId);
       if (item) { item.title = notebookTitle || L('New notebook', 'Notebook baru'); item.savedAt = Date.now(); }
-      await sessionDo('readwrite', st => { const req = st.put({
+      const key = bookKey(currentNotebookId), mine = {
         sources: sources.map(s => ({id: s.id, name: s.name, blob: s.blob, pages: s.pages, text: s.text, originUrl: s.originUrl || '', chapters: s.chapters || [], highlights: s.highlights || [],
           translations: s.translations || {}, ocrDone: !!s.ocrDone, ocred: s.ocred || 0, active: s.active !== false, bookOnly: bookOnly(s)})),
-        openId, notebookTitle, scopeKey, scopeStates, summary, quiz, cards, table, mindmap, infographic, asked, drafts, currentDraftId, work: window.NotebookWork ? NotebookWork.state() : null, savedAt: Date.now()}, bookKey(currentNotebookId));
-        st.put(notebookIndex, 'books:' + sessionOwner); st.put(currentNotebookId, 'current:' + sessionOwner); return req; });
+        openId, notebookTitle, scopeKey, scopeStates, summary, quiz, cards, table, mindmap, infographic, asked, drafts, currentDraftId, work: window.NotebookWork ? NotebookWork.state() : null, savedAt: Date.now()};
+      let joined = null;
+      await sessionDo('readwrite', st => {
+        const req = st.get(key);
+        req.onsuccess = () => {      // read and written in one transaction: no other tab can save in between
+          joined = joinStored(req.result, mine);
+          st.put(joined.record, key); st.put(notebookIndex, 'books:' + sessionOwner); st.put(currentNotebookId, 'current:' + sessionOwner);
+        };
+        return req;
+      });
+      for (const d of mine.drafts) if (joined.record.drafts.includes(d)) seen.set(d.id, joined.now.drafts.get(d.id));
+      base = joined.now;
       renderNotebookList();
       return true;
     } catch (e) {
@@ -7299,7 +7382,8 @@ window.addEventListener('DOMContentLoaded', () => {
     let list = saved.sources;
     if (!list && saved.blob && saved.text) list = [{id: 1, name: saved.name, blob: saved.blob, pages: saved.pages, text: saved.text, chapters: saved.chapters || [],
       highlights: saved.highlights || [], translations: saved.translations || {}, ocrDone: saved.ocrDone, ocred: saved.ocred || 0, active: true}];
-    drafts = Array.isArray(saved.drafts) ? saved.drafts.filter(d => d && typeof d.id === 'string' && ['laporan','proposal','jurnal','artikel','buku','usulan'].includes(d.kind)).slice(0, 50).map(cleanDraft) : [];
+    seen = new Map((saved.drafts || []).filter(usableDraft).map(d => [d.id, JSON.stringify(d)]));
+    drafts = Array.isArray(saved.drafts) ? saved.drafts.filter(usableDraft).slice(-200).map(cleanDraft) : [];
     drafts.forEach(d => syncDraftLanguage(d, window.I18N?.get() === 'en' ? 'en' : 'id'));
     // an old book made from a template list (before 3 Dec 2026): chapter titles only, no prompt, no text yet -> empty, the AI outline makes the chapters
     drafts.forEach(d => {
@@ -7310,11 +7394,10 @@ window.addEventListener('DOMContentLoaded', () => {
     currentDraftId = drafts.some(d => d.id === saved.currentDraftId && inMode(d)) ? saved.currentDraftId : drafts.find(inMode)?.id || null;
     renderDrafts();
     if (!Array.isArray(list) || !list.length) { if (currentDraftId) viewer.show('draft'); return; }
-    sources = list.filter(s => s && s.blob && s.text).map(s => ({id: s.id, name: s.name, blob: s.blob, pages: s.pages, text: s.text, originUrl: s.originUrl || '', chapters: s.chapters || [],
-      highlights: s.highlights || [], translations: s.translations || {}, ocrDone: !!s.ocrDone, ocred: s.ocred || 0, active: s.active !== false, bookOnly: !!s.bookOnly, status: ''}));
+    sources = list.filter(s => s && s.blob && s.text).map(storedSource);
     if (!sources.length) return;
     if (!notebookTitle) { notebookTitle = sources[0].name.replace(/\.pdf$/i, ''); $('#notebook-title').value = notebookTitle; }
-    nextId = Math.max(...sources.map(s => s.id), 0) + 1;
+    nextId = Math.max(...sources.map(s => s.id + 1), Date.now());
     const pool = window.MF_BOOK_MODE ? sources : mine();
     openId = saved.openId && pool.some(s => s.id === saved.openId) ? saved.openId : pool[0]?.id ?? null;
     doc = pool.find(s => s.id === openId) || null;
@@ -7472,6 +7555,8 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     if (!/^https?:\/\//i.test(handed.get('link') || '') && !/^[0-9a-f]{32}$/.test(handed.get('library') || '')) await restoreSession();
     window.MF_BOOK_START?.();
+    base = {drafts: new Map(drafts.filter(d => seen.has(d.id)).map(d => [d.id, JSON.stringify(d)])), files: new Set(sources.map(s => s.id))};
+    restored = true;
   })();      // handed books open on their own; local drafts belong to the signed-in member
 });
 </script>
