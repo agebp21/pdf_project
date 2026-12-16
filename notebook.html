@@ -692,6 +692,9 @@
   .book-mode .book-tools .chap-panel textarea.cm-kid{min-height:80px}
   .book-mode .book-tools .chap-panel .cm-sub-x{flex:none;width:28px;height:28px;padding:0;font-size:15px;line-height:1;display:grid;place-items:center}
   .book-mode .book-tools .chap-panel .cm-kid-add,.book-mode .book-tools .chap-panel .cm-row-gen{flex:none;height:28px;padding:0 12px;font-size:12px;line-height:1}
+  /* the buttons beside sub-chapters and points are smaller than the chapter's own, all of one row alike (owner, 16 Dec 2026) */
+  html.book-mode .book-tools .chap-panel .cm-subs button:is(.cm-row-gen,.cm-kid-add,.cm-sub-x){height:22px;min-height:22px;padding:0 8px;font-size:11px;line-height:1}
+  html.book-mode .book-tools .chap-panel .cm-subs button.cm-sub-x{width:22px;padding:0;font-size:13px}
   @media(max-width:560px){.chap-more .cm-row{flex-wrap:wrap;justify-content:flex-end}.book-mode .book-tools .chap-panel .cm-row textarea{flex:1 1 calc(100% - 48px)}}      /* a phone: the buttons go under the box */
   .chap-more .cm-subs-add{display:flex}
   .chap-more .cm-pages{display:flex;align-items:center;gap:12px}
@@ -2322,7 +2325,11 @@ window.addEventListener('DOMContentLoaded', () => {
     if (pick) {
       const rest = several ? items.filter(x => !on.has(x.key)) : [];
       pick.replaceChildren(new Option('+ Add', ''), ...rest.map(x => new Option(sourceKind(x) ? `${x.name} (${sourceKind(x)})` : x.name, x.key)));
-      pick.hidden = !rest.length;
+      // Buat Buku: the dropdown stays put and says why it has nothing to offer (owner, 16 Dec 2026: "dropdown-nya mana")
+      if (book && !rest.length) pick.add(Object.assign(new Option(items.length ? L('All sources are already used here', 'Semua sumber sudah dipakai di bab ini')
+        : refsOf(d).length ? L('Your references have no PDF or abstract yet', 'Referensimu belum punya PDF atau abstrak')
+        : L('No sources yet: add them under “Theme, title, and sources”', 'Belum ada sumber: tambah di “Tema, judul, dan sumber”')), {disabled: true}));
+      pick.hidden = !book && !rest.length;
     }
   }
   function keepChapterSources(d, i, on) {
