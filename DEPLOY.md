@@ -6,6 +6,8 @@
 > Lihat [release/README.md](release/README.md).
 
 ## Log terbaru
+- **4fe1156 LIVE (17 Des 2026)**: Buat Buku: tombol Generate ing judul bab ijo (uga sawise Done), oranye mung pas kertu bab diedit; bar Save, "Done" ilang nganti bab di-Generate maneh (tandha redo ing chapterInfo). node 59/59, sha256 beda 0, alur lengkap dicek ing live (AI tiruan, kalebu reload). Mung notebook.html. Backup /root/pdf_project-code-backup-20261217-004107.tgz.
+- **3a291f5 LIVE (17 Des 2026)**: Buat Buku: "Rewrite" dadi tulisan keterangan sandhing tag sumber (dudu tombol); tombol tetep "Generate" ing baris judul. node 59/59, sha256 beda 0, dicek ing live. Mung notebook.html. Backup /root/pdf_project-code-backup-20261217-003722.tgz.
 - **4780344 LIVE (17 Des 2026)**: Buat Buku: pas kertu bab sing wis ditulis dibukak, tombol "Rewrite" pindhah menyang panggone "Done" (sandhing tag sumber); sawise Save bali nang baris judul. node 59/59, sha256 beda 0, posisi tombol dicek ing live (AI tiruan, desktop lan ambane HP). Mung notebook.html. Backup /root/pdf_project-code-backup-20261217-003359.tgz.
 - **7e63a13 LIVE (17 Des 2026)**: Buat Buku: tombol ing judul bab ijo, dadi oranye sawise bab ditulis; pas kertu bab sing wis ditulis dibukak muni "Rewrite" lan tulisan "Done" ndhelik. Tombol sub bab/pembahasan ora owah. node 59/59, sha256 beda 0, dicek ing live (AI tiruan). Mung notebook.html. Backup /root/pdf_project-code-backup-20261217-002924.tgz.
 - **beccde6 LIVE (16 Des 2026)**: Buat Buku: tombol sandhing sub bab lan pembahasan (Generate/Add/×) dicilikke 22px; dropdown sumber '+ Add' tetep katon lan nuduhake sebabe nek kosong. node 59/59, sha256 beda 0, ukuran lan dropdown dicek ing live. Mung notebook.html. Backup /root/pdf_project-code-backup-20261216-230426.tgz.
