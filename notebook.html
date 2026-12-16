@@ -4624,7 +4624,7 @@ window.addEventListener('DOMContentLoaded', () => {
     + '.fn{margin:1.1em 0 .8em;padding-top:.45em;border-top:1px solid #D6D3D1;font:.74em/1.32 \'Times New Roman\',\'Liberation Serif\',Times,serif;color:#1C1917;text-align:justify}'
     + '.fn.cont{margin-top:0;padding-top:0;border-top:0}.fn-head{display:none}'
     + '.fn-i{display:grid;grid-template-columns:2.3em minmax(0,1fr);margin:0 0 .18em}.fn-n{text-align:left}.fn-i a{color:inherit;text-decoration:none}'
-    + '.fn-i[data-ref],.fn-i[data-src]{cursor:pointer}.fn-i[data-ref]:hover .fn-t,.fn-i[data-src]:hover .fn-t{text-decoration:underline}';
+    + '.fn-i[data-ref],.fn-i[data-src],.fn-t [data-ref],.fn-t [data-src]{cursor:pointer}.fn-i[data-ref]:hover .fn-t,.fn-i[data-src]:hover .fn-t,.fn-t [data-ref]:hover,.fn-t [data-src]:hover{text-decoration:underline}';
   const doiUrl = doi => /^https?:/i.test(doi) ? doi : 'https://doi.org/' + doi.replace(/^doi:\s*/i, '');
   // "[perlu verifikasi]", "[perlu dilengkapi]", "[lengkapi: …]", "[needs verification]": notes to the writer, not book text
   const NEED_MARK = /[ \t]*\[(?:perlu|lengkapi|needs?|to be|verify|verifikasi)\b[^\]\n]{0,80}\]/gi;
@@ -4687,7 +4687,7 @@ window.addEventListener('DOMContentLoaded', () => {
       if (n.note) return n.note;
       const r = n.ref, page = n.page ? `, ${pg} ${n.page}` : '';
       // the same source as the note before: Ibid.
-      if (prev && !prev.note && (r ? prev.ref === r : n.src ? prev.src === n.src : prev.who === n.who)) return `Ibid.${page}.`;
+      if (prev && !prev.note && (r ? prev.ref === r : n.src ? prev.src === n.src : prev.who === n.who)) return page ? `Ibid.${page}.` : 'Ibid.';
       if (n.src && !r) return `${escHtml(tidyTitle(n.src.name))}${page}.`;
       const text = r && r.authors.length ? `${n.who}, <i>${escHtml(tidyTitle(r.title).replace(/[.\s]+$/, ''))}</i>${page}.` : `${n.who}${page}`.replace(/\.?$/, '.');      // "…, t.t." keeps one dot
       const url = urlOf(n);
@@ -4729,7 +4729,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const words = q.split(' '), found = words.filter(w => hay.includes(w)).length;
       return words.length >= 4 && found / words.length >= 0.9 ? all : '';
     });
-    const noteSup = inner => {
+    const noteOf = inner => {
       let first = null;
       const text = inner.trim().replace(/\s*\(([^()<>]{2,240})\)/g, (a, c, off, str) => {
         const parts = citeSplit(c).map(parse);
@@ -4738,24 +4738,58 @@ window.addEventListener('DOMContentLoaded', () => {
         const prev = str.slice(0, off).trimEnd();
         return (!prev || /[.!?;:)"”]$/.test(prev) ? ' ' : ', ') + parts.map(citeText).join('; ');      // "…pada 12 November 1828, Louw dan De Klerck, hlm. 604" 
       }).trim().replace(/([^.!?…"”])$/, '$1.');
-      const x = {note: tidy(verifyQuote(text, first).replace(/^[\s,;]+/, '')), who: '', page: first?.page || '', ref: first?.ref, src: first?.src};
-      list.push(x); const n = list.length, url = urlOf(x);
-      return `<sup class="fn-ref" data-fn="fn-${chap}-${n}"${dataOf(x)}><a href="#fn-${chap}-${n}">${n}</a></sup>`;
+      return {note: tidy(verifyQuote(text, first).replace(/^[\s,;]+/, '')), who: '', page: first?.page || '', ref: first?.ref, src: first?.src};
     };
+    // one raised number; `parts` are what its note says (one, or several that would have stood side by side)
+    const number = parts => {
+      list.push(parts); const n = list.length, at = parts.find(x => x.ref || x.src);
+      return `<sup class="fn-ref" data-fn="fn-${chap}-${n}"${at ? dataOf(at) : ''}><a href="#fn-${chap}-${n}">${n}</a></sup>`;
+    };
+    // nothing but punctuation and closing marks between two numbers: the same spot
+    const SAME_SPOT = /^(?:\s|&nbsp;|&quot;|&#39;|[.,;:!?…"'”’»)\]]|<\/(?:strong|em|b|i|u|s|span|a)>)*$/;
     return {
-      // explaining notes [^…] and citations (…) in one pass: numbered in the order they stand in the text
-      mark: html => html.replace(/ ?\[\^([^\[\]]{2,1500})\]| ?\(([^()<>]{2,240})\)/g, (all, note, inner, at, whole) => {
-        if (note !== undefined) return noteSup(note);
-        const parts = citeSplit(inner).map(parse);
-        if (!parts.length || parts.some(x => !x)) return all;
-        const before = sentenceBefore(whole, at);
-        return parts.map(x => { x.quote = quoteFor(x, before); list.push(x); const n = list.length, url = urlOf(x);
-          return `<sup class="fn-ref" data-fn="fn-${chap}-${n}"${dataOf(x)}><a href="#fn-${chap}-${n}">${n}</a></sup>`; }).join('');
-      }),
+      // explaining notes [^…] and citations (…) in one pass: numbered in the order they stand in the text.
+      // Numbers never stand side by side ("premium¹³.¹⁴"): those share one note, after the punctuation (owner, 16 Dec 2026)
+      mark: html => {
+        const found = [];
+        const cut = html.replace(/ ?\[\^([^\[\]]{2,1500})\]| ?\(([^()<>]{2,240})\)/g, (all, note, inner, at, whole) => {
+          let parts;
+          if (note !== undefined) parts = [noteOf(note)];
+          else {
+            parts = citeSplit(inner).map(parse);
+            if (!parts.length || parts.some(x => !x)) return all;
+            const before = sentenceBefore(whole, at);
+            parts.forEach(x => { x.quote = quoteFor(x, before); });
+          }
+          return `\u0001${found.push(parts) - 1}\u0001`;
+        }).split(/\u0001(\d+)\u0001/);
+        let out = cut[0], group = [], held = '';
+        for (let i = 1; i < cut.length; i += 2) {
+          let after = cut[i + 1];
+          group.push(...found[cut[i]]);
+          if (i + 2 < cut.length && SAME_SPOT.test(after)) { held += after; continue; }
+          if (/^[.,;:!?]/.test(after)) held = held.replace(/[,;\s]+$/, '');      // "(A), (B)." leaves no stray comma
+          if (/[.!?]/.test(held)) after = after.replace(/^\./, '');              // nor a second full stop
+          // the same source and page twice in one note is written once
+          const said = group.filter((x, k) => x.note || !group.slice(0, k).some(y => !y.note && y.ref === x.ref && y.src === x.src && y.who === x.who && y.page === x.page));
+          out += held + number(said) + after; group = []; held = '';
+        }
+        return out;
+      },
       flush() {
         if (!list.length) { chap++; return ''; }
-        const html = `<div class="fn"><div class="fn-head">${en ? 'Notes' : 'Catatan kaki'}</div>` + list.map((x, k) => {
-          return `<div class="fn-i" id="fn-${chap}-${k + 1}"${dataOf(x)}><span class="fn-n">${k + 1}</span><span class="fn-t">${body(x, list[k - 1])}</span></div>`;
+        // "Ibid." refers back only to a note that names one source
+        const named = parts => { const c = (parts || []).filter(x => !x.note); return c.length === 1 ? c[0] : null; };
+        const html = `<div class="fn"><div class="fn-head">${en ? 'Notes' : 'Catatan kaki'}</div>` + list.map((parts, k) => {
+          const one = parts.length === 1;
+          const text = parts.reduce((all, x, i) => {
+            const said = body(x, i ? parts[i - 1] : named(list[k - 1]));
+            const piece = !one && dataOf(x) ? `<span${dataOf(x)}>${said}</span>` : said;      // each source opens on its own click
+            if (!i) return piece;
+            // two sources read "A; B." — an explanation keeps its own full stop
+            return (x.note || parts[i - 1].note ? all + ' ' : all.replace(/(?<!\bt\.t|\bIbid)\.((?:<\/(?:a|i|span)>)*)$/, '$1') + '; ') + piece;
+          }, '');
+          return `<div class="fn-i" id="fn-${chap}-${k + 1}"${one ? dataOf(parts[0]) : ''}><span class="fn-n">${k + 1}</span><span class="fn-t">${text}</span></div>`;
         }).join('') + '</div>';
         list = []; chap++;
         return html;
