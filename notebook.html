@@ -2884,7 +2884,9 @@ window.addEventListener('DOMContentLoaded', () => {
     const kept = (chapterInfo(d, i).extRefs || []).filter(id => refsOf(d).some(r => r.id === id));
     if (kept.length) return kept;
     const theme = (d.prompt || '').trim().length >= 8 ? d.prompt : `Karya berjudul ${d.title}`;
-    const about = `bab "${d.bookChapters[i]}" dari ${kindWord(d)} berjudul "${d.title}".${chapterInfo(d, i).desc ? ' Pokok bahasan: ' + chapterInfo(d, i).desc.slice(0, 500) : ''}`;
+    // what is really discussed: the chapter's description and its sub-chapters with their points (owner, 16 Dec 2026: "relevan karo sing dibahas")
+    const talk = [chapterInfo(d, i).desc, ...chapterSubs(d, i).flatMap(x => [x.t, x.desc, ...x.kids])].map(t => String(t || '').replace(/\s+/g, ' ').trim()).filter(Boolean).join('; ').slice(0, 1200);
+    const about = `bab "${d.bookChapters[i]}" dari ${kindWord(d)} berjudul "${d.title}".${talk ? ' Yang dibahas: ' + talk + '.' : ''}`;
     const ask = async question => String((await post('/api/ask', {createFromPrompt: 'section', prompt: theme.padEnd(8, '.'), question, title: d.title, language: 'id'})).answer || '');
     const words = (await ask(`Buat 4 kata kunci untuk mencari artikel jurnal ilmiah bagi ${about} Dua berbahasa Indonesia dan dua berbahasa Inggris, masing-masing 2 sampai 4 kata. Satu kata kunci per baris, tanpa nomor dan tanpa penjelasan.`))
       .split(/[\n,;]+/).map(w => w.replace(/^[\s\d.)*•-]+/, '').replace(/["“”*]/g, '').trim()).filter(w => w.length >= 3 && w.length <= 80).slice(0, 4);
