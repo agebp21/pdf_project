@@ -24,8 +24,11 @@
   h1{margin:32px 0 6px;font-size:32px}
   .lead{margin:0 0 18px;color:#57534E;font-size:14px}
   .search{padding:16px 18px}
-  .search-row{display:flex;gap:8px}
-  .search-row input{flex:1;min-width:0;padding:12px 16px;border:1.5px solid #1A3C34;border-radius:14px;font-size:15px;background:#fff}
+  .search-row{display:flex;gap:8px;align-items:flex-end}
+  /* a description box like the ones in Buat Buku: soft grey, no outline, a few lines tall (owner, 17 Dec 2026) */
+  .search-row textarea{flex:1;min-width:0;display:block;min-height:96px;padding:12px 14px;border:0;border-radius:14px;background:#F4F4F4;font:500 14px/1.55 'Plus Jakarta Sans',system-ui,sans-serif;color:#0D0D0D;resize:vertical}
+  .search-row textarea::placeholder{color:#8E8E8E}
+  .search-row textarea:focus{outline:0;background:#EEEEEE;box-shadow:0 0 0 2px rgba(13,13,13,.10)}
   .search-row button{flex:none;padding:12px 20px}
   .filters{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:12px;font-size:12.5px;font-weight:600;color:#44403C}
   .filters label{display:flex;align-items:center;gap:6px}
@@ -105,7 +108,7 @@
   .detail-body .grid{margin-top:14px}
   .hint{font-size:12px;color:#78716C;margin:8px 0 0;line-height:1.5}
   [hidden]{display:none!important}
-  @media (max-width:560px){.search-row{flex-direction:column}.search-row button{width:100%}h1{font-size:26px}.book .cover{width:64px;height:90px}
+  @media (max-width:560px){.search-row{flex-direction:column;align-items:stretch}.search-row textarea{flex:none}.search-row button{width:100%}h1{font-size:26px}.book .cover{width:64px;height:90px}
     .list.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.book{flex-direction:column}.detail-body .book .cover{width:110px;height:156px}}
   #rights-ebook,#rights-magazine,#tab-authors{display:none!important}
   /* Country and language come from DOAJ (owner, 1 Dec 2026): with either filter on, DOAJ alone answers. */
@@ -126,7 +129,7 @@
 
   <form id="search" class="clay-panel search" role="search">
     <div class="search-row">
-      <input id="q" type="search" placeholder="Kata kunci, judul, topik, atau DOI — mis. filsafat Jawa, 10.1371/journal.pone.0000308" aria-label="Kata kunci" data-en-aria="Keywords" autocomplete="off" maxlength="1600">
+      <textarea id="q" rows="3" placeholder="Tulis deskripsi yang dicari — topik, judul, atau DOI. mis. filsafat Jawa dan pendidikan karakter, 10.1371/journal.pone.0000308" aria-label="Deskripsi" data-en-aria="Description" autocomplete="off" maxlength="1600"></textarea>
       <button class="clay-btn clay-btn-primary" type="submit" data-en="Search">Cari</button>
     </div>
     <div class="filters" id="filters-journal">
@@ -155,7 +158,7 @@
   </div>
   <div id="list" class="list"></div>
   <button id="more" class="clay-btn clay-btn-ghost load-more" type="button" hidden data-en="Load more">Muat lebih banyak</button>
-  <div id="empty" class="clay-panel empty" hidden><p>Tidak ada artikel yang cocok. Coba kata kunci lain atau matikan “Hanya open access”.</p></div>
+  <div id="empty" class="clay-panel empty" hidden><p>Tidak ada artikel yang cocok. Coba deskripsi lain atau matikan “Hanya open access”.</p></div>
 
   <p class="rights" id="rights-ebook" hidden data-en="Books from &lt;a href=&quot;https://openlibrary.org&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;Open Library&lt;/a&gt; (books free to read, scanned by Internet Archive), &lt;a href=&quot;https://books.google.com&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;Google Books&lt;/a&gt; (free e-books; their PDF can only be downloaded in your own browser), &lt;a href=&quot;https://library.oapen.org&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;OAPEN Library&lt;/a&gt; (open-access academic books) and DOAB, the Directory of Open Access Books (open in your browser) and &lt;a href=&quot;https://archive.org&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;Internet Archive&lt;/a&gt; (only books their uploader released under a Creative Commons / public-domain licence; lending-only books are not shown). Internet Archive licences are &lt;b&gt;the uploader&#x27;s claim&lt;/b&gt; — check before commercial use, and respect the licence (e.g. BY: credit the author, NC: not for commercial use, ND: no changes). Adult content is not shown. Flipbooks can be made from PDFs up to 60 MB.">Buku dari <a href="https://openlibrary.org" target="_blank" rel="noopener noreferrer">Open Library</a> (buku yang boleh dibaca bebas, hasil pindai Internet Archive), <a href="https://books.google.com" target="_blank" rel="noopener noreferrer">Google Books</a> (e-book gratis; PDF-nya hanya bisa diunduh lewat browser Anda), <a href="https://library.oapen.org" target="_blank" rel="noopener noreferrer">OAPEN Library</a> (buku akademik open access) dan DOAB, Directory of Open Access Books (dibuka di browser Anda), dan <a href="https://archive.org" target="_blank" rel="noopener noreferrer">Internet Archive</a> (hanya buku berlisensi Creative Commons / domain publik dari pengunggahnya; buku pinjaman tidak ditampilkan). Lisensi Internet Archive adalah <b>klaim pengunggah</b> — cek dulu sebelum dipakai untuk hal komersial, dan hormati lisensinya (mis. BY wajib mencantumkan penulis, NC bukan untuk komersial, ND tidak boleh diubah). Konten dewasa tidak ditampilkan. Flipbook bisa dibuat dari PDF hingga 60 MB.</p>
   <p class="rights" id="rights-magazine" hidden data-en="Magazines from <a href=&quot;https://archive.org/details/magazine_rack&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;>Internet Archive</a>: only issues their uploader released under a Creative Commons / public-domain licence. These licences are <b>the uploader&#39;s claim</b> — check before commercial use and respect the licence. Flipbooks can be made from PDFs up to 60 MB.">Majalah dari <a href="https://archive.org/details/magazine_rack" target="_blank" rel="noopener noreferrer">Internet Archive</a>: hanya edisi yang diberi lisensi Creative Commons / domain publik oleh pengunggahnya. Lisensi ini adalah <b>klaim pengunggah</b> — cek dulu sebelum dipakai untuk hal komersial dan hormati lisensinya. Flipbook bisa dibuat dari PDF hingga 60 MB.</p>
@@ -196,10 +199,10 @@
     $('#rights-journal').hidden = ebook; $('#rights-ebook').hidden = mode !== 'ebook'; $('#rights-magazine').hidden = !magazine;
     $('#q').placeholder = magazine ? L('Magazine title or topic — e.g. photography, design, radio', 'Judul atau topik majalah — mis. fotografi, desain, radio')
                         : ebook ? L('Title, author or topic — e.g. Javanese history, climate change', 'Judul, penulis, atau topik — mis. sejarah Jawa, climate change')
-                                : L('Keywords, title, topic or DOI — e.g. Javanese philosophy, 10.1371/journal.pone.0000308', 'Kata kunci, judul, topik, atau DOI — mis. filsafat Jawa, 10.1371/journal.pone.0000308');
+                                : L('Describe what you are looking for — a topic, a title or a DOI. e.g. Javanese philosophy and character education, 10.1371/journal.pone.0000308', 'Tulis deskripsi yang dicari — topik, judul, atau DOI. mis. filsafat Jawa dan pendidikan karakter, 10.1371/journal.pone.0000308');
     $('#empty p').textContent = magazine ? L('No matching magazines. Try other keywords or another language.', 'Tidak ada majalah yang cocok. Coba kata kunci lain atau bahasa lain.')
                               : ebook ? L('No matching books. Try other keywords, another language, or source “All”.', 'Tidak ada buku yang cocok. Coba kata kunci lain, bahasa lain, atau sumber “Semua”.')
-                                      : L('No matching articles. Try other keywords or turn off “Open access only”.', 'Tidak ada artikel yang cocok. Coba kata kunci lain atau matikan “Hanya open access”.');
+                                      : L('No matching articles. Try a different description or turn off “Open access only”.', 'Tidak ada artikel yang cocok. Coba deskripsi lain atau matikan “Hanya open access”.');
     $('#list').replaceChildren(); $('#meta').textContent = ''; $('#empty').hidden = true; $('#more').hidden = true; notice('');
     shownArticles = []; citeBar();
     // Magazines browse a shelf; books require a search keyword.
@@ -545,6 +548,7 @@
     const version = ++searchVersion;
     notice('');
     if (mode === 'journal' ? q.length < 2 : q.length === 1) { busy = false; return; }
+    if (q.length > 200 && !(mode === 'journal' && /\b10\.\d{4,9}\//.test(q))) { busy = false; notice(L('Keep it to 200 characters or fewer.', 'Tulis paling banyak 200 karakter.')); return; }      // a list of DOIs may run longer
     busy = true; notice('');
     page = next ? page + 1 : 1;
     const p = params(); p.set('page', String(page));
@@ -614,6 +618,13 @@
     finally { if (version === searchVersion) { busy = false; $('#more').textContent = L('Load more', 'Muat lebih banyak'); } }
   }
   $('#search').addEventListener('submit', event => { event.preventDefault(); search(false); });
+  // the box wraps long words of description, but it stays one line of text: Enter searches, and line breaks (pasted ones too) become spaces
+  $('#q').addEventListener('keydown', event => { if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); $('#search').requestSubmit(); } });
+  $('#q').addEventListener('input', () => {
+    const box = $('#q'), text = box.value; if (!/[\r\n]/.test(text)) return;
+    const next = text.replace(/[ \t]*[\r\n]+[ \t]*/g, ' '), at = Math.max(0, box.selectionStart - (text.length - next.length));
+    box.value = next; box.setSelectionRange(at, at);
+  });
   ['#sort', '#oa', '#indonesia', '#lang'].forEach(s => $(s).addEventListener('change', () => { if ($('#q').value.trim().length >= 2) search(false); }));
   ['#book-lang', '#book-src', '#book-sort'].forEach(s => $(s).addEventListener('change', () => search(false)));
   $('#more').addEventListener('click', () => search(true));
